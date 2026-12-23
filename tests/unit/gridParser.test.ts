@@ -43,6 +43,15 @@ describe("gridParser", () => {
       expect(parseTrackString("   ")).toHaveLength(0);
     });
 
+    it("falls back to 1fr for unknown units and a number before auto", () => {
+      const result = parseTrackString("10em 5auto 3PX");
+      expect(result.map(({ value, unit }) => ({ value, unit }))).toEqual([
+        { value: 1, unit: "fr" },
+        { value: 1, unit: "fr" },
+        { value: 1, unit: "fr" },
+      ]);
+    });
+
     it("assigns unique ids to each track", () => {
       const result = parseTrackString("1fr 2fr 3fr");
       const ids = result.map((t) => t.id);
