@@ -247,7 +247,7 @@ describe("flexStore presets", () => {
     expect(state().items[0]).toMatchObject({
       grow: 1,
       shrink: 1,
-      basis: { value: 200, unit: "px" },
+      basis: { value: 160, unit: "px" },
     });
     expect(state().selectedItemId).toBeNull();
   });

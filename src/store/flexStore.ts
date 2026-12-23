@@ -86,7 +86,7 @@ const PRESETS: Record<FlexPresetKey, () => Partial<FlexState>> = {
       ["Card 1", "Card 2", "Card 3", "Card 4", "Card 5", "Card 6"],
       1,
       1,
-      { value: 200, unit: "px" },
+      { value: 160, unit: "px" },
     ),
   }),
   "flex-sidebar": () => ({
