@@ -335,6 +335,8 @@ describe("isFlexLayout", () => {
     ["unknown basis unit", withItem({ basis: { value: 1, unit: "em" } })],
     ["infinite order", withItem({ order: Infinity })],
     ["unknown alignSelf", withItem({ alignSelf: "left" })],
+    ["fractional order", withItem({ order: 1.5 })],
+    ["duplicate item ids", { ...savedLayout, items: [savedItem, savedItem] }],
   ])("rejects %s", (_name, value) => {
     expect(isFlexLayout(value)).toBe(false);
   });
@@ -409,6 +411,69 @@ describe("flexStore saving", () => {
     );
     expect(store.getState().selectedItemId).toBeNull();
     expect(typeof store.getState().addItem).toBe("function");
+  });
+
+  it("restores a fractional order truncated, keeping the layout", async () => {
+    const store = await load(
+      seed({ ...savedLayout, items: [{ ...savedItem, order: 1.5 }] }),
+    );
+    expect(store.getState().direction).toBe("column");
+    expect(store.getState().items).toEqual([{ ...savedItem, order: 1 }]);
+  });
+
+  it("restores negative sizes as 0, keeping the layout", async () => {
+    const store = await load(
+      seed({
+        ...savedLayout,
+        gap: { row: -4, column: 12 },
+        items: [
+          {
+            ...savedItem,
+            grow: -2,
+            shrink: -1,
+            basis: { value: -10, unit: "px" },
+          },
+        ],
+      }),
+    );
+    expect(store.getState().direction).toBe("column");
+    expect(store.getState().gap).toEqual({ row: 0, column: 12 });
+    expect(store.getState().items[0]).toEqual({
+      ...savedItem,
+      grow: 0,
+      shrink: 0,
+      basis: { value: 0, unit: "px" },
+    });
+  });
+
+  it("restores non-finite numbers as 0", async () => {
+    // JSON.parse reads an overflowing literal such as 1e999 as Infinity.
+    const store = await load(
+      seed(savedLayout)
+        .replace('"grow":1', '"grow":1e999')
+        .replace('"order":-2', '"order":-1e999'),
+    );
+    expect(store.getState().direction).toBe("column");
+    expect(store.getState().items[0]).toMatchObject({ grow: 0, order: 0 });
+  });
+
+  it("still rejects a wrong type rather than repairing it", async () => {
+    const store = await load(
+      seed({ ...savedLayout, items: [{ ...savedItem, grow: "2" }] }),
+    );
+    expect(store.getState().direction).toBe("row");
+    expect(store.getState().items).toHaveLength(3);
+  });
+
+  it("falls back to defaults on duplicate item ids", async () => {
+    const item = { ...savedItem, id: "flex-item-3" };
+    const store = await load(seed({ ...savedLayout, items: [item, item] }));
+    expect(store.getState().direction).toBe("row");
+    expect(store.getState().items.map((i) => i.label)).toEqual([
+      "Item 1",
+      "Item 2",
+      "Item 3",
+    ]);
   });
 
   it("falls back to defaults on corrupt data", async () => {

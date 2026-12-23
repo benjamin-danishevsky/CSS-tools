@@ -201,7 +201,7 @@ function isFlexItem(value: unknown): boolean {
     isRecord(value.basis) &&
     isSize(value.basis.value) &&
     isOneOf(value.basis.unit, BASIS_UNITS) &&
-    Number.isFinite(value.order) &&
+    Number.isInteger(value.order) &&
     (value.alignSelf === undefined || isOneOf(value.alignSelf, ALIGN_ITEMS))
   );
 }
@@ -219,8 +219,48 @@ export function isFlexLayout(value: unknown): value is FlexLayout {
     isSize(value.gap.row) &&
     isSize(value.gap.column) &&
     Array.isArray(value.items) &&
-    value.items.every(isFlexItem)
+    value.items.every(isFlexItem) &&
+    hasUniqueIds(value.items)
   );
+}
+
+/** Repeated ids would give duplicate React keys and double updates. */
+function hasUniqueIds(items: readonly unknown[]): boolean {
+  const ids = items.map((item) => (isRecord(item) ? item.id : item));
+  return new Set(ids).size === ids.length;
+}
+
+/**
+ * Fixes out-of-range numbers in saved data the way the actions would, so one bad
+ * value does not discard the layout. Anything of the wrong type is left as is
+ * for `isFlexLayout` to reject.
+ */
+function repairNumbers(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  const fix = (n: unknown, repair: (n: number) => number): unknown =>
+    typeof n === "number" ? repair(n) : n;
+  const { gap, items } = value;
+  return {
+    ...value,
+    gap: isRecord(gap)
+      ? { row: fix(gap.row, toSize), column: fix(gap.column, toSize) }
+      : gap,
+    items: Array.isArray(items)
+      ? items.map((item: unknown) => {
+          if (!isRecord(item)) return item;
+          const { basis } = item;
+          return {
+            ...item,
+            grow: fix(item.grow, toSize),
+            shrink: fix(item.shrink, toSize),
+            basis: isRecord(basis)
+              ? { ...basis, value: fix(basis.value, toSize) }
+              : basis,
+            order: fix(item.order, toOrder),
+          };
+        })
+      : items,
+  };
 }
 
 /** Picks the layout fields by name, so unknown saved keys never reach the store. */
@@ -241,12 +281,13 @@ const persistOptions: PersistOptions<FlexStore, FlexLayout> = {
   version: 1,
   partialize: toLayout,
   merge: (persisted, current) => {
-    if (!isFlexLayout(persisted)) return current;
+    const layout = repairNumbers(persisted);
+    if (!isFlexLayout(layout)) return current;
     itemCounter = maxIdNumber(
-      persisted.items.map((item) => item.id),
+      layout.items.map((item) => item.id),
       ID_PREFIX,
     );
-    return { ...current, ...toLayout(persisted) };
+    return { ...current, ...toLayout(layout) };
   },
 };
 
