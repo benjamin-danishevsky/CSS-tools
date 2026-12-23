@@ -1,13 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, act } from "@testing-library/react";
 import Canvas from "../../src/components/Canvas/Canvas";
 import { useGridStore } from "../../src/store/gridStore";
-
-beforeEach(() => {
-  act(() => {
-    useGridStore.getState().reset();
-  });
-});
 
 describe("Canvas — track size labels", () => {
   it("renders a size label for each column", () => {

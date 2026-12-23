@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import FlexSidebar from "../../src/components/FlexSidebar";
@@ -23,12 +23,6 @@ async function selectRow(
 }
 
 describe("FlexSidebar", () => {
-  beforeEach(() => {
-    act(() => state().reset());
-    useFlexStore.temporal.getState().clear();
-    localStorage.clear();
-  });
-
   describe("container controls", () => {
     it("writes every container select to the store", async () => {
       const user = setup();
@@ -299,12 +293,6 @@ describe("FlexSidebar", () => {
 });
 
 describe("FlexSidebar polish", () => {
-  beforeEach(() => {
-    act(() => state().reset());
-    useFlexStore.temporal.getState().clear();
-    localStorage.clear();
-  });
-
   it("scrolls the item editor into view when the selection changes", async () => {
     const scroll = vi.fn();
     // jsdom has no scrollIntoView of its own, so it is defined, then removed.

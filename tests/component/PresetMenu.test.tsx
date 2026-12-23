@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import PresetMenu from "../../src/components/Toolbar/PresetMenu";
 import { useGridStore } from "../../src/store/gridStore";
@@ -15,12 +15,6 @@ const ALL_PRESETS = [
   "kanban",
   "gallery",
 ];
-
-beforeEach(() => {
-  act(() => {
-    useGridStore.getState().reset();
-  });
-});
 
 describe("PresetMenu", () => {
   it("renders a trigger button that is a menu with aria attributes", () => {

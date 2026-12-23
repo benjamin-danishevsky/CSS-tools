@@ -1,18 +1,10 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import Sidebar from "../../src/components/Sidebar/Sidebar";
 import { useGridStore } from "../../src/store/gridStore";
 
-function resetStore() {
-  useGridStore.getState().reset();
-}
-
 describe("Sidebar", () => {
-  beforeEach(() => {
-    resetStore();
-  });
-
   describe("tracks section", () => {
     it("renders column track list with correct count", () => {
       render(<Sidebar />);

@@ -1,19 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import Canvas from "../../src/components/Canvas/Canvas";
 import { useGridStore } from "../../src/store/gridStore";
 
-function resetStore() {
-  useGridStore.getState().reset();
-}
-
 describe("Canvas", () => {
-  beforeEach(() => {
-    resetStore();
-  });
-
   it("renders a grid container element", () => {
     const { container } = render(<Canvas />);
     const gridEl = container.querySelector("[data-testid='grid-container']");
@@ -128,7 +120,6 @@ describe("Canvas", () => {
 
 describe("Canvas surface", () => {
   it("sits on the shared dotted .canvas-surface background", () => {
-    useGridStore.getState().reset();
     render(<Canvas />);
     const surface = screen.getByTestId("grid-container").closest("section");
     expect(surface).toHaveClass("canvas-surface");

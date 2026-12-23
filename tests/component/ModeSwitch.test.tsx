@@ -1,16 +1,9 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import ModeSwitch from "../../src/components/Toolbar/ModeSwitch";
 import Toolbar from "../../src/components/Toolbar/Toolbar";
 import { useModeStore } from "../../src/store/modeStore";
-
-beforeEach(() => {
-  act(() => {
-    useModeStore.getState().setMode("grid");
-  });
-  localStorage.clear();
-});
 
 describe("ModeSwitch", () => {
   it("is a group labelled Editor mode with grid pressed by default", () => {

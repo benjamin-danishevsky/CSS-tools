@@ -10,9 +10,6 @@ import { useModeStore } from "../../src/store/modeStore";
 let writeText: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
-  useGridStore.getState().reset();
-  useFlexStore.getState().reset();
-  useModeStore.getState().setMode("grid");
   writeText = vi.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", {
     value: { writeText },

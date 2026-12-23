@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import App from "../../src/App";
-import { useGridStore } from "../../src/store/gridStore";
-import { useFlexStore } from "../../src/store/flexStore";
 import { useModeStore } from "../../src/store/modeStore";
 
 vi.mock("../../src/lib/flexCssGenerator", () => ({
@@ -14,13 +12,8 @@ vi.mock("../../src/lib/flexCssGenerator", () => ({
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   act(() => {
-    localStorage.clear();
-    useGridStore.getState().reset();
-    useFlexStore.getState().reset();
     useModeStore.getState().setMode("flex");
   });
-  useGridStore.temporal.getState().clear();
-  useFlexStore.temporal.getState().clear();
 });
 
 afterEach(() => {

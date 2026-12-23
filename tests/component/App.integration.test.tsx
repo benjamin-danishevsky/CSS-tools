@@ -1,16 +1,11 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, within, fireEvent, act } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import App from "../../src/App";
 import { useGridStore } from "../../src/store/gridStore";
 
 beforeEach(() => {
-  act(() => {
-    useGridStore.getState().reset();
-  });
-  useGridStore.temporal.getState().clear();
   document.documentElement.classList.remove("dark");
-  localStorage.clear();
 });
 
 describe("App — full build flow (UI only)", () => {

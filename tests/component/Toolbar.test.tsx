@@ -5,12 +5,7 @@ import Toolbar from "../../src/components/Toolbar/Toolbar";
 import { useGridStore } from "../../src/store/gridStore";
 
 beforeEach(() => {
-  act(() => {
-    useGridStore.getState().reset();
-  });
-  useGridStore.temporal.getState().clear();
   document.documentElement.classList.remove("dark");
-  localStorage.clear();
 });
 
 describe("Toolbar", () => {

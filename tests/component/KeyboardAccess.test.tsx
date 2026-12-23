@@ -5,13 +5,9 @@ import ItemList from "../../src/components/Sidebar/ItemList";
 import TrackList from "../../src/components/Sidebar/TrackList";
 import PresetMenu from "../../src/components/Toolbar/PresetMenu";
 import { useGridStore } from "../../src/store/gridStore";
-import { useModeStore } from "../../src/store/modeStore";
 
 beforeEach(() => {
-  localStorage.clear();
   act(() => {
-    useModeStore.getState().setMode("grid");
-    useGridStore.getState().reset();
     useGridStore.getState().addItem();
     useGridStore.getState().addItem();
     useGridStore.getState().selectItem(null);

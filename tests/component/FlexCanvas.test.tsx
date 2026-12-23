@@ -1,13 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import FlexCanvas from "../../src/components/FlexCanvas";
 import { useFlexStore } from "../../src/store/flexStore";
-
-beforeEach(() => {
-  act(() => useFlexStore.getState().reset());
-  useFlexStore.temporal.getState().clear();
-  localStorage.clear();
-});
 
 const state = () => useFlexStore.getState();
 const labels = () => state().items.map((i) => i.label);

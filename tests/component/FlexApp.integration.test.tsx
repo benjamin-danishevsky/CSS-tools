@@ -1,21 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import App from "../../src/App";
-import { useGridStore } from "../../src/store/gridStore";
-import { useFlexStore } from "../../src/store/flexStore";
-import { useModeStore } from "../../src/store/modeStore";
-
-beforeEach(() => {
-  act(() => {
-    localStorage.clear();
-    useModeStore.getState().setMode("grid");
-    useGridStore.getState().reset();
-    useFlexStore.getState().reset();
-  });
-  useGridStore.temporal.getState().clear();
-  useFlexStore.temporal.getState().clear();
-});
 
 describe("App — Grid/Flex mode (UI only)", () => {
   it("switching to Flex shows the flex canvas instead of the grid", async () => {

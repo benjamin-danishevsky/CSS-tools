@@ -1,15 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import Canvas from "../../src/components/Canvas/Canvas";
 import CodePanel from "../../src/components/CodePanel/CodePanel";
 import { useGridStore } from "../../src/store/gridStore";
-
-beforeEach(() => {
-  localStorage.clear();
-  act(() => {
-    useGridStore.getState().reset();
-  });
-});
 
 function addItemWithColor(color: string): string {
   act(() => {

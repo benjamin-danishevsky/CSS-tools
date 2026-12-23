@@ -7,19 +7,6 @@ import { useFlexStore } from "../../src/store/flexStore";
 import { useGridStore } from "../../src/store/gridStore";
 import { useModeStore } from "../../src/store/modeStore";
 
-beforeEach(() => {
-  act(() => {
-    useGridStore.getState().reset();
-    useFlexStore.getState().reset();
-  });
-  useGridStore.temporal.getState().clear();
-  useFlexStore.temporal.getState().clear();
-  act(() => {
-    useModeStore.getState().setMode("grid");
-  });
-  localStorage.clear();
-});
-
 function enterFlexMode() {
   act(() => {
     useModeStore.getState().setMode("flex");

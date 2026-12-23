@@ -9,10 +9,6 @@ import {
 import Canvas from "../../src/components/Canvas/Canvas";
 import { useGridStore } from "../../src/store/gridStore";
 
-beforeEach(() => {
-  useGridStore.getState().reset();
-});
-
 describe("Canvas — track resize", () => {
   it("renders a column resize handle per column", () => {
     const { container } = render(<Canvas />);
@@ -315,8 +311,6 @@ describe("Canvas — track resize undo history", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-23T12:00:00Z"));
-    useGridStore.getState().reset();
-    useGridStore.temporal.getState().clear();
     vi.advanceTimersByTime(PAUSE_MS);
   });
 
