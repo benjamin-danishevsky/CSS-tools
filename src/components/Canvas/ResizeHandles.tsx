@@ -100,6 +100,7 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
           onPointerMove={resizeDrag.onPointerMove}
           onPointerUp={resizeDrag.onPointerUp}
           onPointerCancel={resizeDrag.onPointerCancel}
+          onLostPointerCapture={resizeDrag.onLostPointerCapture}
           style={{
             gridColumn: `${i + 1} / ${i + 2}`,
             gridRow: "1 / -1",
@@ -123,6 +124,7 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
           onPointerMove={resizeDrag.onPointerMove}
           onPointerUp={resizeDrag.onPointerUp}
           onPointerCancel={resizeDrag.onPointerCancel}
+          onLostPointerCapture={resizeDrag.onLostPointerCapture}
           style={{
             gridRow: `${i + 1} / ${i + 2}`,
             gridColumn: "1 / -1",

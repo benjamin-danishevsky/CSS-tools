@@ -169,6 +169,7 @@ export default function Canvas() {
                 onPointerMove={itemDrag.onPointerMove}
                 onPointerUp={itemDrag.onPointerUp}
                 onPointerCancel={itemDrag.onPointerCancel}
+                onLostPointerCapture={itemDrag.onLostPointerCapture}
                 className="flex flex-col items-center justify-center transition-shadow"
                 style={{
                   gridColumn: `${item.gridColumnStart} / ${item.gridColumnEnd}`,

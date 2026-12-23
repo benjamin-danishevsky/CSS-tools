@@ -133,6 +133,7 @@ export default function FlexCanvas() {
               onPointerMove={drag.onPointerMove}
               onPointerUp={drag.onPointerUp}
               onPointerCancel={drag.onPointerCancel}
+              onLostPointerCapture={drag.onLostPointerCapture}
               // Offset keeps the keyboard focus ring clear of the selected ring.
               className="text-[13px] font-semibold transition-[box-shadow,filter] hover:brightness-110 focus-visible:outline-offset-4"
               style={{

@@ -373,4 +373,28 @@ describe("Canvas — track resize undo history", () => {
     useGridStore.getState().addColumn();
     expect(steps()).toBe(before + 1);
   });
+
+  it("a second pointer on another handle cannot start a resize mid-drag", () => {
+    const [a, b] = useGridStore.getState().columns;
+    const { container } = render(<Canvas />);
+    const handleA = container.querySelector(
+      `[data-testid="col-resize-${a.id}"]`,
+    ) as HTMLElement;
+    const handleB = container.querySelector(
+      `[data-testid="col-resize-${b.id}"]`,
+    ) as HTMLElement;
+    const before = steps();
+
+    fireEvent.pointerDown(handleA, { clientX: 100, clientY: 0, pointerId: 1, button: 0 });
+    fireEvent.pointerDown(handleB, { clientX: 300, clientY: 0, pointerId: 2, button: 0 });
+    fireEvent.pointerMove(handleB, { clientX: 400, clientY: 0, pointerId: 2 });
+    vi.advanceTimersByTime(PAUSE_MS);
+    fireEvent.pointerMove(handleA, { clientX: 150, clientY: 0, pointerId: 1 });
+    fireEvent.pointerUp(handleA, { clientX: 150, clientY: 0, pointerId: 1 });
+    fireEvent.pointerUp(handleB, { clientX: 400, clientY: 0, pointerId: 2 });
+
+    expect(useGridStore.getState().columns[0].value).toBe(2);
+    expect(useGridStore.getState().columns[1].value).toBe(b.value);
+    expect(steps()).toBe(before + 1);
+  });
 });

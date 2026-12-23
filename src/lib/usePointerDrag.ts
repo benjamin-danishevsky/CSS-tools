@@ -26,6 +26,8 @@ export interface PointerDrag<T> {
   onPointerMove: (e: React.PointerEvent) => void;
   onPointerUp: (e: React.PointerEvent) => void;
   onPointerCancel: (e: React.PointerEvent) => void;
+  /** Capture lost without a pointerup (e.g. the handle unmounted): cancel. */
+  onLostPointerCapture: (e: React.PointerEvent) => void;
   /** Abandon the drag in progress, as Escape does. */
   cancel: () => void;
   isDragging: boolean;
@@ -55,9 +57,10 @@ function release(element: Element, pointerId: number) {
 
 /**
  * Pointer-event drag lifecycle shared by the canvases: primary button only,
+ * one pointer at a time (others are ignored until the drag ends),
  * pointer capture for the whole drag, and one way to abandon it — pointercancel,
- * Escape (a keydown listener that exists only while a drag is active) or
- * unmounting. Every way of ending releases the capture.
+ * Escape (a keydown listener that exists only while a drag is active), lost
+ * pointer capture or unmounting. Every way of ending releases the capture.
  */
 export function usePointerDrag<T>(
   callbacks: PointerDragCallbacks<T>,
@@ -112,6 +115,8 @@ export function usePointerDrag<T>(
       (e: React.PointerEvent) => {
         // Only the primary button drags; right-click opens the context menu.
         if (e.button !== 0) return;
+        // One drag at a time: a second pointer cannot start another.
+        if (active.current) return;
         const value =
           typeof data === "function"
             ? (data as (e: React.PointerEvent) => T | null)(e)
@@ -126,26 +131,37 @@ export function usePointerDrag<T>(
     [],
   );
 
+  /** True when `e` comes from the pointer driving the active drag. */
+  const isActivePointer = (e: React.PointerEvent) =>
+    active.current?.pointerId === e.pointerId;
+
   const onPointerMove = useCallback((e: React.PointerEvent) => {
     const current = active.current;
-    if (current) latest.current.onMove(current.data, e);
+    if (current && isActivePointer(e)) latest.current.onMove(current.data, e);
   }, []);
 
   const onPointerUp = useCallback(
     (e: React.PointerEvent) => {
+      if (!isActivePointer(e)) return;
       const ended = finish();
       if (ended) latest.current.onDrop(ended.data, e);
     },
     [finish],
   );
 
-  const onPointerCancel = useCallback(() => cancel(), [cancel]);
+  const onPointerCancel = useCallback(
+    (e: React.PointerEvent) => {
+      if (isActivePointer(e)) cancel();
+    },
+    [cancel],
+  );
 
   return {
     onPointerDown,
     onPointerMove,
     onPointerUp,
     onPointerCancel,
+    onLostPointerCapture: onPointerCancel,
     cancel,
     isDragging,
   };
