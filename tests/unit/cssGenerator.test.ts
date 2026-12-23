@@ -187,4 +187,26 @@ describe("cssGenerator", () => {
     );
     expect(css).toContain("grid-template-columns: 200px 300px;");
   });
+
+  it("writes grid-template-areas exactly as the CLAUDE.md format", () => {
+    const css = generateCSS(
+      makeState({
+        gridTemplateAreas: [
+          ["header", "header", "header"],
+          ["sidebar", "main", "main"],
+          ["footer", "footer", "footer"],
+        ],
+      }),
+    );
+    expect(css).toContain(
+      [
+        "  grid-template-rows: auto 1fr auto;",
+        "  grid-template-areas:",
+        '    "header header header"',
+        '    "sidebar main main"',
+        '    "footer footer footer";',
+        "  gap: 16px;",
+      ].join("\n"),
+    );
+  });
 });

@@ -46,4 +46,18 @@ describe("flexHtmlGenerator", () => {
       '<div class="container">\n</div>',
     );
   });
+
+  it("matches the CLAUDE.md HTML export format exactly", () => {
+    const html = generateFlexHTML(
+      makeState([makeItem("a", "Item 1"), makeItem("b", "Item 2")]),
+    );
+    expect(html).toBe(
+      [
+        '<div class="container">',
+        '  <div class="item-1">Item 1</div>',
+        '  <div class="item-2">Item 2</div>',
+        "</div>",
+      ].join("\n"),
+    );
+  });
 });

@@ -144,4 +144,38 @@ describe("flexCssGenerator", () => {
     expect(css).toBe(containerCSS());
     expect(css).not.toContain(".item-");
   });
+
+  it("matches the CLAUDE.md flex CSS output format exactly", () => {
+    const css = generateFlexCSS(
+      makeState({
+        wrap: "wrap",
+        gap: { row: 16, column: 16 },
+        justifyContent: "space-between",
+        items: [
+          makeItem({
+            grow: 1,
+            shrink: 1,
+            basis: { value: 200, unit: "px" },
+            order: 2,
+          }),
+        ],
+      }),
+    );
+    expect(css).toBe(
+      [
+        ".container {",
+        "  display: flex;",
+        "  flex-direction: row;",
+        "  flex-wrap: wrap;",
+        "  gap: 16px;",
+        "  justify-content: space-between;",
+        "}",
+        "",
+        ".item-1 {",
+        "  flex: 1 1 200px;",
+        "  order: 2;",
+        "}",
+      ].join("\n"),
+    );
+  });
 });

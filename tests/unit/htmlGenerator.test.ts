@@ -92,4 +92,21 @@ describe("htmlGenerator", () => {
     const html = generateHTML(makeState([makeItem({ label: "Tom & Jerry" })]));
     expect(html).toContain("Tom &amp; Jerry");
   });
+
+  it("matches the CLAUDE.md HTML export format exactly", () => {
+    const html = generateHTML(
+      makeState([
+        makeItem({ id: "i1", label: "Item 1" }),
+        makeItem({ id: "i2", label: "Item 2" }),
+      ]),
+    );
+    expect(html).toBe(
+      [
+        '<div class="container">',
+        '  <div class="item-1">Item 1</div>',
+        '  <div class="item-2">Item 2</div>',
+        "</div>",
+      ].join("\n"),
+    );
+  });
 });
