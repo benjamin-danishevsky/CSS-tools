@@ -43,39 +43,46 @@ export default function ItemList() {
       </div>
 
       <div className="flex flex-col gap-1">
-        {items.map((item) => (
-          <div
-            key={item.id}
-            data-testid={`sidebar-item-${item.id}`}
-            onClick={() => selectItem(item.id)}
-            className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors"
-            style={{
-              backgroundColor:
-                item.id === selectedItemId
+        {items.map((item) => {
+          const isSelected = item.id === selectedItemId;
+          return (
+            <div
+              key={item.id}
+              className="flex items-center gap-1 rounded-md transition-colors"
+              style={{
+                backgroundColor: isSelected
                   ? "var(--color-accent-bg)"
                   : "transparent",
-              color: "var(--color-text)",
-            }}
-          >
-            <span
-              className="h-3 w-3 shrink-0 rounded-sm"
-              style={{ backgroundColor: item.color }}
-            />
-            <span className="flex-1 truncate">{item.label}</span>
-            <button
-              data-testid={`remove-item-${item.id}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                removeItem(item.id);
               }}
-              className="rounded px-1 text-xs transition-colors"
-              style={{ color: "var(--color-danger)" }}
-              aria-label={`Remove ${item.label}`}
             >
-              ×
-            </button>
-          </div>
-        ))}
+              <button
+                type="button"
+                data-testid={`sidebar-item-${item.id}`}
+                aria-pressed={isSelected}
+                onClick={() => selectItem(item.id)}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs"
+                style={{ color: "var(--color-text)" }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-3 shrink-0 rounded-sm"
+                  style={{ backgroundColor: item.color }}
+                />
+                <span className="flex-1 truncate">{item.label}</span>
+              </button>
+              <button
+                type="button"
+                data-testid={`remove-item-${item.id}`}
+                onClick={() => removeItem(item.id)}
+                className="mr-1 rounded px-1 text-xs transition-colors"
+                style={{ color: "var(--color-danger)" }}
+                aria-label={`Remove ${item.label}`}
+              >
+                ×
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       {selectedItem && (
