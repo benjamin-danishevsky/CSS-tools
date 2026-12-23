@@ -16,7 +16,13 @@ import type {
 import { ITEM_COLORS } from "../lib/itemColors";
 import { maxIdNumber } from "../lib/idCounter";
 import { createUndoGrouping, sameIgnoringIds } from "../lib/undoGrouping";
-import { hasUniqueIds, isOneOf, isRecord, isSize } from "../lib/validate";
+import {
+  hasUniqueIds,
+  isOneOf,
+  isRecord,
+  isSize,
+  toSize,
+} from "../lib/validate";
 
 const undoGrouping = createUndoGrouping();
 
@@ -613,15 +619,6 @@ function isTemplateAreas(value: unknown): value is string[][] | null {
         (name: unknown) => typeof name === "string" && AREA_NAME.test(name),
       ),
   );
-}
-
-/**
- * Negative and non-finite sizes would produce invalid CSS; use 0. Unlike the
- * shared `toSize`, this keeps `-0` as `-0` (the grid store's existing
- * behaviour).
- */
-function toSize(value: number): number {
-  return isSize(value) ? value : 0;
 }
 
 /**

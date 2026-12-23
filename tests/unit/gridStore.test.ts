@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { useGridStore } from "../../src/store/gridStore";
 
 function getState() {
@@ -248,6 +248,43 @@ describe("gridStore", () => {
         const id = getState().columns[0].id;
         act(() => getState().updateTrack("columns", id, { unit: "auto" }));
         expect(getState().columns[0]).toEqual({ id, value: 1, unit: "auto" });
+      });
+    });
+
+    // Requirement: -0 is the same size as 0, so entering it where the value
+    // is already 0 changes nothing and is not an undo step.
+    describe("-0 sizes", () => {
+      beforeEach(() => {
+        vi.useFakeTimers();
+      });
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      /** Steps recorded by `fn`, with undo grouping out of the way. */
+      const stepsAdded = (fn: () => void) => {
+        // History is capped at 50 steps, so start from empty.
+        useGridStore.temporal.getState().clear();
+        vi.advanceTimersByTime(1000);
+        fn();
+        return useGridStore.temporal.getState().pastStates.length;
+      };
+
+      it("setGap({ row: -0 }) when the row gap is 0 records no undo step", () => {
+        act(() => getState().setGap({ row: 0 }));
+        expect(stepsAdded(() => getState().setGap({ row: -0 }))).toBe(0);
+        expect(getState().gap.row).toBe(0);
+      });
+
+      it("updateTrack value -0 on a 0 track records no undo step", () => {
+        const id = getState().columns[0].id;
+        act(() => getState().updateTrack("columns", id, { value: 0 }));
+        expect(
+          stepsAdded(() =>
+            getState().updateTrack("columns", id, { value: -0 }),
+          ),
+        ).toBe(0);
+        expect(getState().columns[0].value).toBe(0);
       });
     });
 
