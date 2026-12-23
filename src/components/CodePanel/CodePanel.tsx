@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { useFlexStore } from "../../store/flexStore";
 import { useGridStore } from "../../store/gridStore";
 import { useModeStore } from "../../store/modeStore";
@@ -12,28 +13,35 @@ import { highlightCSS } from "./highlight";
 
 type Tab = "css" | "html" | "explain";
 
+// What the inactive editor's selectors return: constant, so changes to that
+// editor's store never produce a new value and never re-render the panel.
+const NO_SENTENCES: string[] = [];
+
 const MONO_FONT =
   "'Fira Code', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export default function CodePanel() {
   const isFlex = useModeStore((s) => s.mode === "flex");
-  const gridState = useGridStore((s) => s);
-  const flexState = useFlexStore((s) => s);
+  // Select the generated output, not the whole state: strings compare by
+  // value, so a selection click or any edit that leaves the output unchanged
+  // does not re-render. Only the active editor's selectors produce output.
+  const gridCss = useGridStore((s) => (isFlex ? "" : generateCSS(s)));
+  const flexCss = useFlexStore((s) => (isFlex ? generateFlexCSS(s) : ""));
+  const gridHtml = useGridStore((s) => (isFlex ? "" : generateHTML(s)));
+  const flexHtml = useFlexStore((s) => (isFlex ? generateFlexHTML(s) : ""));
+  // Sentence arrays are new on every call, so compare them item by item.
+  const gridExplanation = useGridStore(
+    useShallow((s) => (isFlex ? NO_SENTENCES : explainLayout(s))),
+  );
+  const flexExplanation = useFlexStore(
+    useShallow((s) => (isFlex ? explainFlexLayout(s) : NO_SENTENCES)),
+  );
   const [tab, setTab] = useState<Tab>("css");
   const [copied, setCopied] = useState(false);
 
-  const css = useMemo(
-    () => (isFlex ? generateFlexCSS(flexState) : generateCSS(gridState)),
-    [isFlex, flexState, gridState],
-  );
-  const html = useMemo(
-    () => (isFlex ? generateFlexHTML(flexState) : generateHTML(gridState)),
-    [isFlex, flexState, gridState],
-  );
-  const explanation = useMemo(
-    () => (isFlex ? explainFlexLayout(flexState) : explainLayout(gridState)),
-    [isFlex, flexState, gridState],
-  );
+  const css = isFlex ? flexCss : gridCss;
+  const html = isFlex ? flexHtml : gridHtml;
+  const explanation = isFlex ? flexExplanation : gridExplanation;
   const activeCode = tab === "html" ? html : css;
 
   async function handleCopy() {

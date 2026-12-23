@@ -1,13 +1,18 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { Profiler } from "react";
 import { render, screen, act } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import CodePanel from "../../src/components/CodePanel/CodePanel";
 import { useGridStore } from "../../src/store/gridStore";
+import { useFlexStore } from "../../src/store/flexStore";
+import { useModeStore } from "../../src/store/modeStore";
 
 let writeText: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   useGridStore.getState().reset();
+  useFlexStore.getState().reset();
+  useModeStore.getState().setMode("grid");
   writeText = vi.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", {
     value: { writeText },
@@ -126,5 +131,84 @@ describe("CodePanel", () => {
     expect(screen.getByTestId("copy-btn")).toBeInTheDocument();
     await userEvent.click(screen.getByTestId("tab-explain"));
     expect(screen.queryByTestId("copy-btn")).not.toBeInTheDocument();
+  });
+});
+
+describe("CodePanel — render scope", () => {
+  // Counts CodePanel commits after the first mount.
+  function renderCounted() {
+    const onRender = vi.fn();
+    render(
+      <Profiler id="code-panel" onRender={onRender}>
+        <CodePanel />
+      </Profiler>,
+    );
+    onRender.mockClear();
+    return onRender;
+  }
+
+  it("does not re-render when a grid item is selected", () => {
+    useGridStore.getState().addItem();
+    const id = useGridStore.getState().items[0].id;
+    const onRender = renderCounted();
+
+    act(() => {
+      useGridStore.getState().selectItem(id);
+    });
+    act(() => {
+      useGridStore.getState().selectItem(null);
+    });
+
+    expect(onRender).not.toHaveBeenCalled();
+  });
+
+  it("does not re-render when the flex store changes in grid mode", () => {
+    const onRender = renderCounted();
+
+    act(() => {
+      useFlexStore.getState().addItem();
+    });
+    act(() => {
+      useFlexStore.getState().setGap({ row: 40 });
+    });
+
+    expect(onRender).not.toHaveBeenCalled();
+  });
+
+  it("does not re-render when the grid store changes in flex mode", () => {
+    useModeStore.getState().setMode("flex");
+    const onRender = renderCounted();
+
+    act(() => {
+      useGridStore.getState().addColumn();
+    });
+
+    expect(onRender).not.toHaveBeenCalled();
+  });
+
+  it("still re-renders with new CSS when the grid layout changes", () => {
+    const onRender = renderCounted();
+
+    act(() => {
+      useGridStore.getState().addColumn();
+    });
+
+    expect(onRender).toHaveBeenCalled();
+    expect(screen.getByTestId("code-output").textContent).toContain(
+      "grid-template-columns: 1fr 1fr 1fr 1fr;",
+    );
+  });
+
+  it("shows flex CSS in flex mode and follows flex changes", () => {
+    useModeStore.getState().setMode("flex");
+    render(<CodePanel />);
+    const output = screen.getByTestId("code-output");
+    expect(output.textContent).toContain("display: flex;");
+
+    act(() => {
+      useFlexStore.getState().setGap({ row: 40, column: 40 });
+    });
+
+    expect(output.textContent).toContain("gap: 40px;");
   });
 });
