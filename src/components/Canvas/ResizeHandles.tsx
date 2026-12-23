@@ -39,9 +39,9 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
     onMove: (drag, e) => {
       const current = drag.type === "columns" ? e.clientX : e.clientY;
       const delta = current - drag.startPx;
-      const track = (drag.type === "columns" ? columns : rows).find(
-        (t) => t.id === drag.id,
-      );
+      const track = useGridStore
+        .getState()
+        [drag.type].find((t) => t.id === drag.id);
       if (!track) return;
       const newValue = resizeTrackValue(
         { ...track, value: drag.startValue },
