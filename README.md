@@ -1,4 +1,4 @@
-# GridCraft
+# CSS-Tools
 
 A visual CSS Grid editor that lets you build layouts by dragging, resizing, and placing items on a grid canvas. The output is clean, copy-pasteable CSS and HTML — no framework lock-in.
 

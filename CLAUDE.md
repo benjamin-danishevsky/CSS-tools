@@ -1,13 +1,18 @@
-# GridCraft — Visual CSS Grid Editor
+# CSS-Tools — Visual CSS Grid and Flexbox Editor
 
 ## What this is
-A single-page React app that lets users visually build CSS Grid layouts by dragging, resizing, and placing items on a grid canvas. The output is copyable CSS code. No backend. No auth. Ship as static files.
+A single-page React app with two editors, switched from the toolbar (Grid | Flexbox):
+- **Grid** — visually build CSS Grid layouts by dragging, resizing, and placing items on a grid canvas.
+- **Flexbox** — set container and item flex properties and drag items to reorder them on a flex canvas.
+
+The output is copyable CSS and HTML. The chosen mode and both layouts are saved in `localStorage` and restored on reload. No backend. No auth. Ship as static files.
 
 ## Stack
 - React 19 + Vite
 - TypeScript (strict mode)
 - Tailwind CSS 3 for app chrome only (NOT for the grid output — output must be plain CSS)
-- zustand for state (single store, no prop drilling)
+- zustand for state: one store per editor (`gridStore`, `flexStore`) plus a tiny `modeStore`; no prop drilling
+- zustand `persist` middleware (inside `temporal`) to save layouts
 - zundo (zustand temporal middleware) for undo/redo
 - Pointer events for drag interactions (no drag library)
 - CSS custom properties for dark/light theming
@@ -23,21 +28,34 @@ src/
     Sidebar/         # Property controls: template-rows, template-columns, gap, alignment.
     CodePanel/       # Live CSS output with syntax highlighting and copy button.
       highlight.tsx  # Tokenizes generated CSS into colored spans (theme CSS variables).
-    Toolbar/         # Presets, reset, undo/redo, dark mode toggle, export buttons.
+    Toolbar/         # Grid/Flex mode switch (ModeSwitch.tsx), presets, reset, undo/redo, dark mode toggle.
+    FlexCanvas/      # The flex canvas: a real display:flex container; click to select, drag to reorder.
+    FlexSidebar/     # Flex container controls and the item list/editor.
+    ErrorBoundary.tsx # Catches a crash in one panel; App wraps both canvases and the code panel.
+    ErrorFallback.tsx # "Something went wrong in the <name>." with a Try again button.
     InfoTip.tsx      # Accessible "info" popover with a plain-language definition (hover/focus).
     GlossaryVisual.tsx # Small static diagram for each glossary term, shown inside InfoTip.
   store/
-    gridStore.ts     # Single zustand store. All grid state lives here.
+    gridStore.ts     # Grid editor state (temporal undo + persist to "css-tools-grid-layout").
+    flexStore.ts     # Flex editor state, presets (temporal undo + persist to "css-tools-flex-layout").
+    modeStore.ts     # Active editor ("grid" | "flex"), saved to "css-tools-mode". Not undoable.
   lib/
     cssGenerator.ts  # Pure function: gridState → CSS string. No side effects.
     htmlGenerator.ts # Pure function: gridState → HTML string with matching class names.
     gridParser.ts    # Parse track definitions (e.g., "1fr 200px auto") into typed arrays.
+    flexCssGenerator.ts  # Pure function: flexState → CSS string.
+    flexHtmlGenerator.ts # Pure function: flexState → HTML string.
+    explainFlexLayout.ts # Pure function: flexState → plain-English sentences (Explain tab in Flex mode).
+    flexDragMath.ts  # Pure hit-testing for flex drag-to-reorder (on-screen rects).
+    itemColors.ts    # Item colour palette shared by both editors.
+    idCounter.ts     # maxIdNumber(): re-seeds id counters after a saved layout is restored.
     dragMath.ts      # Pure hit-testing/geometry helpers for pointer drag and track resize.
     explainLayout.ts # Pure function: gridState → plain-English description (Explain tab).
     glossary.ts      # Glossary terms and definitions used by InfoTip.
     useTheme.ts      # Dark/light toggle hook; persists preference in localStorage.
   types/
     grid.ts          # GridState, GridItem, TrackDefinition, AlignmentValue types.
+    flex.ts          # FlexState, FlexItem, FlexActions, FlexPresetKey types.
   App.tsx
   main.tsx
 ```
@@ -73,6 +91,36 @@ interface GridState {
   items: GridItem[];
   selectedItemId: string | null;
   gridTemplateAreas: string[][] | null; // null = not using named areas
+}
+```
+
+## Flex data model
+
+```ts
+type FlexDirection = 'row' | 'row-reverse' | 'column' | 'column-reverse';
+type FlexWrap = 'nowrap' | 'wrap' | 'wrap-reverse';
+type FlexBasisUnit = 'auto' | 'px' | '%';
+
+interface FlexItem {
+  id: string;
+  label: string;
+  color: string;
+  grow: number;          // ≥ 0
+  shrink: number;        // ≥ 0
+  basis: { value: number; unit: FlexBasisUnit };
+  order: number;         // integer
+  alignSelf?: 'flex-start' | 'flex-end' | 'center' | 'stretch' | 'baseline';
+}
+
+interface FlexState {
+  direction: FlexDirection;
+  wrap: FlexWrap;
+  justifyContent: 'flex-start' | 'flex-end' | 'center' | 'space-between' | 'space-around' | 'space-evenly';
+  alignItems: 'flex-start' | 'flex-end' | 'center' | 'stretch' | 'baseline';
+  alignContent: 'flex-start' | 'flex-end' | 'center' | 'stretch' | 'space-between' | 'space-around' | 'space-evenly';
+  gap: { row: number; column: number };
+  items: FlexItem[];
+  selectedItemId: string | null;
 }
 ```
 
@@ -121,6 +169,27 @@ interface GridState {
 </div>
 ```
 
+## Flex CSS output format
+
+`display`, `flex-direction`, `flex-wrap` and gap are always written. `justify-content` is omitted when `flex-start`, `align-items` when `stretch`, and `align-content` when `stretch` or when not wrapping. Each item always gets `flex: grow shrink basis`, plus `order` and `align-self` when set.
+
+```css
+.container {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.item-1 {
+  flex: 1 1 200px;
+  order: 2;
+}
+```
+
+Flex HTML export uses the same structure as the grid HTML export.
+
 ## Commands
 - `npm run dev` — start dev server
 - `npm run build` — production build
@@ -152,6 +221,7 @@ Full TDD with Vitest + React Testing Library + Playwright.
 - Export HTML button works
 - Dark mode toggle works and persists
 - Undo/redo buttons work
+- Flex mode: Card Wrap preset, mode and both layouts survive a reload, drag-to-reorder
 
 **Validation criteria** (still applies):
 1. Does the canvas match the CSS output when pasted into a blank HTML file?
