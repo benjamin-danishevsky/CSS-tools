@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import Canvas from "../../src/components/Canvas/Canvas";
 import { useGridStore } from "../../src/store/gridStore";
 
@@ -264,5 +264,113 @@ describe("Canvas — drag cancel and guards", () => {
     } finally {
       useGridStore.setState({ selectItem: original });
     }
+  });
+});
+
+// Requirement: a track resize is exactly one undo step, however long the
+// drag, and an abandoned resize (Escape / pointercancel) leaves no undo step.
+describe("Canvas — track resize undo history", () => {
+  // Wider than the 500ms undo grouping window, so each move would otherwise
+  // be recorded as its own step.
+  const PAUSE_MS = 800;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-23T12:00:00Z"));
+    useGridStore.getState().reset();
+    useGridStore.temporal.getState().clear();
+    vi.advanceTimersByTime(PAUSE_MS);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const steps = () => useGridStore.temporal.getState().pastStates.length;
+
+  function columnHandle() {
+    const colId = useGridStore.getState().columns[0].id;
+    const { container } = render(<Canvas />);
+    const handle = container.querySelector(
+      `[data-testid="col-resize-${colId}"]`,
+    ) as HTMLElement;
+    return handle;
+  }
+
+  function slowResize(handle: HTMLElement) {
+    fireEvent.pointerDown(handle, { clientX: 100, clientY: 0, pointerId: 1, button: 0 });
+    for (const x of [125, 150, 175, 200]) {
+      vi.advanceTimersByTime(PAUSE_MS);
+      fireEvent.pointerMove(handle, { clientX: x, clientY: 0, pointerId: 1 });
+    }
+  }
+
+  it("records exactly one undo step for a slow multi-move resize", () => {
+    const handle = columnHandle();
+    const before = steps();
+
+    slowResize(handle);
+    vi.advanceTimersByTime(PAUSE_MS);
+    fireEvent.pointerUp(handle, { clientX: 200, clientY: 0, pointerId: 1 });
+
+    // 1fr + 100px / 50 = 3fr
+    expect(useGridStore.getState().columns[0].value).toBe(3);
+    expect(steps()).toBe(before + 1);
+  });
+
+  it("one Undo after a resize returns the track to its starting size", () => {
+    const handle = columnHandle();
+    slowResize(handle);
+    fireEvent.pointerUp(handle, { clientX: 200, clientY: 0, pointerId: 1 });
+
+    act(() => useGridStore.getState().undo());
+    expect(useGridStore.getState().columns[0].value).toBe(1);
+  });
+
+  it("Escape mid-resize leaves no undo step and the starting size", () => {
+    const handle = columnHandle();
+    const before = steps();
+
+    slowResize(handle);
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(useGridStore.getState().columns[0].value).toBe(1);
+    expect(steps()).toBe(before);
+  });
+
+  it("pointercancel mid-resize leaves no undo step and the starting size", () => {
+    const handle = columnHandle();
+    const before = steps();
+
+    slowResize(handle);
+    fireEvent.pointerCancel(handle, { pointerId: 1 });
+
+    expect(useGridStore.getState().columns[0].value).toBe(1);
+    expect(steps()).toBe(before);
+  });
+
+  it("a resize that ends at its starting size records no undo step", () => {
+    const handle = columnHandle();
+    const before = steps();
+
+    slowResize(handle);
+    vi.advanceTimersByTime(PAUSE_MS);
+    fireEvent.pointerMove(handle, { clientX: 100, clientY: 0, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 100, clientY: 0, pointerId: 1 });
+
+    expect(useGridStore.getState().columns[0].value).toBe(1);
+    expect(steps()).toBe(before);
+  });
+
+  it("undo tracking still works after unmounting mid-resize", () => {
+    const handle = columnHandle();
+    slowResize(handle);
+    cleanup();
+
+    expect(useGridStore.getState().columns[0].value).toBe(1);
+    const before = steps();
+    vi.advanceTimersByTime(PAUSE_MS);
+    useGridStore.getState().addColumn();
+    expect(steps()).toBe(before + 1);
   });
 });

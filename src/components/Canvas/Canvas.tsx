@@ -116,7 +116,17 @@ export default function Canvas() {
   }
 
   // ----- Track boundary resize -----
+  // The track follows the pointer live (canvas and code panel stay in step),
+  // but undo tracking is paused for the drag so the whole resize becomes one
+  // undo step on drop, and an abandoned resize leaves none.
+  function trackValue(drag: ResizeDrag) {
+    return useGridStore
+      .getState()
+      [drag.type].find((t) => t.id === drag.id)?.value;
+  }
+
   const resizeDrag = usePointerDrag<ResizeDrag>({
+    onStart: () => useGridStore.temporal.getState().pause(),
     onMove: (drag, e) => {
       const current = drag.type === "columns" ? e.clientX : e.clientY;
       const delta = current - drag.startPx;
@@ -131,15 +141,25 @@ export default function Canvas() {
       );
       updateTrack(drag.type, drag.id, { value: newValue });
     },
-    onDrop: () => {},
-    // Abandoned: the track goes back to its starting size.
+    onDrop: (drag) => {
+      const final = trackValue(drag);
+      const { resume } = useGridStore.temporal.getState();
+      if (final === undefined || final === drag.startValue) {
+        resume();
+        return;
+      }
+      // Rewind (untracked), then replay the final size as one tracked change.
+      updateTrack(drag.type, drag.id, { value: drag.startValue });
+      resume();
+      updateTrack(drag.type, drag.id, { value: final });
+    },
+    // Abandoned: the track goes back to its starting size, untracked.
     onCancel: (drag) => {
-      const track = useGridStore
-        .getState()
-        [drag.type].find((t) => t.id === drag.id);
-      if (track && track.value !== drag.startValue) {
+      const value = trackValue(drag);
+      if (value !== undefined && value !== drag.startValue) {
         updateTrack(drag.type, drag.id, { value: drag.startValue });
       }
+      useGridStore.temporal.getState().resume();
     },
   });
 
