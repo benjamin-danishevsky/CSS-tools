@@ -73,6 +73,17 @@ body {
   box-sizing: border-box;
 }
 
+/* Dotted background shared by the grid and flex canvases. */
+.canvas-surface {
+  background-color: var(--color-canvas-bg);
+  background-image: radial-gradient(
+    circle,
+    var(--color-canvas-grid) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}
+
 /* Visible keyboard focus for all interactive controls (WCAG 2.4.7). */
 button:focus-visible,
 input:focus-visible,

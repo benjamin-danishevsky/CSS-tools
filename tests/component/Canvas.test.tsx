@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import Canvas from "../../src/components/Canvas/Canvas";
@@ -122,5 +123,22 @@ describe("Canvas", () => {
       "[data-testid='grid-container']",
     ) as HTMLElement;
     expect(gridEl.style.display).toBe("grid");
+  });
+});
+
+describe("Canvas surface", () => {
+  it("sits on the shared dotted .canvas-surface background", () => {
+    useGridStore.getState().reset();
+    render(<Canvas />);
+    const surface = screen.getByTestId("grid-container").closest("section");
+    expect(surface).toHaveClass("canvas-surface");
+  });
+
+  it("defines .canvas-surface from the theme variables", () => {
+    const css = readFileSync("src/index.css", "utf8");
+    const rule = css.match(/\.canvas-surface\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toMatch(/background-color:\s*var\(--color-canvas-bg\)/);
+    expect(rule).toMatch(/radial-gradient\([^;]*var\(--color-canvas-grid\)/);
+    expect(rule).toMatch(/background-size:\s*20px 20px/);
   });
 });

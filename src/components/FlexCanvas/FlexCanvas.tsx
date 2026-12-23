@@ -77,15 +77,7 @@ export default function FlexCanvas() {
   }
 
   return (
-    <section
-      className="flex flex-1 flex-col overflow-auto p-6"
-      style={{
-        backgroundColor: "var(--color-canvas-bg)",
-        backgroundImage:
-          "radial-gradient(circle, var(--color-canvas-grid) 1px, transparent 1px)",
-        backgroundSize: "20px 20px",
-      }}
-    >
+    <section className="canvas-surface flex flex-1 flex-col overflow-auto p-6">
       {!draggable && (
         <p
           data-testid="flex-reorder-off"

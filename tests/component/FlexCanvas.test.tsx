@@ -58,6 +58,12 @@ function luminance(rgb: string) {
 }
 
 describe("FlexCanvas — layout", () => {
+  it("sits on the shared dotted .canvas-surface background", () => {
+    render(<FlexCanvas />);
+    const surface = screen.getByTestId("flex-container").closest("section");
+    expect(surface).toHaveClass("canvas-surface");
+  });
+
   it("is a real flex container styled from the store", () => {
     render(<FlexCanvas />);
     act(() => {
