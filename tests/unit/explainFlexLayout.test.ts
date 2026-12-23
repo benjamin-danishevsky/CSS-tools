@@ -92,6 +92,24 @@ describe("explainFlexLayout", () => {
     expect(out[3]).toContain("space-between");
   });
 
+  it("says justify-content space-evenly splits spare space equally", () => {
+    const out = explainFlexLayout(
+      makeState({ justifyContent: "space-evenly" }),
+    );
+    expect(out[3]).toBe(
+      "justify-content is space-evenly: spare space is split equally between items and at both ends.",
+    );
+  });
+
+  it("says align-content space-evenly splits spare space equally", () => {
+    const out = explainFlexLayout(
+      makeState({ wrap: "wrap", alignContent: "space-evenly" }),
+    );
+    expect(out[3]).toBe(
+      "align-content is space-evenly: spare space is split equally between lines and at both ends.",
+    );
+  });
+
   it("ignores align-content when items cannot wrap", () => {
     const out = explainFlexLayout(makeState({ alignContent: "center" }));
     expect(out).toHaveLength(4);

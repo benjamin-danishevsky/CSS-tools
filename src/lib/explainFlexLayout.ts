@@ -28,7 +28,7 @@ const JUSTIFY_PHRASES: Record<FlexJustifyContent, string> = {
   center: "items gather in the middle",
   "space-between": "spare space goes between items",
   "space-around": "spare space goes around each item",
-  "space-evenly": "all the gaps, including the ends, are equal",
+  "space-evenly": "spare space is split equally between items and at both ends",
 };
 
 const ALIGN_ITEMS_PHRASES: Record<FlexAlignItems, string> = {
@@ -46,7 +46,7 @@ const ALIGN_CONTENT_PHRASES: Record<FlexAlignContent, string> = {
   stretch: "the lines stretch to fill the container",
   "space-between": "spare space goes between lines",
   "space-around": "spare space goes around each line",
-  "space-evenly": "the space around every line is equal",
+  "space-evenly": "spare space is split equally between lines and at both ends",
 };
 
 function describeGap({ direction, gap }: FlexState): string {
