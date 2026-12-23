@@ -1,23 +1,48 @@
-export type FlexDirection = "row" | "row-reverse" | "column" | "column-reverse";
-export type FlexWrap = "nowrap" | "wrap" | "wrap-reverse";
-export type FlexJustifyContent =
-  | "flex-start"
-  | "flex-end"
-  | "center"
-  | "space-between"
-  | "space-around"
-  | "space-evenly";
-export type FlexAlignItems =
-  "flex-start" | "flex-end" | "center" | "stretch" | "baseline";
-export type FlexAlignContent =
-  | "flex-start"
-  | "flex-end"
-  | "center"
-  | "stretch"
-  | "space-between"
-  | "space-around"
-  | "space-evenly";
-export type FlexBasisUnit = "auto" | "px" | "%";
+/** Each union's values, in the order the UI lists them. */
+export const FLEX_DIRECTIONS = [
+  "row",
+  "row-reverse",
+  "column",
+  "column-reverse",
+] as const;
+export type FlexDirection = (typeof FLEX_DIRECTIONS)[number];
+
+export const FLEX_WRAPS = ["nowrap", "wrap", "wrap-reverse"] as const;
+export type FlexWrap = (typeof FLEX_WRAPS)[number];
+
+export const FLEX_JUSTIFY_CONTENT_VALUES = [
+  "flex-start",
+  "flex-end",
+  "center",
+  "space-between",
+  "space-around",
+  "space-evenly",
+] as const;
+export type FlexJustifyContent = (typeof FLEX_JUSTIFY_CONTENT_VALUES)[number];
+
+/** Values for align-items, and for an item's align-self. */
+export const FLEX_ALIGN_ITEMS_VALUES = [
+  "flex-start",
+  "flex-end",
+  "center",
+  "stretch",
+  "baseline",
+] as const;
+export type FlexAlignItems = (typeof FLEX_ALIGN_ITEMS_VALUES)[number];
+
+export const FLEX_ALIGN_CONTENT_VALUES = [
+  "flex-start",
+  "flex-end",
+  "center",
+  "stretch",
+  "space-between",
+  "space-around",
+  "space-evenly",
+] as const;
+export type FlexAlignContent = (typeof FLEX_ALIGN_CONTENT_VALUES)[number];
+
+export const FLEX_BASIS_UNITS = ["auto", "px", "%"] as const;
+export type FlexBasisUnit = (typeof FLEX_BASIS_UNITS)[number];
 
 export interface FlexBasis {
   value: number;

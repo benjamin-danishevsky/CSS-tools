@@ -3,6 +3,14 @@ import { persist } from "zustand/middleware";
 import type { PersistOptions } from "zustand/middleware";
 import { shallow } from "zustand/shallow";
 import { temporal } from "zundo";
+import {
+  FLEX_ALIGN_CONTENT_VALUES,
+  FLEX_ALIGN_ITEMS_VALUES,
+  FLEX_BASIS_UNITS,
+  FLEX_DIRECTIONS,
+  FLEX_JUSTIFY_CONTENT_VALUES,
+  FLEX_WRAPS,
+} from "../types/flex";
 import type {
   FlexBasis,
   FlexItem,
@@ -140,46 +148,13 @@ function applyUpdate(
   return unchanged ? item : next;
 }
 
-const DIRECTIONS: readonly string[] = [
-  "row",
-  "row-reverse",
-  "column",
-  "column-reverse",
-] satisfies FlexState["direction"][];
-const WRAPS: readonly string[] = [
-  "nowrap",
-  "wrap",
-  "wrap-reverse",
-] satisfies FlexState["wrap"][];
-const JUSTIFY_CONTENT: readonly string[] = [
-  "flex-start",
-  "flex-end",
-  "center",
-  "space-between",
-  "space-around",
-  "space-evenly",
-] satisfies FlexState["justifyContent"][];
-const ALIGN_ITEMS: readonly string[] = [
-  "flex-start",
-  "flex-end",
-  "center",
-  "stretch",
-  "baseline",
-] satisfies FlexState["alignItems"][];
-const ALIGN_CONTENT: readonly string[] = [
-  "flex-start",
-  "flex-end",
-  "center",
-  "stretch",
-  "space-between",
-  "space-around",
-  "space-evenly",
-] satisfies FlexState["alignContent"][];
-const BASIS_UNITS: readonly string[] = [
-  "auto",
-  "px",
-  "%",
-] satisfies FlexBasis["unit"][];
+// Widened so `isOneOf` accepts unknown saved values.
+const DIRECTIONS: readonly string[] = FLEX_DIRECTIONS;
+const WRAPS: readonly string[] = FLEX_WRAPS;
+const JUSTIFY_CONTENT: readonly string[] = FLEX_JUSTIFY_CONTENT_VALUES;
+const ALIGN_ITEMS: readonly string[] = FLEX_ALIGN_ITEMS_VALUES;
+const ALIGN_CONTENT: readonly string[] = FLEX_ALIGN_CONTENT_VALUES;
+const BASIS_UNITS: readonly string[] = FLEX_BASIS_UNITS;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
