@@ -40,14 +40,16 @@ describe("CodePanel", () => {
   });
 
   it("applies syntax highlighting tokens", () => {
-    const { container } = render(<CodePanel />);
-    expect(
-      container.querySelector('[data-token="selector"]'),
-    ).toBeInTheDocument();
-    expect(
-      container.querySelector('[data-token="property"]'),
-    ).toBeInTheDocument();
-    expect(container.querySelector('[data-token="value"]')).toBeInTheDocument();
+    render(<CodePanel />);
+    for (const [text, token] of [
+      [".container", "selector"],
+      ["display", "property"],
+      ["grid", "value"],
+    ]) {
+      expect(screen.getByText(text).style.color).toBe(
+        `var(--color-syntax-${token})`,
+      );
+    }
   });
 
   it("uses a monospace font for the code output", () => {
@@ -58,12 +60,14 @@ describe("CodePanel", () => {
 
   it("renders a copy button", () => {
     render(<CodePanel />);
-    expect(screen.getByTestId("copy-btn")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copy CSS" }),
+    ).toBeInTheDocument();
   });
 
   it("copies the CSS to the clipboard when copy is clicked", async () => {
     render(<CodePanel />);
-    await userEvent.click(screen.getByTestId("copy-btn"));
+    await userEvent.click(screen.getByRole("button", { name: "Copy CSS" }));
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining("display: grid;"),
     );
@@ -71,8 +75,10 @@ describe("CodePanel", () => {
 
   it("shows Copied! feedback after copying", async () => {
     render(<CodePanel />);
-    await userEvent.click(screen.getByTestId("copy-btn"));
-    expect(await screen.findByText(/copied/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Copy CSS" }));
+    expect(
+      await screen.findByRole("button", { name: "Copied!" }),
+    ).toBeInTheDocument();
   });
 
   it("defaults to the CSS tab", () => {
@@ -85,7 +91,7 @@ describe("CodePanel", () => {
   it("switches to the HTML tab and shows HTML output", async () => {
     useGridStore.getState().addItem();
     render(<CodePanel />);
-    await userEvent.click(screen.getByTestId("tab-html"));
+    await userEvent.click(screen.getByRole("tab", { name: "html" }));
     const output = screen.getByTestId("code-output");
     expect(output.textContent).toContain('<div class="container">');
     expect(output.textContent).toContain('<div class="item-1">Item 1</div>');
@@ -94,8 +100,8 @@ describe("CodePanel", () => {
   it("copies the HTML when on the HTML tab", async () => {
     useGridStore.getState().addItem();
     render(<CodePanel />);
-    await userEvent.click(screen.getByTestId("tab-html"));
-    await userEvent.click(screen.getByTestId("copy-btn"));
+    await userEvent.click(screen.getByRole("tab", { name: "html" }));
+    await userEvent.click(screen.getByRole("button", { name: "Copy HTML" }));
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining('<div class="container">'),
     );
@@ -103,7 +109,7 @@ describe("CodePanel", () => {
 
   it("switches to the Explain tab and shows plain-English sentences", async () => {
     render(<CodePanel />);
-    await userEvent.click(screen.getByTestId("tab-explain"));
+    await userEvent.click(screen.getByRole("tab", { name: "explain" }));
     const output = screen.getByTestId("code-output");
     expect(output.textContent?.toLowerCase()).toContain("columns");
     // Prose, not code:
@@ -112,7 +118,7 @@ describe("CodePanel", () => {
 
   it("updates the explanation live when the store changes", async () => {
     render(<CodePanel />);
-    await userEvent.click(screen.getByTestId("tab-explain"));
+    await userEvent.click(screen.getByRole("tab", { name: "explain" }));
     const output = screen.getByTestId("code-output");
     expect(output.textContent).toContain("3 equal columns");
 
@@ -125,9 +131,13 @@ describe("CodePanel", () => {
 
   it("hides the copy button on the Explain tab", async () => {
     render(<CodePanel />);
-    expect(screen.getByTestId("copy-btn")).toBeInTheDocument();
-    await userEvent.click(screen.getByTestId("tab-explain"));
-    expect(screen.queryByTestId("copy-btn")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copy CSS" }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "explain" }));
+    expect(
+      screen.queryByRole("button", { name: /^(Copy|Copied)/ }),
+    ).not.toBeInTheDocument();
   });
 });
 

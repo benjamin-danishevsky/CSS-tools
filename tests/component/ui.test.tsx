@@ -65,7 +65,9 @@ describe("Select", () => {
         onChange={() => {}}
       />,
     );
-    expect(screen.getByTestId("infotip-justify-items")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "What is justify-items?" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("combobox", { name: "justify-items" }),
     ).toBeInTheDocument();
@@ -187,7 +189,8 @@ describe("ItemRow", () => {
         />
       </ul>,
     );
-    expect(screen.getByTestId("row")).toHaveAttribute("aria-pressed", "false");
+    const row = () => screen.getByRole("button", { name: "A" });
+    expect(row()).toHaveAttribute("aria-pressed", "false");
     rerender(
       <ul>
         <ItemRow
@@ -199,7 +202,7 @@ describe("ItemRow", () => {
         />
       </ul>,
     );
-    expect(screen.getByTestId("row")).toHaveAttribute("aria-pressed", "true");
+    expect(row()).toHaveAttribute("aria-pressed", "true");
   });
 
   it("calls onSelect when clicked", async () => {
@@ -209,15 +212,15 @@ describe("ItemRow", () => {
   });
 
   it("has hover styles for both states that no inline background overrides", () => {
-    renderRow({ selected: true, testId: "on" });
-    const on = screen.getByTestId("on");
+    renderRow({ selected: true });
+    const on = screen.getByRole("button", { name: "Header" });
     expect(on).toHaveClass("group-hover:brightness-95");
     expect(on.style.backgroundColor).toBe("");
   });
 
   it("has a hover background when not selected", () => {
     renderRow();
-    expect(screen.getByTestId("row")).toHaveClass(
+    expect(screen.getByRole("button", { name: "Header" })).toHaveClass(
       "group-hover:bg-[var(--color-bg-tertiary)]",
     );
   });
@@ -239,6 +242,8 @@ describe("ItemRow", () => {
     });
     const remove = screen.getByRole("button", { name: "Remove Header" });
     expect(screen.getByRole("listitem")).toContainElement(remove);
-    expect(screen.getByTestId("row").contains(remove)).toBe(false);
+    expect(
+      screen.getByRole("button", { name: "Header" }).contains(remove),
+    ).toBe(false);
   });
 });

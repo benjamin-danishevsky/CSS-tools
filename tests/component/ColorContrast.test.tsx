@@ -24,21 +24,25 @@ describe("Grid canvas label colour", () => {
   it("uses black text on a light yellow item", () => {
     const id = addItemWithColor("#fdcb6e");
     render(<Canvas />);
-    expect(screen.getByTestId(`grid-item-${id}`)).toHaveStyle({ color: "#000" });
+    expect(screen.getByTestId(`grid-item-${id}`)).toHaveStyle({
+      color: "#000",
+    });
   });
 
   it("uses white text on a dark purple item", () => {
     const id = addItemWithColor("#6c5ce7");
     render(<Canvas />);
-    expect(screen.getByTestId(`grid-item-${id}`)).toHaveStyle({ color: "#fff" });
+    expect(screen.getByTestId(`grid-item-${id}`)).toHaveStyle({
+      color: "#fff",
+    });
   });
 });
 
 describe("Copy button text colour", () => {
   it("uses the on-accent colour so it stays readable in both themes", () => {
     render(<CodePanel />);
-    expect(screen.getByTestId("copy-btn").getAttribute("style")).toContain(
-      "color: var(--color-on-accent)",
-    );
+    expect(
+      screen.getByRole("button", { name: "Copy CSS" }).getAttribute("style"),
+    ).toContain("color: var(--color-on-accent)");
   });
 });
