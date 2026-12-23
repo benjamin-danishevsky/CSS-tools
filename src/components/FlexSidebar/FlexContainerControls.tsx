@@ -59,20 +59,18 @@ export function NumberField({
   disabled,
 }: NumberFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  const [seen, setSeen] = useState(value);
 
-  // The stored value moved away from the typed text (undo, truncation).
-  if (value !== seen) {
-    setSeen(value);
-    if (draft !== null && Number(draft) !== value) setDraft(null);
-  }
+  // Typed text is shown only while it means the stored value. A rejected or
+  // truncated entry, or an undo, shows what the store holds.
+  const text =
+    draft !== null && Number(draft) === value ? draft : String(value);
 
   return (
     <input
       id={id}
       data-testid={testId}
       type="number"
-      value={disabled ? "" : (draft ?? String(value))}
+      value={disabled ? "" : text}
       disabled={disabled}
       min={min}
       step={step}

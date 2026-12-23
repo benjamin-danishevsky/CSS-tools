@@ -155,6 +155,23 @@ describe("FlexSidebar", () => {
       expect(state().items[0].grow).toBe(0);
     });
 
+    it("shows the stored 0 when a negative grow is rejected", async () => {
+      const user = setup();
+      await selectRow(user, "Item 1");
+      await user.clear(byId("flex-item-grow"));
+      await user.type(byId("flex-item-grow"), "-3");
+      expect(state().items[0].grow).toBe(0);
+      expect((byId("flex-item-grow") as HTMLInputElement).value).not.toBe("-3");
+    });
+
+    it("replaces a rejected value at once when grow is already 0", async () => {
+      const user = setup();
+      await selectRow(user, "Item 1");
+      fireEvent.change(byId("flex-item-grow"), { target: { value: "-3" } });
+      expect(state().items[0].grow).toBe(0);
+      expect((byId("flex-item-grow") as HTMLInputElement).value).toBe("0");
+    });
+
     it("accepts a negative order", async () => {
       const user = setup();
       await selectRow(user, "Item 1");
