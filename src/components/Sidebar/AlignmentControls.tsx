@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useGridStore } from "../../store/gridStore";
 import type {
   AlignmentValue,
@@ -30,18 +31,24 @@ function AlignDropdown({ property, label }: AlignDropdownProps) {
     property === "justifyContent" || property === "alignContent";
   const options = isContent ? CONTENT_VALUES : ITEM_VALUES;
 
+  const id = useId();
+
+  // The InfoTip sits beside the <label>, not inside it: inside, its button
+  // would become the labelled element and the select would have no name.
   return (
-    <label className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1">
       <span className="flex items-center gap-1">
-        <span
+        <label
+          htmlFor={id}
           className="text-[10px]"
           style={{ color: "var(--color-text-secondary)" }}
         >
           {label}
-        </span>
+        </label>
         <InfoTip termKey={label as TermKey} />
       </span>
       <select
+        id={id}
         data-testid={`align-${property}`}
         value={value}
         onChange={(e) =>
@@ -60,7 +67,7 @@ function AlignDropdown({ property, label }: AlignDropdownProps) {
           </option>
         ))}
       </select>
-    </label>
+    </div>
   );
 }
 

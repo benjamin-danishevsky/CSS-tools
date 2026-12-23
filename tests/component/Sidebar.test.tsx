@@ -144,6 +144,17 @@ describe("Sidebar", () => {
       await userEvent.selectOptions(select, "space-between");
       expect(useGridStore.getState().alignContent).toBe("space-between");
     });
+
+    it.each([
+      ["justify-items", "align-justifyItems"],
+      ["align-items", "align-alignItems"],
+      ["justify-content", "align-justifyContent"],
+      ["align-content", "align-alignContent"],
+    ])("names the %s dropdown after its label", (name, testId) => {
+      render(<Sidebar />);
+      const select = screen.getByRole("combobox", { name });
+      expect(select).toBe(screen.getByTestId(testId));
+    });
   });
 
   describe("items section", () => {
