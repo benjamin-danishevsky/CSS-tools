@@ -432,6 +432,62 @@ describe("gridStore", () => {
   });
 
   describe("loadPreset", () => {
+    // Guards the preset definitions against accidental change: the loaded
+    // layout of each preset (ids removed, key order kept) must match the
+    // snapshot taken from the original hand-written presets.
+    const PRESET_KEYS = [
+      "holy-grail",
+      "app-shell",
+      "dashboard",
+      "blog",
+      "split-screen",
+      "hero-landing",
+      "pricing",
+      "kanban",
+      "gallery",
+    ] as const;
+
+    const layoutWithoutIds = () => {
+      const state = getState();
+      return JSON.stringify(
+        {
+          columns: state.columns,
+          rows: state.rows,
+          gap: state.gap,
+          justifyItems: state.justifyItems,
+          alignItems: state.alignItems,
+          justifyContent: state.justifyContent,
+          alignContent: state.alignContent,
+          items: state.items,
+          selectedItemId: state.selectedItemId,
+          gridTemplateAreas: state.gridTemplateAreas,
+        },
+        (key, value: unknown) => (key === "id" ? undefined : value),
+        2,
+      );
+    };
+
+    it.each(PRESET_KEYS)("%s preset layout is unchanged", (preset) => {
+      act(() => getState().loadPreset(preset));
+      expect(layoutWithoutIds()).toMatchSnapshot();
+    });
+
+    it("the initial layout is unchanged", () => {
+      expect(layoutWithoutIds()).toMatchSnapshot();
+    });
+
+    it.each(PRESET_KEYS)("%s preset gets fresh, unique ids", (preset) => {
+      act(() => getState().loadPreset(preset));
+      const { columns, rows, items } = getState();
+      const trackIds = [...columns, ...rows].map((t) => t.id);
+      const itemIds = items.map((item) => item.id);
+      trackIds.forEach((id) => expect(id).toMatch(/^track-\d+$/));
+      itemIds.forEach((id) => expect(id).toMatch(/^item-\d+$/));
+      expect(new Set([...trackIds, ...itemIds]).size).toBe(
+        trackIds.length + itemIds.length,
+      );
+    });
+
     it("holy-grail preset loads a valid grid", () => {
       act(() => getState().loadPreset("holy-grail"));
       const state = getState();

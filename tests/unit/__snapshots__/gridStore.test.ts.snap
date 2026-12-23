@@ -1,0 +1,756 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`gridStore > loadPreset > app-shell preset layout is unchanged 1`] = `
+"{
+  "columns": [
+    {
+      "value": 240,
+      "unit": "px"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "rows": [
+    {
+      "value": 0,
+      "unit": "auto"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "gap": {
+    "row": 0,
+    "column": 0
+  },
+  "justifyItems": "stretch",
+  "alignItems": "stretch",
+  "justifyContent": "stretch",
+  "alignContent": "stretch",
+  "items": [
+    {
+      "label": "Header",
+      "color": "#6c5ce7",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 3,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    },
+    {
+      "label": "Sidebar",
+      "color": "#00b894",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 2,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Main",
+      "color": "#e17055",
+      "gridColumnStart": 2,
+      "gridColumnEnd": 3,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    }
+  ],
+  "selectedItemId": null,
+  "gridTemplateAreas": [
+    [
+      "header",
+      "header"
+    ],
+    [
+      "sidebar",
+      "main"
+    ]
+  ]
+}"
+`;
+
+exports[`gridStore > loadPreset > blog preset layout is unchanged 1`] = `
+"{
+  "columns": [
+    {
+      "value": 2,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "rows": [
+    {
+      "value": 0,
+      "unit": "auto"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 0,
+      "unit": "auto"
+    }
+  ],
+  "gap": {
+    "row": 16,
+    "column": 16
+  },
+  "justifyItems": "stretch",
+  "alignItems": "stretch",
+  "justifyContent": "stretch",
+  "alignContent": "stretch",
+  "items": [
+    {
+      "label": "Header",
+      "color": "#6c5ce7",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 3,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    },
+    {
+      "label": "Article",
+      "color": "#00b894",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 2,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Sidebar",
+      "color": "#e17055",
+      "gridColumnStart": 2,
+      "gridColumnEnd": 3,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Footer",
+      "color": "#0984e3",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 3,
+      "gridRowStart": 3,
+      "gridRowEnd": 4
+    }
+  ],
+  "selectedItemId": null,
+  "gridTemplateAreas": [
+    [
+      "header",
+      "header"
+    ],
+    [
+      "article",
+      "sidebar"
+    ],
+    [
+      "footer",
+      "footer"
+    ]
+  ]
+}"
+`;
+
+exports[`gridStore > loadPreset > dashboard preset layout is unchanged 1`] = `
+"{
+  "columns": [
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "rows": [
+    {
+      "value": 0,
+      "unit": "auto"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "gap": {
+    "row": 16,
+    "column": 16
+  },
+  "justifyItems": "stretch",
+  "alignItems": "stretch",
+  "justifyContent": "stretch",
+  "alignContent": "stretch",
+  "items": [
+    {
+      "label": "Stats",
+      "color": "#6c5ce7",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 5,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    },
+    {
+      "label": "Chart",
+      "color": "#00b894",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 3,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Table",
+      "color": "#e17055",
+      "gridColumnStart": 3,
+      "gridColumnEnd": 5,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Activity",
+      "color": "#0984e3",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 3,
+      "gridRowStart": 3,
+      "gridRowEnd": 4
+    },
+    {
+      "label": "Sidebar",
+      "color": "#fdcb6e",
+      "gridColumnStart": 3,
+      "gridColumnEnd": 5,
+      "gridRowStart": 3,
+      "gridRowEnd": 4
+    }
+  ],
+  "selectedItemId": null,
+  "gridTemplateAreas": null
+}"
+`;
+
+exports[`gridStore > loadPreset > gallery preset layout is unchanged 1`] = `
+"{
+  "columns": [
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "rows": [
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "gap": {
+    "row": 8,
+    "column": 8
+  },
+  "justifyItems": "stretch",
+  "alignItems": "stretch",
+  "justifyContent": "stretch",
+  "alignContent": "stretch",
+  "items": [
+    {
+      "label": "Featured",
+      "color": "#6c5ce7",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 3,
+      "gridRowStart": 1,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Thumb 1",
+      "color": "#00b894",
+      "gridColumnStart": 3,
+      "gridColumnEnd": 4,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    },
+    {
+      "label": "Thumb 2",
+      "color": "#e17055",
+      "gridColumnStart": 3,
+      "gridColumnEnd": 4,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Thumb 3",
+      "color": "#0984e3",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 2,
+      "gridRowStart": 3,
+      "gridRowEnd": 4
+    },
+    {
+      "label": "Thumb 4",
+      "color": "#fdcb6e",
+      "gridColumnStart": 2,
+      "gridColumnEnd": 3,
+      "gridRowStart": 3,
+      "gridRowEnd": 4
+    },
+    {
+      "label": "Thumb 5",
+      "color": "#e84393",
+      "gridColumnStart": 3,
+      "gridColumnEnd": 4,
+      "gridRowStart": 3,
+      "gridRowEnd": 4
+    }
+  ],
+  "selectedItemId": null,
+  "gridTemplateAreas": null
+}"
+`;
+
+exports[`gridStore > loadPreset > hero-landing preset layout is unchanged 1`] = `
+"{
+  "columns": [
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "rows": [
+    {
+      "value": 0,
+      "unit": "auto"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 0,
+      "unit": "auto"
+    }
+  ],
+  "gap": {
+    "row": 16,
+    "column": 16
+  },
+  "justifyItems": "stretch",
+  "alignItems": "stretch",
+  "justifyContent": "stretch",
+  "alignContent": "stretch",
+  "items": [
+    {
+      "label": "Hero",
+      "color": "#6c5ce7",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 4,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    },
+    {
+      "label": "Feature 1",
+      "color": "#00b894",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 2,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Feature 2",
+      "color": "#e17055",
+      "gridColumnStart": 2,
+      "gridColumnEnd": 3,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Feature 3",
+      "color": "#0984e3",
+      "gridColumnStart": 3,
+      "gridColumnEnd": 4,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Footer",
+      "color": "#fdcb6e",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 4,
+      "gridRowStart": 3,
+      "gridRowEnd": 4
+    }
+  ],
+  "selectedItemId": null,
+  "gridTemplateAreas": [
+    [
+      "hero",
+      "hero",
+      "hero"
+    ],
+    [
+      "feature-1",
+      "feature-2",
+      "feature-3"
+    ],
+    [
+      "footer",
+      "footer",
+      "footer"
+    ]
+  ]
+}"
+`;
+
+exports[`gridStore > loadPreset > holy-grail preset layout is unchanged 1`] = `
+"{
+  "columns": [
+    {
+      "value": 200,
+      "unit": "px"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 200,
+      "unit": "px"
+    }
+  ],
+  "rows": [
+    {
+      "value": 0,
+      "unit": "auto"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 0,
+      "unit": "auto"
+    }
+  ],
+  "gap": {
+    "row": 0,
+    "column": 0
+  },
+  "justifyItems": "stretch",
+  "alignItems": "stretch",
+  "justifyContent": "stretch",
+  "alignContent": "stretch",
+  "items": [
+    {
+      "label": "Header",
+      "color": "#6c5ce7",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 4,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    },
+    {
+      "label": "Nav",
+      "color": "#00b894",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 2,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Main",
+      "color": "#e17055",
+      "gridColumnStart": 2,
+      "gridColumnEnd": 3,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Aside",
+      "color": "#0984e3",
+      "gridColumnStart": 3,
+      "gridColumnEnd": 4,
+      "gridRowStart": 2,
+      "gridRowEnd": 3
+    },
+    {
+      "label": "Footer",
+      "color": "#fdcb6e",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 4,
+      "gridRowStart": 3,
+      "gridRowEnd": 4
+    }
+  ],
+  "selectedItemId": null,
+  "gridTemplateAreas": [
+    [
+      "header",
+      "header",
+      "header"
+    ],
+    [
+      "nav",
+      "main",
+      "aside"
+    ],
+    [
+      "footer",
+      "footer",
+      "footer"
+    ]
+  ]
+}"
+`;
+
+exports[`gridStore > loadPreset > kanban preset layout is unchanged 1`] = `
+"{
+  "columns": [
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "rows": [
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "gap": {
+    "row": 16,
+    "column": 16
+  },
+  "justifyItems": "stretch",
+  "alignItems": "stretch",
+  "justifyContent": "stretch",
+  "alignContent": "stretch",
+  "items": [
+    {
+      "label": "To Do",
+      "color": "#6c5ce7",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 2,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    },
+    {
+      "label": "In Progress",
+      "color": "#00b894",
+      "gridColumnStart": 2,
+      "gridColumnEnd": 3,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    },
+    {
+      "label": "Done",
+      "color": "#e17055",
+      "gridColumnStart": 3,
+      "gridColumnEnd": 4,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    }
+  ],
+  "selectedItemId": null,
+  "gridTemplateAreas": null
+}"
+`;
+
+exports[`gridStore > loadPreset > pricing preset layout is unchanged 1`] = `
+"{
+  "columns": [
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "rows": [
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "gap": {
+    "row": 16,
+    "column": 16
+  },
+  "justifyItems": "stretch",
+  "alignItems": "stretch",
+  "justifyContent": "stretch",
+  "alignContent": "stretch",
+  "items": [
+    {
+      "label": "Basic",
+      "color": "#6c5ce7",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 2,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    },
+    {
+      "label": "Pro",
+      "color": "#00b894",
+      "gridColumnStart": 2,
+      "gridColumnEnd": 3,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    },
+    {
+      "label": "Enterprise",
+      "color": "#e17055",
+      "gridColumnStart": 3,
+      "gridColumnEnd": 4,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    }
+  ],
+  "selectedItemId": null,
+  "gridTemplateAreas": null
+}"
+`;
+
+exports[`gridStore > loadPreset > split-screen preset layout is unchanged 1`] = `
+"{
+  "columns": [
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "rows": [
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "gap": {
+    "row": 0,
+    "column": 0
+  },
+  "justifyItems": "stretch",
+  "alignItems": "stretch",
+  "justifyContent": "stretch",
+  "alignContent": "stretch",
+  "items": [
+    {
+      "label": "Left",
+      "color": "#6c5ce7",
+      "gridColumnStart": 1,
+      "gridColumnEnd": 2,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    },
+    {
+      "label": "Right",
+      "color": "#00b894",
+      "gridColumnStart": 2,
+      "gridColumnEnd": 3,
+      "gridRowStart": 1,
+      "gridRowEnd": 2
+    }
+  ],
+  "selectedItemId": null,
+  "gridTemplateAreas": null
+}"
+`;
+
+exports[`gridStore > loadPreset > the initial layout is unchanged 1`] = `
+"{
+  "columns": [
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "rows": [
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    },
+    {
+      "value": 1,
+      "unit": "fr"
+    }
+  ],
+  "gap": {
+    "row": 8,
+    "column": 8
+  },
+  "justifyItems": "stretch",
+  "alignItems": "stretch",
+  "justifyContent": "stretch",
+  "alignContent": "stretch",
+  "items": [],
+  "selectedItemId": null,
+  "gridTemplateAreas": null
+}"
+`;
