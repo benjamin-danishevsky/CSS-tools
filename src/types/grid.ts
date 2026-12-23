@@ -91,6 +91,8 @@ interface GridActions {
   loadPreset: (preset: PresetKey) => void;
   undo: () => void;
   redo: () => void;
+  /** End the current undo group: the next change becomes its own step. */
+  breakUndoGroup: () => void;
 }
 
 export type GridStore = GridState & GridActions;

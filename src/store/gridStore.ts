@@ -534,6 +534,8 @@ export const useGridStore = create<GridStore>()(
             (): UndoableStore => useGridStore,
             undoGrouping,
           ),
+
+          breakUndoGroup: () => undoGrouping.breakGroup(),
         };
       },
       {

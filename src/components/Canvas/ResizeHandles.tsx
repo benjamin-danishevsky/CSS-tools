@@ -58,9 +58,15 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
         return;
       }
       // Rewind (untracked), then replay the final size as one tracked change.
+      // Changes made while paused don't reach the 500ms undo grouping, so
+      // break the group on both sides: the resize must not merge into the
+      // edit before it, and the next edit must not merge into the resize.
+      const { breakUndoGroup } = useGridStore.getState();
       updateTrack(drag.type, drag.id, { value: drag.startValue });
+      breakUndoGroup();
       resume();
       updateTrack(drag.type, drag.id, { value: final });
+      breakUndoGroup();
     },
     // Abandoned: the track goes back to its starting size, untracked.
     onCancel: (drag) => {

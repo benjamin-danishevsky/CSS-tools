@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  act,
+} from "@testing-library/react";
 import Canvas from "../../src/components/Canvas/Canvas";
 import { useGridStore } from "../../src/store/gridStore";
 
@@ -122,9 +128,6 @@ describe("Canvas — item drag-to-place", () => {
   });
 });
 
-
-
-
 describe("Canvas — drag cancel and guards", () => {
   function mockCellRects(container: HTMLElement) {
     container.querySelectorAll('[data-testid="grid-cell"]').forEach((cell) => {
@@ -165,7 +168,12 @@ describe("Canvas — drag cancel and guards", () => {
 
   it("pointercancel on an item clears the preview and keeps the item in place", () => {
     const { itemEl } = setupItem();
-    fireEvent.pointerDown(itemEl, { clientX: 50, clientY: 50, pointerId: 1, button: 0 });
+    fireEvent.pointerDown(itemEl, {
+      clientX: 50,
+      clientY: 50,
+      pointerId: 1,
+      button: 0,
+    });
     fireEvent.pointerMove(itemEl, { clientX: 150, clientY: 150, pointerId: 1 });
     expect(screen.getByTestId("drag-preview")).toBeInTheDocument();
 
@@ -186,7 +194,12 @@ describe("Canvas — drag cancel and guards", () => {
       `[data-testid="col-resize-${colId}"]`,
     ) as HTMLElement;
 
-    fireEvent.pointerDown(handle, { clientX: 100, clientY: 0, pointerId: 1, button: 0 });
+    fireEvent.pointerDown(handle, {
+      clientX: 100,
+      clientY: 0,
+      pointerId: 1,
+      button: 0,
+    });
     fireEvent.pointerMove(handle, { clientX: 150, clientY: 0, pointerId: 1 });
     expect(useGridStore.getState().columns[0].value).toBe(2);
 
@@ -199,7 +212,12 @@ describe("Canvas — drag cancel and guards", () => {
 
   it("Escape during an item drag cancels it and keeps the item in place", () => {
     const { itemEl } = setupItem();
-    fireEvent.pointerDown(itemEl, { clientX: 50, clientY: 50, pointerId: 1, button: 0 });
+    fireEvent.pointerDown(itemEl, {
+      clientX: 50,
+      clientY: 50,
+      pointerId: 1,
+      button: 0,
+    });
     fireEvent.pointerMove(itemEl, { clientX: 150, clientY: 150, pointerId: 1 });
     expect(screen.getByTestId("drag-preview")).toBeInTheDocument();
 
@@ -217,7 +235,12 @@ describe("Canvas — drag cancel and guards", () => {
       `[data-testid="row-resize-${rowId}"]`,
     ) as HTMLElement;
 
-    fireEvent.pointerDown(handle, { clientX: 0, clientY: 100, pointerId: 1, button: 0 });
+    fireEvent.pointerDown(handle, {
+      clientX: 0,
+      clientY: 100,
+      pointerId: 1,
+      button: 0,
+    });
     fireEvent.pointerMove(handle, { clientX: 0, clientY: 200, pointerId: 1 });
     expect(useGridStore.getState().rows[0].value).toBe(3);
 
@@ -230,7 +253,12 @@ describe("Canvas — drag cancel and guards", () => {
 
   it("a right-button press does not start an item drag", () => {
     const { itemEl } = setupItem();
-    fireEvent.pointerDown(itemEl, { clientX: 50, clientY: 50, pointerId: 1, button: 2 });
+    fireEvent.pointerDown(itemEl, {
+      clientX: 50,
+      clientY: 50,
+      pointerId: 1,
+      button: 2,
+    });
     fireEvent.pointerMove(itemEl, { clientX: 150, clientY: 150, pointerId: 1 });
     expect(screen.queryByTestId("drag-preview")).not.toBeInTheDocument();
     fireEvent.pointerUp(itemEl, { clientX: 150, clientY: 150, pointerId: 1 });
@@ -244,7 +272,12 @@ describe("Canvas — drag cancel and guards", () => {
       `[data-testid="col-resize-${colId}"]`,
     ) as HTMLElement;
 
-    fireEvent.pointerDown(handle, { clientX: 100, clientY: 0, pointerId: 1, button: 2 });
+    fireEvent.pointerDown(handle, {
+      clientX: 100,
+      clientY: 0,
+      pointerId: 1,
+      button: 2,
+    });
     fireEvent.pointerMove(handle, { clientX: 150, clientY: 0, pointerId: 1 });
     expect(useGridStore.getState().columns[0].value).toBe(1);
   });
@@ -255,7 +288,12 @@ describe("Canvas — drag cancel and guards", () => {
     useGridStore.setState({ selectItem: spy });
     try {
       const { item, itemEl } = setupItem();
-      fireEvent.pointerDown(itemEl, { clientX: 50, clientY: 50, pointerId: 1, button: 0 });
+      fireEvent.pointerDown(itemEl, {
+        clientX: 50,
+        clientY: 50,
+        pointerId: 1,
+        button: 0,
+      });
       fireEvent.pointerUp(itemEl, { clientX: 50, clientY: 50, pointerId: 1 });
       fireEvent.click(itemEl);
       expect(spy).toHaveBeenCalledTimes(1);
@@ -298,7 +336,12 @@ describe("Canvas — track resize undo history", () => {
   }
 
   function slowResize(handle: HTMLElement) {
-    fireEvent.pointerDown(handle, { clientX: 100, clientY: 0, pointerId: 1, button: 0 });
+    fireEvent.pointerDown(handle, {
+      clientX: 100,
+      clientY: 0,
+      pointerId: 1,
+      button: 0,
+    });
     for (const x of [125, 150, 175, 200]) {
       vi.advanceTimersByTime(PAUSE_MS);
       fireEvent.pointerMove(handle, { clientX: x, clientY: 0, pointerId: 1 });
@@ -315,6 +358,44 @@ describe("Canvas — track resize undo history", () => {
 
     // 1fr + 100px / 50 = 3fr
     expect(useGridStore.getState().columns[0].value).toBe(3);
+    expect(steps()).toBe(before + 1);
+  });
+
+  it("a quick resize right after another edit is its own undo step", () => {
+    const handle = columnHandle();
+    act(() => useGridStore.getState().setGap({ row: 24 }));
+    const before = steps();
+
+    // Whole resize well inside the 500ms grouping window of the gap edit
+    fireEvent.pointerDown(handle, {
+      clientX: 100,
+      clientY: 0,
+      pointerId: 1,
+      button: 0,
+    });
+    fireEvent.pointerMove(handle, { clientX: 150, clientY: 0, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 150, clientY: 0, pointerId: 1 });
+
+    expect(steps()).toBe(before + 1);
+    act(() => useGridStore.getState().undo());
+    expect(useGridStore.getState().columns[0].value).toBe(1);
+    expect(useGridStore.getState().gap.row).toBe(24);
+  });
+
+  it("an edit right after a resize is not merged into the resize", () => {
+    const handle = columnHandle();
+    fireEvent.pointerDown(handle, {
+      clientX: 100,
+      clientY: 0,
+      pointerId: 1,
+      button: 0,
+    });
+    fireEvent.pointerMove(handle, { clientX: 150, clientY: 0, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 150, clientY: 0, pointerId: 1 });
+    const before = steps();
+
+    act(() => useGridStore.getState().setGap({ row: 24 }));
+
     expect(steps()).toBe(before + 1);
   });
 
@@ -385,8 +466,18 @@ describe("Canvas — track resize undo history", () => {
     ) as HTMLElement;
     const before = steps();
 
-    fireEvent.pointerDown(handleA, { clientX: 100, clientY: 0, pointerId: 1, button: 0 });
-    fireEvent.pointerDown(handleB, { clientX: 300, clientY: 0, pointerId: 2, button: 0 });
+    fireEvent.pointerDown(handleA, {
+      clientX: 100,
+      clientY: 0,
+      pointerId: 1,
+      button: 0,
+    });
+    fireEvent.pointerDown(handleB, {
+      clientX: 300,
+      clientY: 0,
+      pointerId: 2,
+      button: 0,
+    });
     fireEvent.pointerMove(handleB, { clientX: 400, clientY: 0, pointerId: 2 });
     vi.advanceTimersByTime(PAUSE_MS);
     fireEvent.pointerMove(handleA, { clientX: 150, clientY: 0, pointerId: 1 });
