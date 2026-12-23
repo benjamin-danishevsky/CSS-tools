@@ -8,11 +8,13 @@ import {
   TRACK_UNITS,
 } from "../types/grid";
 import type {
+  GridItem,
   GridState,
   GridStore,
+  PresetKey,
   TrackDefinition,
-  GridItem,
 } from "../types/grid";
+import { parseTrackString } from "../lib/gridParser";
 import { paletteColor } from "../lib/itemColors";
 import { maxIdNumber } from "../lib/idCounter";
 import { createUndoGrouping } from "../lib/undoGrouping";
@@ -44,26 +46,41 @@ function makeItemId(): string {
   return `item-${++itemCounter}`;
 }
 
-function makeDefaultColumns(): TrackDefinition[] {
-  return [
-    { id: makeTrackId(), value: 1, unit: "fr" },
-    { id: makeTrackId(), value: 1, unit: "fr" },
-    { id: makeTrackId(), value: 1, unit: "fr" },
-  ];
+/** Tracks from a CSS track list, e.g. `tracks("200px 1fr auto")`. */
+function tracks(list: string): TrackDefinition[] {
+  return parseTrackString(list, makeTrackId);
 }
 
-function makeDefaultRows(): TrackDefinition[] {
-  return [
-    { id: makeTrackId(), value: 1, unit: "fr" },
-    { id: makeTrackId(), value: 1, unit: "fr" },
-    { id: makeTrackId(), value: 1, unit: "fr" },
-  ];
+/** A `[start, end]` pair of grid lines. */
+type LineSpan = readonly [start: number, end: number];
+
+/**
+ * A preset item. `index` picks the palette colour; the spans are the column
+ * and row lines it occupies. `extras` adds optional fields such as alignment.
+ */
+function item(
+  label: string,
+  index: number,
+  [gridColumnStart, gridColumnEnd]: LineSpan,
+  [gridRowStart, gridRowEnd]: LineSpan,
+  extras?: Pick<GridItem, "justifySelf" | "alignSelf">,
+): GridItem {
+  return {
+    id: makeItemId(),
+    label,
+    color: paletteColor(index),
+    gridColumnStart,
+    gridColumnEnd,
+    gridRowStart,
+    gridRowEnd,
+    ...extras,
+  };
 }
 
 function makeInitialState(): GridState {
   return {
-    columns: makeDefaultColumns(),
-    rows: makeDefaultRows(),
+    columns: tracks("1fr 1fr 1fr"),
+    rows: tracks("1fr 1fr 1fr"),
     gap: { row: 8, column: 8 },
     justifyItems: "stretch",
     alignItems: "stretch",
@@ -75,483 +92,116 @@ function makeInitialState(): GridState {
   };
 }
 
-function makeHolyGrailPreset(): Partial<GridState> {
+/** One row of equal columns, one item per label (Pricing, Kanban). */
+function makeEqualColumnsPreset(labels: readonly string[]): Partial<GridState> {
   return {
-    columns: [
-      { id: makeTrackId(), value: 200, unit: "px" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 200, unit: "px" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 0, unit: "auto" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 0, unit: "auto" },
-    ],
+    columns: tracks(labels.map(() => "1fr").join(" ")),
+    rows: tracks("1fr"),
+    gap: { row: 16, column: 16 },
+    items: labels.map((label, i) => item(label, i, [i + 1, i + 2], [1, 2])),
+  };
+}
+
+// Presets only list what differs from the initial state.
+const PRESETS: Record<PresetKey, () => Partial<GridState>> = {
+  "holy-grail": () => ({
+    columns: tracks("200px 1fr 200px"),
+    rows: tracks("auto 1fr auto"),
     gap: { row: 0, column: 0 },
     items: [
-      {
-        id: makeItemId(),
-        label: "Header",
-        color: paletteColor(0),
-        gridColumnStart: 1,
-        gridColumnEnd: 4,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Nav",
-        color: paletteColor(1),
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Main",
-        color: paletteColor(2),
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Aside",
-        color: paletteColor(3),
-        gridColumnStart: 3,
-        gridColumnEnd: 4,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Footer",
-        color: paletteColor(4),
-        gridColumnStart: 1,
-        gridColumnEnd: 4,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
+      item("Header", 0, [1, 4], [1, 2]),
+      item("Nav", 1, [1, 2], [2, 3]),
+      item("Main", 2, [2, 3], [2, 3]),
+      item("Aside", 3, [3, 4], [2, 3]),
+      item("Footer", 4, [1, 4], [3, 4]),
     ],
     gridTemplateAreas: [
       ["header", "header", "header"],
       ["nav", "main", "aside"],
       ["footer", "footer", "footer"],
     ],
-    selectedItemId: null,
-  };
-}
-
-function makeDashboardPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 0, unit: "auto" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    gap: { row: 16, column: 16 },
-    items: [
-      {
-        id: makeItemId(),
-        label: "Stats",
-        color: paletteColor(0),
-        gridColumnStart: 1,
-        gridColumnEnd: 5,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Chart",
-        color: paletteColor(1),
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Table",
-        color: paletteColor(2),
-        gridColumnStart: 3,
-        gridColumnEnd: 5,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Activity",
-        color: paletteColor(3),
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
-      {
-        id: makeItemId(),
-        label: "Sidebar",
-        color: paletteColor(4),
-        gridColumnStart: 3,
-        gridColumnEnd: 5,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
-    ],
-    selectedItemId: null,
-    gridTemplateAreas: null,
-  };
-}
-
-function makeGalleryPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    gap: { row: 8, column: 8 },
-    items: [
-      {
-        id: makeItemId(),
-        label: "Featured",
-        color: paletteColor(0),
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 1,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Thumb 1",
-        color: paletteColor(1),
-        gridColumnStart: 3,
-        gridColumnEnd: 4,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Thumb 2",
-        color: paletteColor(2),
-        gridColumnStart: 3,
-        gridColumnEnd: 4,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Thumb 3",
-        color: paletteColor(3),
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
-      {
-        id: makeItemId(),
-        label: "Thumb 4",
-        color: paletteColor(4),
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
-      {
-        id: makeItemId(),
-        label: "Thumb 5",
-        color: paletteColor(5),
-        gridColumnStart: 3,
-        gridColumnEnd: 4,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
-    ],
-    selectedItemId: null,
-    gridTemplateAreas: null,
-  };
-}
-
-function makeAppShellPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 240, unit: "px" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 0, unit: "auto" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
+  }),
+  "app-shell": () => ({
+    columns: tracks("240px 1fr"),
+    rows: tracks("auto 1fr"),
     gap: { row: 0, column: 0 },
     items: [
-      {
-        id: makeItemId(),
-        label: "Header",
-        color: paletteColor(0),
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Sidebar",
-        color: paletteColor(1),
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Main",
-        color: paletteColor(2),
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
+      item("Header", 0, [1, 3], [1, 2]),
+      item("Sidebar", 1, [1, 2], [2, 3]),
+      item("Main", 2, [2, 3], [2, 3]),
     ],
     gridTemplateAreas: [
       ["header", "header"],
       ["sidebar", "main"],
     ],
-    selectedItemId: null,
-  };
-}
-
-function makeBlogPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 2, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 0, unit: "auto" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 0, unit: "auto" },
-    ],
+  }),
+  dashboard: () => ({
+    columns: tracks("1fr 1fr 1fr 1fr"),
+    rows: tracks("auto 1fr 1fr"),
     gap: { row: 16, column: 16 },
     items: [
-      {
-        id: makeItemId(),
-        label: "Header",
-        color: paletteColor(0),
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Article",
-        color: paletteColor(1),
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Sidebar",
-        color: paletteColor(2),
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Footer",
-        color: paletteColor(3),
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
+      item("Stats", 0, [1, 5], [1, 2]),
+      item("Chart", 1, [1, 3], [2, 3]),
+      item("Table", 2, [3, 5], [2, 3]),
+      item("Activity", 3, [1, 3], [3, 4]),
+      item("Sidebar", 4, [3, 5], [3, 4]),
+    ],
+  }),
+  blog: () => ({
+    columns: tracks("2fr 1fr"),
+    rows: tracks("auto 1fr auto"),
+    gap: { row: 16, column: 16 },
+    items: [
+      item("Header", 0, [1, 3], [1, 2]),
+      item("Article", 1, [1, 2], [2, 3]),
+      item("Sidebar", 2, [2, 3], [2, 3]),
+      item("Footer", 3, [1, 3], [3, 4]),
     ],
     gridTemplateAreas: [
       ["header", "header"],
       ["article", "sidebar"],
       ["footer", "footer"],
     ],
-    selectedItemId: null,
-  };
-}
-
-function makeSplitScreenPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [{ id: makeTrackId(), value: 1, unit: "fr" }],
+  }),
+  "split-screen": () => ({
+    columns: tracks("1fr 1fr"),
+    rows: tracks("1fr"),
     gap: { row: 0, column: 0 },
-    items: [
-      {
-        id: makeItemId(),
-        label: "Left",
-        color: paletteColor(0),
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Right",
-        color: paletteColor(1),
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-    ],
-    gridTemplateAreas: null,
-    selectedItemId: null,
-  };
-}
-
-function makeHeroLandingPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 0, unit: "auto" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 0, unit: "auto" },
-    ],
+    items: [item("Left", 0, [1, 2], [1, 2]), item("Right", 1, [2, 3], [1, 2])],
+  }),
+  "hero-landing": () => ({
+    columns: tracks("1fr 1fr 1fr"),
+    rows: tracks("auto 1fr auto"),
     gap: { row: 16, column: 16 },
     items: [
-      {
-        id: makeItemId(),
-        label: "Hero",
-        color: paletteColor(0),
-        gridColumnStart: 1,
-        gridColumnEnd: 4,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Feature 1",
-        color: paletteColor(1),
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Feature 2",
-        color: paletteColor(2),
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Feature 3",
-        color: paletteColor(3),
-        gridColumnStart: 3,
-        gridColumnEnd: 4,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Footer",
-        color: paletteColor(4),
-        gridColumnStart: 1,
-        gridColumnEnd: 4,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
+      item("Hero", 0, [1, 4], [1, 2]),
+      item("Feature 1", 1, [1, 2], [2, 3]),
+      item("Feature 2", 2, [2, 3], [2, 3]),
+      item("Feature 3", 3, [3, 4], [2, 3]),
+      item("Footer", 4, [1, 4], [3, 4]),
     ],
     gridTemplateAreas: [
       ["hero", "hero", "hero"],
       ["feature-1", "feature-2", "feature-3"],
       ["footer", "footer", "footer"],
     ],
-    selectedItemId: null,
-  };
-}
-
-function makePricingPreset(): Partial<GridState> {
-  const tiers = ["Basic", "Pro", "Enterprise"];
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
+  }),
+  pricing: () => makeEqualColumnsPreset(["Basic", "Pro", "Enterprise"]),
+  kanban: () => makeEqualColumnsPreset(["To Do", "In Progress", "Done"]),
+  gallery: () => ({
+    columns: tracks("1fr 1fr 1fr"),
+    rows: tracks("1fr 1fr 1fr"),
+    gap: { row: 8, column: 8 },
+    items: [
+      item("Featured", 0, [1, 3], [1, 3]),
+      item("Thumb 1", 1, [3, 4], [1, 2]),
+      item("Thumb 2", 2, [3, 4], [2, 3]),
+      item("Thumb 3", 3, [1, 2], [3, 4]),
+      item("Thumb 4", 4, [2, 3], [3, 4]),
+      item("Thumb 5", 5, [3, 4], [3, 4]),
     ],
-    rows: [{ id: makeTrackId(), value: 1, unit: "fr" }],
-    gap: { row: 16, column: 16 },
-    items: tiers.map((label, i) => ({
-      id: makeItemId(),
-      label,
-      color: paletteColor(i),
-      gridColumnStart: i + 1,
-      gridColumnEnd: i + 2,
-      gridRowStart: 1,
-      gridRowEnd: 2,
-    })),
-    gridTemplateAreas: null,
-    selectedItemId: null,
-  };
-}
-
-function makeKanbanPreset(): Partial<GridState> {
-  const columnsLabels = ["To Do", "In Progress", "Done"];
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [{ id: makeTrackId(), value: 1, unit: "fr" }],
-    gap: { row: 16, column: 16 },
-    items: columnsLabels.map((label, i) => ({
-      id: makeItemId(),
-      label,
-      color: paletteColor(i),
-      gridColumnStart: i + 1,
-      gridColumnEnd: i + 2,
-      gridRowStart: 1,
-      gridRowEnd: 2,
-    })),
-    gridTemplateAreas: null,
-    selectedItemId: null,
-  };
-}
-
-const PRESETS = {
-  "holy-grail": makeHolyGrailPreset,
-  "app-shell": makeAppShellPreset,
-  dashboard: makeDashboardPreset,
-  blog: makeBlogPreset,
-  "split-screen": makeSplitScreenPreset,
-  "hero-landing": makeHeroLandingPreset,
-  pricing: makePricingPreset,
-  kanban: makeKanbanPreset,
-  gallery: makeGalleryPreset,
-} as const;
+  }),
+};
 
 // The fields that are both undoable and saved: the grid data, without the
 // transient selection or the (stable) action functions.
