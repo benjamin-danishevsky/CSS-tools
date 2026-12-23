@@ -1,15 +1,11 @@
 import { useRef, useState } from "react";
 import { useGridStore } from "../../store/gridStore";
 import { trackToString } from "../../lib/gridParser";
-import {
-  findCellAtPoint,
-  clampStart,
-  resizeTrackValue,
-  type CellRect,
-} from "../../lib/dragMath";
-import type { TrackDefinition } from "../../types/grid";
+import { findCellAtPoint, clampStart, type CellRect } from "../../lib/dragMath";
 import { textColorOn } from "../../lib/textColor";
 import { usePointerDrag } from "../../lib/usePointerDrag";
+import TrackLabels from "./TrackLabels";
+import ResizeHandles from "./ResizeHandles";
 
 interface Preview {
   colStart: number;
@@ -25,14 +21,6 @@ interface ItemDrag {
   target: Preview | null;
 }
 
-interface ResizeDrag {
-  type: "columns" | "rows";
-  id: string;
-  startPx: number;
-  startValue: number;
-  containerPx: number;
-}
-
 export default function Canvas() {
   const columns = useGridStore((s) => s.columns);
   const rows = useGridStore((s) => s.rows);
@@ -41,7 +29,6 @@ export default function Canvas() {
   const selectedItemId = useGridStore((s) => s.selectedItemId);
   const selectItem = useGridStore((s) => s.selectItem);
   const updateItem = useGridStore((s) => s.updateItem);
-  const updateTrack = useGridStore((s) => s.updateTrack);
 
   const gridRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -115,70 +102,6 @@ export default function Canvas() {
     };
   }
 
-  // ----- Track boundary resize -----
-  // The track follows the pointer live (canvas and code panel stay in step),
-  // but undo tracking is paused for the drag so the whole resize becomes one
-  // undo step on drop, and an abandoned resize leaves none.
-  function trackValue(drag: ResizeDrag) {
-    return useGridStore
-      .getState()
-      [drag.type].find((t) => t.id === drag.id)?.value;
-  }
-
-  const resizeDrag = usePointerDrag<ResizeDrag>({
-    onStart: () => useGridStore.temporal.getState().pause(),
-    onMove: (drag, e) => {
-      const current = drag.type === "columns" ? e.clientX : e.clientY;
-      const delta = current - drag.startPx;
-      const track = (drag.type === "columns" ? columns : rows).find(
-        (t) => t.id === drag.id,
-      );
-      if (!track) return;
-      const newValue = resizeTrackValue(
-        { ...track, value: drag.startValue },
-        delta,
-        drag.containerPx,
-      );
-      updateTrack(drag.type, drag.id, { value: newValue });
-    },
-    onDrop: (drag) => {
-      const final = trackValue(drag);
-      const { resume } = useGridStore.temporal.getState();
-      if (final === undefined || final === drag.startValue) {
-        resume();
-        return;
-      }
-      // Rewind (untracked), then replay the final size as one tracked change.
-      updateTrack(drag.type, drag.id, { value: drag.startValue });
-      resume();
-      updateTrack(drag.type, drag.id, { value: final });
-    },
-    // Abandoned: the track goes back to its starting size, untracked.
-    onCancel: (drag) => {
-      const value = trackValue(drag);
-      if (value !== undefined && value !== drag.startValue) {
-        updateTrack(drag.type, drag.id, { value: drag.startValue });
-      }
-      useGridStore.temporal.getState().resume();
-    },
-  });
-
-  function startResize(
-    e: React.PointerEvent,
-    type: "columns" | "rows",
-    track: TrackDefinition,
-  ): ResizeDrag {
-    e.stopPropagation();
-    const rect = gridRef.current?.getBoundingClientRect();
-    return {
-      type,
-      id: track.id,
-      startPx: type === "columns" ? e.clientX : e.clientY,
-      startValue: track.value,
-      containerPx: rect ? (type === "columns" ? rect.width : rect.height) : 0,
-    };
-  }
-
   const cells = [];
   for (let r = 0; r < rows.length; r++) {
     for (let c = 0; c < columns.length; c++) {
@@ -223,47 +146,8 @@ export default function Canvas() {
         {/* corner spacer */}
         <div />
 
-        {/* column size labels — aligned above each column */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns,
-            columnGap: gap.column,
-          }}
-        >
-          {columns.map((col) => (
-            <div
-              key={`col-label-${col.id}`}
-              data-testid={`col-label-${col.id}`}
-              className="truncate text-center font-mono text-[11px] font-semibold"
-              style={{ color: "var(--color-text-muted)" }}
-              title={`Column: ${trackToString(col)}`}
-            >
-              {trackToString(col)}
-            </div>
-          ))}
-        </div>
-
-        {/* row size labels — aligned beside each row */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateRows,
-            rowGap: gap.row,
-          }}
-        >
-          {rows.map((row) => (
-            <div
-              key={`row-label-${row.id}`}
-              data-testid={`row-label-${row.id}`}
-              className="flex items-center justify-center pr-1 font-mono text-[11px] font-semibold"
-              style={{ color: "var(--color-text-muted)" }}
-              title={`Row: ${trackToString(row)}`}
-            >
-              {trackToString(row)}
-            </div>
-          ))}
-        </div>
+        <TrackLabels axis="columns" />
+        <TrackLabels axis="rows" />
 
         <div
           ref={gridRef}
@@ -330,53 +214,7 @@ export default function Canvas() {
             );
           })}
 
-          {/* Column resize handles — one at the right edge of each column. */}
-          {columns.map((col, i) => (
-            <div
-              key={`col-handle-${col.id}`}
-              data-testid={`col-resize-${col.id}`}
-              onPointerDown={resizeDrag.onPointerDown((e) =>
-                startResize(e, "columns", col),
-              )}
-              onPointerMove={resizeDrag.onPointerMove}
-              onPointerUp={resizeDrag.onPointerUp}
-              onPointerCancel={resizeDrag.onPointerCancel}
-              style={{
-                gridColumn: `${i + 1} / ${i + 2}`,
-                gridRow: "1 / -1",
-                justifySelf: "end",
-                width: 8,
-                marginRight: -4,
-                cursor: "col-resize",
-                touchAction: "none",
-                zIndex: 2,
-              }}
-            />
-          ))}
-
-          {/* Row resize handles — one at the bottom edge of each row. */}
-          {rows.map((row, i) => (
-            <div
-              key={`row-handle-${row.id}`}
-              data-testid={`row-resize-${row.id}`}
-              onPointerDown={resizeDrag.onPointerDown((e) =>
-                startResize(e, "rows", row),
-              )}
-              onPointerMove={resizeDrag.onPointerMove}
-              onPointerUp={resizeDrag.onPointerUp}
-              onPointerCancel={resizeDrag.onPointerCancel}
-              style={{
-                gridRow: `${i + 1} / ${i + 2}`,
-                gridColumn: "1 / -1",
-                alignSelf: "end",
-                height: 8,
-                marginBottom: -4,
-                cursor: "row-resize",
-                touchAction: "none",
-                zIndex: 2,
-              }}
-            />
-          ))}
+          <ResizeHandles gridRef={gridRef} />
 
           {preview && (
             <div
