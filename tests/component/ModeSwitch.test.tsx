@@ -51,3 +51,15 @@ describe("ModeSwitch", () => {
     );
   });
 });
+
+describe("ModeSwitch hover states", () => {
+  it("highlights the unpressed segment on hover", () => {
+    render(<ModeSwitch />);
+    const flex = screen.getByTestId("mode-flex");
+    expect(flex).toHaveClass("hover:bg-[var(--color-border)]");
+    expect(flex.style.backgroundColor).toBe("");
+    const grid = screen.getByTestId("mode-grid");
+    expect(grid).toHaveClass("bg-[var(--color-bg)]", "hover:brightness-95");
+    expect(grid.style.backgroundColor).toBe("");
+  });
+});

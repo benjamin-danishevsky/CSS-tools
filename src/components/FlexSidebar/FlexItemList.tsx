@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { flushSync } from "react-dom";
 import { useFlexStore } from "../../store/flexStore";
 import type { FlexAlignItems, FlexBasisUnit, FlexItem } from "../../types/flex";
@@ -15,7 +15,13 @@ const SELF_VALUES: readonly (FlexAlignItems | "")[] = [
 ];
 
 const CONTROL_STYLE = {
-  backgroundColor: "var(--color-bg)",
+  backgroundColor: "var(--color-bg-tertiary)",
+  border: "1px solid var(--color-border)",
+  color: "var(--color-text)",
+};
+
+/** No background here: an inline one would override the `hover:` classes. */
+const BUTTON_STYLE = {
   border: "1px solid var(--color-border)",
   color: "var(--color-text)",
 };
@@ -33,7 +39,14 @@ function ItemEditor({ item, onRemove }: ItemEditorProps) {
   const moveItem = useFlexStore((s) => s.moveItem);
   const earlierRef = useRef<HTMLButtonElement>(null);
   const laterRef = useRef<HTMLButtonElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
   const id = useId();
+
+  // The editor is remounted per item, so this runs on each new selection.
+  useEffect(() => {
+    // Optional call: jsdom does not implement scrollIntoView.
+    editorRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
 
   const index = items.findIndex((i) => i.id === item.id);
   const reorderOff = items.some((i) => i.order !== 0);
@@ -74,6 +87,7 @@ function ItemEditor({ item, onRemove }: ItemEditorProps) {
 
   return (
     <div
+      ref={editorRef}
       className="mt-3 flex flex-col gap-2 rounded-lg p-3"
       style={{
         backgroundColor: "var(--color-bg-tertiary)",
@@ -181,8 +195,8 @@ function ItemEditor({ item, onRemove }: ItemEditorProps) {
             disabled={button.disabled}
             aria-describedby={reorderOff ? `${id}-reorder` : undefined}
             onClick={() => move(button.step)}
-            className="rounded-md px-2 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-            style={CONTROL_STYLE}
+            className="rounded-md bg-[var(--color-bg)] px-2 py-1 text-xs font-medium transition-colors enabled:hover:bg-[var(--color-border)] disabled:cursor-not-allowed disabled:opacity-50"
+            style={BUTTON_STYLE}
           >
             {button.label}
           </button>
@@ -202,8 +216,8 @@ function ItemEditor({ item, onRemove }: ItemEditorProps) {
         type="button"
         data-testid="flex-item-remove"
         onClick={onRemove}
-        className="rounded-md px-2 py-1 text-xs font-medium transition-colors"
-        style={{ ...CONTROL_STYLE, color: "var(--color-danger)" }}
+        className="rounded-md bg-[var(--color-bg)] px-2 py-1 text-xs font-medium transition-colors hover:bg-[var(--color-border)]"
+        style={{ ...BUTTON_STYLE, color: "var(--color-danger)" }}
       >
         Remove item
       </button>
@@ -237,11 +251,8 @@ export default function FlexItemList() {
           data-testid="flex-add-item-btn"
           aria-label="Add item"
           onClick={() => addItem()}
-          className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
-          style={{
-            backgroundColor: "var(--color-accent-bg)",
-            color: "var(--color-accent)",
-          }}
+          className="flex items-center justify-center rounded-md bg-[var(--color-accent-bg)] px-2 py-1 text-xs font-medium transition hover:brightness-95"
+          style={{ color: "var(--color-accent)" }}
         >
           + Add Item
         </button>
@@ -255,14 +266,12 @@ export default function FlexItemList() {
               data-testid="flex-item-row"
               aria-pressed={item.id === selectedItemId}
               onClick={() => selectItem(item.id)}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors"
-              style={{
-                backgroundColor:
-                  item.id === selectedItemId
-                    ? "var(--color-accent-bg)"
-                    : "transparent",
-                color: "var(--color-text)",
-              }}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition ${
+                item.id === selectedItemId
+                  ? "bg-[var(--color-accent-bg)] hover:brightness-95"
+                  : "bg-transparent hover:bg-[var(--color-bg-tertiary)]"
+              }`}
+              style={{ color: "var(--color-text)" }}
             >
               <span
                 aria-hidden="true"

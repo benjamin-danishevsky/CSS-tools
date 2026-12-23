@@ -81,7 +81,7 @@ export function NumberField({
       onBlur={() => setDraft(null)}
       className="w-full min-w-0 rounded-md px-2 py-1 text-xs disabled:opacity-50"
       style={{
-        backgroundColor: "var(--color-bg)",
+        backgroundColor: "var(--color-bg-tertiary)",
         border: "1px solid var(--color-border)",
         color: "var(--color-text)",
       }}

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import FlexSidebar from "../../src/components/FlexSidebar";
@@ -290,5 +290,67 @@ describe("FlexSidebar", () => {
     for (const button of [...expected, ...buttons]) {
       expect(reached).toContain(button);
     }
+  });
+});
+
+describe("FlexSidebar polish", () => {
+  beforeEach(() => {
+    act(() => state().reset());
+    useFlexStore.temporal.getState().clear();
+    localStorage.clear();
+  });
+
+  it("scrolls the item editor into view when the selection changes", async () => {
+    const scroll = vi.fn();
+    // jsdom has no scrollIntoView of its own, so it is defined, then removed.
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      const user = setup();
+      expect(scroll).not.toHaveBeenCalled();
+
+      await selectRow(user, "Item 1");
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll).toHaveBeenLastCalledWith({ block: "nearest" });
+
+      // Selected from the canvas: the store changes without a row click.
+      act(() => state().selectItem(state().items[1].id));
+      expect(scroll).toHaveBeenCalledTimes(2);
+
+      // Editing the selected item must not scroll again.
+      act(() => state().updateItem(state().items[1].id, { grow: 2 }));
+      expect(scroll).toHaveBeenCalledTimes(2);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  it("uses the tertiary background for every select and input", async () => {
+    const user = setup();
+    await selectRow(user, "Item 1");
+    const fields = byId("flex-item-label")
+      .closest("aside")!
+      .querySelectorAll<HTMLElement>("select, input");
+    expect(fields.length).toBeGreaterThan(10);
+    fields.forEach((field) => {
+      expect(field.style.backgroundColor).toBe("var(--color-bg-tertiary)");
+    });
+  });
+
+  it("gives its buttons hover states that inline styles cannot override", async () => {
+    const user = setup();
+    await selectRow(user, "Item 1");
+    const [selected, unselected] = rows();
+    const hovers: [HTMLElement, string][] = [
+      [selected, "hover:brightness-95"],
+      [unselected, "hover:bg-[var(--color-bg-tertiary)]"],
+      [byId("flex-add-item-btn"), "hover:brightness-95"],
+      [byId("flex-item-move-up"), "enabled:hover:bg-[var(--color-border)]"],
+      [byId("flex-item-move-down"), "enabled:hover:bg-[var(--color-border)]"],
+      [byId("flex-item-remove"), "hover:bg-[var(--color-border)]"],
+    ];
+    hovers.forEach(([button, className]) => {
+      expect(button).toHaveClass(className);
+      expect(button.style.backgroundColor).toBe("");
+    });
   });
 });
