@@ -111,7 +111,8 @@ function describeItem(item: GridItem): string {
 }
 
 function describeAreas(areas: string[][]): string {
-  const names = [...new Set(areas.flat())];
+  // "." marks an empty cell in grid-template-areas, not a named area
+  const names = [...new Set(areas.flat())].filter((name) => name !== ".");
   return `Named areas are used, so items can be placed by name: ${names.join(", ")}.`;
 }
 

@@ -142,4 +142,18 @@ describe("explainLayout", () => {
     expect(text.toLowerCase()).toContain("named areas");
     expect(text).toContain("header");
   });
+
+  it("does not list empty cells (.) as a named area", () => {
+    const text = joined(
+      makeState({
+        gridTemplateAreas: [
+          ["header", "header"],
+          [".", "main"],
+        ],
+      }),
+    );
+    expect(text).toContain(
+      "Named areas are used, so items can be placed by name: header, main.",
+    );
+  });
 });
