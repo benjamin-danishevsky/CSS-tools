@@ -261,3 +261,25 @@ describe("grid store no-op updates", () => {
     expect(stepsOf(useGridStore)).toBe(before + 3);
   });
 });
+
+describe("undo and redo keep a paused history paused", () => {
+  // A track resize pauses undo tracking for the whole drag. An undo or redo
+  // during that time (possible with a second pointer) must not switch
+  // tracking back on, or the rest of the drag is recorded step by step.
+  it.each([
+    ["grid", useGridStore],
+    ["flex", useFlexStore],
+  ] as const)("%s: undo while paused leaves tracking paused", (_, store) => {
+    store.temporal.getState().pause();
+    store.getState().undo();
+    expect(store.temporal.getState().isTracking).toBe(false);
+    store.getState().redo();
+    expect(store.temporal.getState().isTracking).toBe(false);
+    store.temporal.getState().resume();
+  });
+
+  it("undo while tracking leaves tracking on", () => {
+    useGridStore.getState().undo();
+    expect(useGridStore.temporal.getState().isTracking).toBe(true);
+  });
+});

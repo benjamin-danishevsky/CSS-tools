@@ -10,9 +10,10 @@ import {
 import type { UndoGrouping } from "../../src/store/storeHelpers";
 
 /** A fake store that logs calls in order, to check sequencing. */
-function fakeStore() {
+function fakeStore({ isTracking = true } = {}) {
   const log: string[] = [];
   const temporalState = {
+    isTracking,
     undo: () => log.push("undo"),
     redo: () => log.push("redo"),
     pause: () => log.push("pause"),
@@ -82,6 +83,12 @@ describe("saveLayout", () => {
     const { log, store } = fakeStore();
     saveLayout(store);
     expect(log).toEqual(["pause", "setState {}", "resume"]);
+  });
+
+  it("leaves tracking paused when it was already paused", () => {
+    const { log, store } = fakeStore({ isTracking: false });
+    saveLayout(store);
+    expect(log).toEqual(["pause", "setState {}"]);
   });
 });
 

@@ -21,6 +21,7 @@ export interface TemporalControls {
   pause: () => void;
   resume: () => void;
   clear: () => void;
+  isTracking: boolean;
 }
 
 /** The parts of a bound zustand + zundo store that the helpers use. */
@@ -59,10 +60,12 @@ export function temporalOptions<S extends object, L>(
  * explicitly. Tracking is paused so that the write is not itself an undo step.
  */
 export function saveLayout(store: UndoableStore): void {
-  const { pause, resume } = store.temporal.getState();
+  const { pause, resume, isTracking } = store.temporal.getState();
   pause();
   store.setState({});
-  resume();
+  // Restore the previous state: a caller (e.g. a track resize) may have
+  // paused tracking on purpose, and saving must not switch it back on.
+  if (isTracking) resume();
 }
 
 /**
