@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import FlexCanvas from "../../src/components/FlexCanvas";
 import { useFlexStore } from "../../src/store/flexStore";
@@ -183,6 +183,34 @@ describe("FlexCanvas — drag to reorder", () => {
     fireEvent.pointerUp(first, at(150));
     expect(labels()).toEqual(["Item 1", "Item 2", "Item 3"]);
     expect(history()).toBe(0);
+  });
+
+  it.each([
+    ["pointerUp", () => fireEvent.pointerUp(items()[0], at(50))],
+    ["Escape", () => fireEvent.keyDown(window, { key: "Escape" })],
+    ["pointercancel", () => fireEvent.pointerCancel(items()[0], at(50))],
+  ])("dims the dragged item only until %s", (_name, finish) => {
+    const first = startDrag();
+    expect(first.style.opacity).toBe("0.6");
+    expect(first.style.cursor).toBe("grabbing");
+    expect(items()[1].style.opacity).toBe("");
+    finish();
+    expect(first.style.opacity).toBe("");
+    expect(first.style.cursor).toBe("grab");
+  });
+
+  it("releases pointer capture on Escape", () => {
+    render(<FlexCanvas />);
+    const first = items()[0];
+    const capture = vi.fn();
+    const release = vi.fn();
+    first.setPointerCapture = capture;
+    first.releasePointerCapture = release;
+    fireEvent.pointerDown(first, { ...at(50), pointerId: 7 });
+    expect(capture).toHaveBeenCalledWith(7);
+    expect(release).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(release).toHaveBeenCalledWith(7);
   });
 
   it("ignores non-primary mouse buttons", () => {

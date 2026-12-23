@@ -6,6 +6,9 @@ import type { FlexBasis } from "../../types/flex";
 interface ItemDrag {
   id: string;
   target: number | null;
+  /** Holder of the pointer capture, so any way of ending can release it. */
+  element: Element;
+  pointerId: number;
 }
 
 function capturePointer(e: React.PointerEvent) {
@@ -16,9 +19,9 @@ function capturePointer(e: React.PointerEvent) {
   }
 }
 
-function releasePointer(e: React.PointerEvent) {
+function releasePointer(element: Element, pointerId: number) {
   try {
-    (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
+    element.releasePointerCapture?.(pointerId);
   } catch {
     // ignore
   }
@@ -62,12 +65,16 @@ export default function FlexCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
   const drag = useRef<ItemDrag | null>(null);
   const [dropTarget, setDropTarget] = useState<number | null>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
 
   // With `order` set, source order no longer decides what is on screen.
   const draggable = items.every((item) => item.order === 0);
 
   function endDrag() {
+    const current = drag.current;
+    if (current) releasePointer(current.element, current.pointerId);
     drag.current = null;
+    setDraggedId(null);
     setDropTarget(null);
   }
 
@@ -98,7 +105,13 @@ export default function FlexCanvas() {
 
   function onPointerDown(e: React.PointerEvent, id: string) {
     if (!draggable || e.button !== 0) return;
-    drag.current = { id, target: null };
+    drag.current = {
+      id,
+      target: null,
+      element: e.currentTarget,
+      pointerId: e.pointerId,
+    };
+    setDraggedId(id);
     capturePointer(e);
   }
 
@@ -111,7 +124,7 @@ export default function FlexCanvas() {
     setDropTarget(overSelf ? null : target);
   }
 
-  function onPointerUp(e: React.PointerEvent) {
+  function onPointerUp() {
     const current = drag.current;
     if (current && current.target !== null) {
       // Looked up by id: the list may have changed (undo) during the drag.
@@ -120,12 +133,6 @@ export default function FlexCanvas() {
       moveItem(from, current.target);
     }
     endDrag();
-    releasePointer(e);
-  }
-
-  function onPointerCancel(e: React.PointerEvent) {
-    endDrag();
-    releasePointer(e);
   }
 
   return (
@@ -167,6 +174,7 @@ export default function FlexCanvas() {
         {items.map((item, index) => {
           const isSelected = item.id === selectedItemId;
           const isTarget = dropTarget === index;
+          const isDragged = draggedId === item.id;
           return (
             <button
               key={item.id}
@@ -179,7 +187,7 @@ export default function FlexCanvas() {
               onPointerDown={(e) => onPointerDown(e, item.id)}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
-              onPointerCancel={onPointerCancel}
+              onPointerCancel={endDrag}
               // Offset keeps the keyboard focus ring clear of the selected ring.
               className="text-[13px] font-semibold transition-shadow focus-visible:outline-offset-4"
               style={{
@@ -190,7 +198,8 @@ export default function FlexCanvas() {
                 color: textColorOn(item.color),
                 borderRadius: "var(--radius-md)",
                 padding: "12px 16px",
-                cursor: draggable ? "grab" : "default",
+                cursor: isDragged ? "grabbing" : draggable ? "grab" : "default",
+                opacity: isDragged ? 0.6 : undefined,
                 touchAction: "none",
                 boxShadow: isSelected
                   ? "0 0 0 3px var(--color-accent), var(--shadow-md)"
