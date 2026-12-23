@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useGridStore } from "../../store/gridStore";
 import { trackToString } from "../../lib/gridParser";
 import {
@@ -9,6 +9,7 @@ import {
 } from "../../lib/dragMath";
 import type { TrackDefinition } from "../../types/grid";
 import { textColorOn } from "../../lib/textColor";
+import { usePointerDrag } from "../../lib/usePointerDrag";
 
 interface Preview {
   colStart: number;
@@ -22,8 +23,6 @@ interface ItemDrag {
   colSpan: number;
   rowSpan: number;
   target: Preview | null;
-  element: Element;
-  pointerId: number;
 }
 
 interface ResizeDrag {
@@ -32,24 +31,6 @@ interface ResizeDrag {
   startPx: number;
   startValue: number;
   containerPx: number;
-  element: Element;
-  pointerId: number;
-}
-
-function capturePointer(e: React.PointerEvent) {
-  try {
-    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-  } catch {
-    // Pointer capture unsupported (e.g. jsdom) — safe to ignore.
-  }
-}
-
-function releasePointer(element: Element, pointerId: number) {
-  try {
-    element.releasePointerCapture?.(pointerId);
-  } catch {
-    // ignore
-  }
 }
 
 export default function Canvas() {
@@ -63,11 +44,7 @@ export default function Canvas() {
   const updateTrack = useGridStore((s) => s.updateTrack);
 
   const gridRef = useRef<HTMLDivElement>(null);
-  const itemDrag = useRef<ItemDrag | null>(null);
-  const resizeDrag = useRef<ResizeDrag | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
-  // Mirrors "a drag ref is set" so the Escape listener only exists mid-drag.
-  const [dragging, setDragging] = useState(false);
 
   const gridTemplateColumns = columns.map(trackToString).join(" ");
   const gridTemplateRows = rows.map(trackToString).join(" ");
@@ -94,137 +71,92 @@ export default function Canvas() {
   }
 
   // ----- Item drag-to-place -----
-  function onItemPointerDown(
+  // Selection happens once, in onClick, which follows pointerup.
+  const itemDrag = usePointerDrag<ItemDrag>({
+    onMove: (drag, e) => {
+      const cell = cellUnderPointer(e.clientX, e.clientY);
+      if (!cell) return;
+      const colStart = clampStart(cell.col, drag.colSpan, columns.length);
+      const rowStart = clampStart(cell.row, drag.rowSpan, rows.length);
+      const target: Preview = {
+        colStart,
+        colEnd: colStart + drag.colSpan,
+        rowStart,
+        rowEnd: rowStart + drag.rowSpan,
+      };
+      drag.target = target;
+      setPreview(target);
+    },
+    onDrop: (drag) => {
+      if (drag.target) {
+        updateItem(drag.id, {
+          gridColumnStart: drag.target.colStart,
+          gridColumnEnd: drag.target.colEnd,
+          gridRowStart: drag.target.rowStart,
+          gridRowEnd: drag.target.rowEnd,
+        });
+      }
+      setPreview(null);
+    },
+    // Abandoned: the item stays where it was.
+    onCancel: () => setPreview(null),
+  });
+
+  function startItemDrag(
     e: React.PointerEvent,
     item: (typeof items)[number],
-  ) {
-    // Only the primary button drags; right-click opens the context menu.
-    if (e.button !== 0) return;
+  ): ItemDrag {
     e.stopPropagation();
-    // Selection happens once, in onClick, which follows pointerup.
-    itemDrag.current = {
+    return {
       id: item.id,
       colSpan: item.gridColumnEnd - item.gridColumnStart,
       rowSpan: item.gridRowEnd - item.gridRowStart,
       target: null,
-      element: e.currentTarget,
-      pointerId: e.pointerId,
     };
-    setDragging(true);
-    capturePointer(e);
   }
-
-  function onItemPointerMove(e: React.PointerEvent) {
-    const drag = itemDrag.current;
-    if (!drag) return;
-    const cell = cellUnderPointer(e.clientX, e.clientY);
-    if (!cell) return;
-    const colStart = clampStart(cell.col, drag.colSpan, columns.length);
-    const rowStart = clampStart(cell.row, drag.rowSpan, rows.length);
-    const target: Preview = {
-      colStart,
-      colEnd: colStart + drag.colSpan,
-      rowStart,
-      rowEnd: rowStart + drag.rowSpan,
-    };
-    drag.target = target;
-    setPreview(target);
-  }
-
-  function onItemPointerUp(e: React.PointerEvent) {
-    const drag = itemDrag.current;
-    if (drag?.target) {
-      updateItem(drag.id, {
-        gridColumnStart: drag.target.colStart,
-        gridColumnEnd: drag.target.colEnd,
-        gridRowStart: drag.target.rowStart,
-        gridRowEnd: drag.target.rowEnd,
-      });
-    }
-    itemDrag.current = null;
-    setPreview(null);
-    setDragging(false);
-    releasePointer(e.currentTarget, e.pointerId);
-  }
-
-  /**
-   * Abandon any drag in progress without committing it: the item stays where
-   * it was and a resized track goes back to its starting size.
-   */
-  function cancelDrag() {
-    const item = itemDrag.current;
-    if (item) releasePointer(item.element, item.pointerId);
-    const resize = resizeDrag.current;
-    if (resize) {
-      releasePointer(resize.element, resize.pointerId);
-      const track = useGridStore
-        .getState()
-        [resize.type].find((t) => t.id === resize.id);
-      if (track && track.value !== resize.startValue) {
-        updateTrack(resize.type, resize.id, { value: resize.startValue });
-      }
-    }
-    itemDrag.current = null;
-    resizeDrag.current = null;
-    setPreview(null);
-    setDragging(false);
-  }
-
-  // Escape abandons the drag in progress, like a pointercancel.
-  useEffect(() => {
-    if (!dragging) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") cancelDrag();
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-    // cancelDrag reads refs and the store directly, so a stale copy is fine.
-  }, [dragging]);
 
   // ----- Track boundary resize -----
-  function onResizePointerDown(
+  const resizeDrag = usePointerDrag<ResizeDrag>({
+    onMove: (drag, e) => {
+      const current = drag.type === "columns" ? e.clientX : e.clientY;
+      const delta = current - drag.startPx;
+      const track = (drag.type === "columns" ? columns : rows).find(
+        (t) => t.id === drag.id,
+      );
+      if (!track) return;
+      const newValue = resizeTrackValue(
+        { ...track, value: drag.startValue },
+        delta,
+        drag.containerPx,
+      );
+      updateTrack(drag.type, drag.id, { value: newValue });
+    },
+    onDrop: () => {},
+    // Abandoned: the track goes back to its starting size.
+    onCancel: (drag) => {
+      const track = useGridStore
+        .getState()
+        [drag.type].find((t) => t.id === drag.id);
+      if (track && track.value !== drag.startValue) {
+        updateTrack(drag.type, drag.id, { value: drag.startValue });
+      }
+    },
+  });
+
+  function startResize(
     e: React.PointerEvent,
     type: "columns" | "rows",
     track: TrackDefinition,
-  ) {
-    if (e.button !== 0) return;
+  ): ResizeDrag {
     e.stopPropagation();
-    const grid = gridRef.current;
-    const rect = grid?.getBoundingClientRect();
-    resizeDrag.current = {
+    const rect = gridRef.current?.getBoundingClientRect();
+    return {
       type,
       id: track.id,
       startPx: type === "columns" ? e.clientX : e.clientY,
       startValue: track.value,
       containerPx: rect ? (type === "columns" ? rect.width : rect.height) : 0,
-      element: e.currentTarget,
-      pointerId: e.pointerId,
     };
-    setDragging(true);
-    capturePointer(e);
-  }
-
-  function onResizePointerMove(e: React.PointerEvent) {
-    const drag = resizeDrag.current;
-    if (!drag) return;
-    const current = drag.type === "columns" ? e.clientX : e.clientY;
-    const delta = current - drag.startPx;
-    const track = (drag.type === "columns" ? columns : rows).find(
-      (t) => t.id === drag.id,
-    );
-    if (!track) return;
-    const newValue = resizeTrackValue(
-      { ...track, value: drag.startValue },
-      delta,
-      drag.containerPx,
-    );
-    updateTrack(drag.type, drag.id, { value: newValue });
-  }
-
-  function onResizePointerUp(e: React.PointerEvent) {
-    resizeDrag.current = null;
-    setDragging(false);
-    releasePointer(e.currentTarget, e.pointerId);
   }
 
   const cells = [];
@@ -335,10 +267,12 @@ export default function Canvas() {
                 key={item.id}
                 data-testid={`grid-item-${item.id}`}
                 onClick={() => selectItem(item.id)}
-                onPointerDown={(e) => onItemPointerDown(e, item)}
-                onPointerMove={onItemPointerMove}
-                onPointerUp={onItemPointerUp}
-                onPointerCancel={cancelDrag}
+                onPointerDown={itemDrag.onPointerDown((e) =>
+                  startItemDrag(e, item),
+                )}
+                onPointerMove={itemDrag.onPointerMove}
+                onPointerUp={itemDrag.onPointerUp}
+                onPointerCancel={itemDrag.onPointerCancel}
                 className="flex flex-col items-center justify-center transition-shadow"
                 style={{
                   gridColumn: `${item.gridColumnStart} / ${item.gridColumnEnd}`,
@@ -381,10 +315,12 @@ export default function Canvas() {
             <div
               key={`col-handle-${col.id}`}
               data-testid={`col-resize-${col.id}`}
-              onPointerDown={(e) => onResizePointerDown(e, "columns", col)}
-              onPointerMove={onResizePointerMove}
-              onPointerUp={onResizePointerUp}
-              onPointerCancel={cancelDrag}
+              onPointerDown={resizeDrag.onPointerDown((e) =>
+                startResize(e, "columns", col),
+              )}
+              onPointerMove={resizeDrag.onPointerMove}
+              onPointerUp={resizeDrag.onPointerUp}
+              onPointerCancel={resizeDrag.onPointerCancel}
               style={{
                 gridColumn: `${i + 1} / ${i + 2}`,
                 gridRow: "1 / -1",
@@ -403,10 +339,12 @@ export default function Canvas() {
             <div
               key={`row-handle-${row.id}`}
               data-testid={`row-resize-${row.id}`}
-              onPointerDown={(e) => onResizePointerDown(e, "rows", row)}
-              onPointerMove={onResizePointerMove}
-              onPointerUp={onResizePointerUp}
-              onPointerCancel={cancelDrag}
+              onPointerDown={resizeDrag.onPointerDown((e) =>
+                startResize(e, "rows", row),
+              )}
+              onPointerMove={resizeDrag.onPointerMove}
+              onPointerUp={resizeDrag.onPointerUp}
+              onPointerCancel={resizeDrag.onPointerCancel}
               style={{
                 gridRow: `${i + 1} / ${i + 2}`,
                 gridColumn: "1 / -1",
