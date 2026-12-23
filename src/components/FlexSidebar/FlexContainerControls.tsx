@@ -9,9 +9,9 @@ import {
 } from "../../types/flex";
 import type { FlexContainerProperty, FlexState } from "../../types/flex";
 import type { TermKey } from "../../lib/glossary";
-import InfoTip from "../InfoTip";
 import { Field } from "../ui/Field";
 import { NumberField } from "../ui/NumberField";
+import { SectionHeader } from "../ui/SectionHeader";
 import { Select } from "../ui/Select";
 
 type ContainerOptions = {
@@ -71,12 +71,7 @@ export default function FlexContainerControls() {
   return (
     <>
       <div>
-        <h3
-          className="mb-2 text-xs font-semibold uppercase tracking-wider"
-          style={{ color: "var(--color-text-muted)" }}
-        >
-          Container
-        </h3>
+        <SectionHeader title="Container" />
         <div className="flex flex-col gap-2">
           <ContainerSelect
             property="direction"
@@ -114,15 +109,7 @@ export default function FlexContainerControls() {
       </div>
 
       <div>
-        <div className="mb-2 flex items-center gap-1.5">
-          <h3
-            className="text-xs font-semibold uppercase tracking-wider"
-            style={{ color: "var(--color-text-muted)" }}
-          >
-            Gap (px)
-          </h3>
-          <InfoTip termKey="flex-gap" />
-        </div>
+        <SectionHeader title="Gap (px)" termKey="flex-gap" />
         <div className="grid grid-cols-2 gap-2">
           <Field id={gapRowId} label="Row gap">
             <NumberField

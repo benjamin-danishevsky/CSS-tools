@@ -4,6 +4,7 @@ import { ALIGNMENT_VALUES } from "../../types/grid";
 import InfoTip from "../InfoTip";
 import { Field } from "../ui/Field";
 import { NumberField } from "../ui/NumberField";
+import { SectionHeader } from "../ui/SectionHeader";
 import { Select } from "../ui/Select";
 
 const POSITION_FIELDS = [
@@ -37,26 +38,23 @@ export default function ItemList() {
 
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between">
-        <h3
-          className="text-xs font-semibold uppercase tracking-wider"
-          style={{ color: "var(--color-text-muted)" }}
-        >
-          Items
-        </h3>
-        <button
-          ref={addRef}
-          data-testid="add-item-btn"
-          onClick={() => addItem()}
-          className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
-          style={{
-            backgroundColor: "var(--color-accent-bg)",
-            color: "var(--color-accent)",
-          }}
-        >
-          + Add Item
-        </button>
-      </div>
+      <SectionHeader
+        title="Items"
+        action={
+          <button
+            ref={addRef}
+            data-testid="add-item-btn"
+            onClick={() => addItem()}
+            className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
+            style={{
+              backgroundColor: "var(--color-accent-bg)",
+              color: "var(--color-accent)",
+            }}
+          >
+            + Add Item
+          </button>
+        }
+      />
 
       <div className="flex flex-col gap-1">
         {items.map((item) => {

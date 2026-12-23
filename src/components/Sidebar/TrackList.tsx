@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { useGridStore } from "../../store/gridStore";
 import { TRACK_UNITS } from "../../types/grid";
 import type { TrackDefinition } from "../../types/grid";
-import InfoTip from "../InfoTip";
+import { SectionHeader } from "../ui/SectionHeader";
 import { NumberField } from "../ui/NumberField";
 import { Select } from "../ui/Select";
 
@@ -36,30 +36,25 @@ export default function TrackList({ type }: TrackListProps) {
 
   return (
     <div data-testid={`${type}-section`}>
-      <div className="mb-2 flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <h3
-            className="text-xs font-semibold uppercase tracking-wider"
-            style={{ color: "var(--color-text-muted)" }}
+      <SectionHeader
+        title={label}
+        termKey={type === "columns" ? "units" : undefined}
+        action={
+          <button
+            type="button"
+            ref={addRef}
+            data-testid={`add-${type === "columns" ? "column" : "row"}-btn`}
+            onClick={() => addTrack()}
+            className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
+            style={{
+              backgroundColor: "var(--color-accent-bg)",
+              color: "var(--color-accent)",
+            }}
           >
-            {label}
-          </h3>
-          {type === "columns" && <InfoTip termKey="units" />}
-        </div>
-        <button
-          type="button"
-          ref={addRef}
-          data-testid={`add-${type === "columns" ? "column" : "row"}-btn`}
-          onClick={() => addTrack()}
-          className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
-          style={{
-            backgroundColor: "var(--color-accent-bg)",
-            color: "var(--color-accent)",
-          }}
-        >
-          + Add
-        </button>
-      </div>
+            + Add
+          </button>
+        }
+      />
 
       <div className="flex flex-col gap-1.5">
         {tracks.map((track: TrackDefinition, index) => (

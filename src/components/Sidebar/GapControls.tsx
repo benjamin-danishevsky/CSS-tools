@@ -1,8 +1,8 @@
 import { useId } from "react";
 import { useGridStore } from "../../store/gridStore";
-import InfoTip from "../InfoTip";
 import { Field } from "../ui/Field";
 import { NumberField } from "../ui/NumberField";
+import { SectionHeader } from "../ui/SectionHeader";
 
 export default function GapControls() {
   const gap = useGridStore((s) => s.gap);
@@ -29,15 +29,7 @@ export default function GapControls() {
 
   return (
     <div>
-      <div className="mb-2 flex items-center gap-1.5">
-        <h3
-          className="text-xs font-semibold uppercase tracking-wider"
-          style={{ color: "var(--color-text-muted)" }}
-        >
-          Gap
-        </h3>
-        <InfoTip termKey="gap" />
-      </div>
+      <SectionHeader title="Gap" termKey="gap" />
       <div className="flex gap-3">
         {fields.map((field) => (
           <Field key={field.testId} id={field.id} label={field.label}>

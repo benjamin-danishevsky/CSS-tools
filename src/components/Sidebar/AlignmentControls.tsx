@@ -2,13 +2,11 @@ import { useGridStore } from "../../store/gridStore";
 import { ALIGNMENT_VALUES, CONTENT_ALIGNMENT_VALUES } from "../../types/grid";
 import type { GridState } from "../../types/grid";
 import type { TermKey } from "../../lib/glossary";
+import { SectionHeader } from "../ui/SectionHeader";
 import { Select } from "../ui/Select";
 
 type AlignProperty =
-  | "justifyItems"
-  | "alignItems"
-  | "justifyContent"
-  | "alignContent";
+  "justifyItems" | "alignItems" | "justifyContent" | "alignContent";
 
 type AlignOptions = {
   [K in AlignProperty]: readonly GridState[K][];
@@ -50,12 +48,7 @@ function AlignDropdown<K extends AlignProperty>({
 export default function AlignmentControls() {
   return (
     <div>
-      <h3
-        className="mb-2 text-xs font-semibold uppercase tracking-wider"
-        style={{ color: "var(--color-text-muted)" }}
-      >
-        Alignment
-      </h3>
+      <SectionHeader title="Alignment" />
       <div className="grid grid-cols-2 gap-2">
         <AlignDropdown
           property="justifyItems"

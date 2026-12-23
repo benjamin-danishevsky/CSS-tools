@@ -5,9 +5,9 @@ import { FLEX_ALIGN_ITEMS_VALUES, FLEX_BASIS_UNITS } from "../../types/flex";
 import type { FlexBasisUnit, FlexItem } from "../../types/flex";
 import { Field } from "../ui/Field";
 import { NumberField } from "../ui/NumberField";
+import { SectionHeader } from "../ui/SectionHeader";
 import { Select } from "../ui/Select";
 import { controlStyle } from "../ui/controlStyle";
-
 
 /** No background here: an inline one would override the `hover:` classes. */
 const BUTTON_STYLE = {
@@ -210,25 +210,22 @@ export default function FlexItemList() {
 
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between">
-        <h3
-          className="text-xs font-semibold uppercase tracking-wider"
-          style={{ color: "var(--color-text-muted)" }}
-        >
-          Items
-        </h3>
-        <button
-          ref={addRef}
-          type="button"
-          data-testid="flex-add-item-btn"
-          aria-label="Add item"
-          onClick={() => addItem()}
-          className="flex items-center justify-center rounded-md bg-[var(--color-accent-bg)] px-2 py-1 text-xs font-medium transition hover:brightness-95"
-          style={{ color: "var(--color-accent)" }}
-        >
-          + Add Item
-        </button>
-      </div>
+      <SectionHeader
+        title="Items"
+        action={
+          <button
+            ref={addRef}
+            type="button"
+            data-testid="flex-add-item-btn"
+            aria-label="Add item"
+            onClick={() => addItem()}
+            className="flex items-center justify-center rounded-md bg-[var(--color-accent-bg)] px-2 py-1 text-xs font-medium transition hover:brightness-95"
+            style={{ color: "var(--color-accent)" }}
+          >
+            + Add Item
+          </button>
+        }
+      />
 
       <ul className="flex flex-col gap-1">
         {items.map((item) => (
