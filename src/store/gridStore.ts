@@ -542,7 +542,7 @@ const PRESETS = {
 
 // The fields that are both undoable and saved: the grid data, without the
 // transient selection or the (stable) action functions.
-function pickLayout(state: GridState) {
+function pickLayout(state: Omit<GridState, "selectedItemId">) {
   return {
     columns: state.columns,
     rows: state.rows,
@@ -558,7 +558,7 @@ function pickLayout(state: GridState) {
 
 type GridLayout = ReturnType<typeof pickLayout>;
 
-function isTrackList(value: unknown): boolean {
+function isTrackList(value: unknown): value is TrackDefinition[] {
   return (
     Array.isArray(value) &&
     value.every(
@@ -583,7 +583,7 @@ function isSelfAlignment(value: unknown): boolean {
   return value === undefined || isOneOf(value, ALIGNMENT_VALUES);
 }
 
-function isItem(value: unknown): boolean {
+function isItem(value: unknown): value is GridItem {
   return (
     isRecord(value) &&
     typeof value.id === "string" &&
@@ -599,7 +599,7 @@ function isItem(value: unknown): boolean {
 // A CSS area name, or "." for an empty cell.
 const AREA_NAME = /^[A-Za-z_-][\w-]*$|^\.$/;
 
-function isTemplateAreas(value: unknown): boolean {
+function isTemplateAreas(value: unknown): value is string[][] | null {
   if (value === null) return true;
   if (!Array.isArray(value) || value.length === 0) return false;
   const rows: unknown[] = value;
@@ -697,15 +697,12 @@ function repairLayout(value: unknown): unknown {
 }
 
 /** Whether saved data is a grid layout that is safe to restore. */
-export function isGridLayout(value: unknown): boolean {
+export function isGridLayout(value: unknown): value is GridLayout {
   return (
     isRecord(value) &&
     isTrackList(value.columns) &&
     isTrackList(value.rows) &&
-    hasUniqueIds([
-      ...(value.columns as unknown[]),
-      ...(value.rows as unknown[]),
-    ]) &&
+    hasUniqueIds([...value.columns, ...value.rows]) &&
     isRecord(value.gap) &&
     isSize(value.gap.row) &&
     isSize(value.gap.column) &&
@@ -926,7 +923,7 @@ export const useGridStore = create<GridStore>()(
         merge: (persisted, current) => {
           const repaired = repairLayout(persisted);
           if (!isGridLayout(repaired)) return current;
-          const layout = pickLayout(repaired as GridState);
+          const layout = pickLayout(repaired);
           seedIdCounters(layout);
           return { ...current, ...layout };
         },
