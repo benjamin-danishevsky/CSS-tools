@@ -127,7 +127,7 @@ interface FlexState {
 ## Rules
 
 - **CSS output must be valid, copy-pasteable CSS.** No Tailwind classes in output. No framework-specific syntax.
-- **Canvas must show real CSS Grid rendering.** The canvas IS a CSS grid container — don't fake it with absolute positioning.
+- **Canvas must show real CSS Grid rendering.** The canvas IS a CSS grid container, and the flex canvas IS a real `display: flex` container — don't fake either with absolute positioning.
 - **Grid lines must be visible.** Use dashed borders or background tricks to show track boundaries even when cells are empty.
 - **One source of truth.** The zustand store drives both the canvas and the code panel. Never let them diverge.
 - **No premature optimization.** Ship working features before polishing animations.
@@ -230,7 +230,7 @@ Full TDD with Vitest + React Testing Library + Playwright.
 
 ## Do not
 - Add a backend or database
-- Use CSS-in-JS (styled-components, emotion). Tailwind for app UI, inline styles for the grid canvas.
+- Use CSS-in-JS (styled-components, emotion). Tailwind for app UI, inline styles for the grid and flex canvases.
 - Over-engineer: no router, no i18n, no analytics
 - Add responsive breakpoints — this is a desktop-only tool
 - Support `minmax()` track definitions (out of scope — the two-argument shape doesn't fit the current data model)
