@@ -2,7 +2,8 @@ import { useEffect, useId, useRef } from "react";
 import { flushSync } from "react-dom";
 import { useFlexStore } from "../../store/flexStore";
 import type { FlexAlignItems, FlexBasisUnit, FlexItem } from "../../types/flex";
-import { Field, NumberField } from "./FlexContainerControls";
+import { Field } from "../ui/Field";
+import { NumberField } from "../ui/NumberField";
 
 const BASIS_UNITS: readonly FlexBasisUnit[] = ["auto", "px", "%"];
 const SELF_VALUES: readonly (FlexAlignItems | "")[] = [

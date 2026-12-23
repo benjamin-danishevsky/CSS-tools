@@ -1,93 +1,10 @@
-import { useId, useState } from "react";
-import type { ReactNode } from "react";
+import { useId } from "react";
 import { useFlexStore } from "../../store/flexStore";
 import type { FlexContainerProperty, FlexState } from "../../types/flex";
 import type { TermKey } from "../../lib/glossary";
 import InfoTip from "../InfoTip";
-
-interface FieldProps {
-  id: string;
-  label: string;
-  termKey?: TermKey;
-  children: ReactNode;
-}
-
-/**
- * A labelled control. The InfoTip sits beside the `<label>`, not inside it:
- * inside, its button would become the labelled element instead of the control.
- */
-export function Field({ id, label, termKey, children }: FieldProps) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="flex items-center gap-1">
-        <label
-          htmlFor={id}
-          className="text-[10px]"
-          style={{ color: "var(--color-text-secondary)" }}
-        >
-          {label}
-        </label>
-        {termKey && <InfoTip termKey={termKey} />}
-      </span>
-      {children}
-    </div>
-  );
-}
-
-interface NumberFieldProps {
-  id: string;
-  testId: string;
-  value: number;
-  onCommit: (value: number) => void;
-  min?: number;
-  step?: number;
-  disabled?: boolean;
-}
-
-/**
- * A number input that keeps the typed text while editing, so that clearing the
- * field or typing "-1" is not overwritten by the stored 0. The store sanitises
- * every value; on blur the field shows what was stored.
- */
-export function NumberField({
-  id,
-  testId,
-  value,
-  onCommit,
-  min,
-  step,
-  disabled,
-}: NumberFieldProps) {
-  const [draft, setDraft] = useState<string | null>(null);
-
-  // Typed text is shown only while it means the stored value. A rejected or
-  // truncated entry, or an undo, shows what the store holds.
-  const text =
-    draft !== null && Number(draft) === value ? draft : String(value);
-
-  return (
-    <input
-      id={id}
-      data-testid={testId}
-      type="number"
-      value={disabled ? "" : text}
-      disabled={disabled}
-      min={min}
-      step={step}
-      onChange={(e) => {
-        setDraft(e.target.value);
-        onCommit(Number(e.target.value));
-      }}
-      onBlur={() => setDraft(null)}
-      className="w-full min-w-0 rounded-md px-2 py-1 text-xs disabled:opacity-50"
-      style={{
-        backgroundColor: "var(--color-bg-tertiary)",
-        border: "1px solid var(--color-border)",
-        color: "var(--color-text)",
-      }}
-    />
-  );
-}
+import { Field } from "../ui/Field";
+import { NumberField } from "../ui/NumberField";
 
 type ContainerOptions = {
   [K in FlexContainerProperty]: readonly FlexState[K][];
