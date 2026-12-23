@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { sizeToCSS } from "../../src/lib/formatSize";
 import { trackToString } from "../../src/lib/gridParser";
+import type { TrackDefinition } from "../../src/types/grid";
 
 describe("sizeToCSS", () => {
   it("joins value and unit for fr tracks", () => {
@@ -29,7 +30,8 @@ describe("sizeToCSS", () => {
   });
 
   it("accepts a full TrackDefinition (extra id field)", () => {
-    expect(sizeToCSS({ id: "c1", value: 3, unit: "fr" })).toBe("3fr");
+    const track: TrackDefinition = { id: "c1", value: 3, unit: "fr" };
+    expect(sizeToCSS(track)).toBe("3fr");
   });
 });
 
