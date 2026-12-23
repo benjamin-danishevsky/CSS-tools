@@ -1,15 +1,17 @@
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { useGridStore } from "../../store/gridStore";
-import type { AlignmentValue } from "../../types/grid";
+import { ALIGNMENT_VALUES } from "../../types/grid";
 import InfoTip from "../InfoTip";
+import { Field } from "../ui/Field";
+import { NumberField } from "../ui/NumberField";
+import { Select } from "../ui/Select";
 
-const SELF_VALUES: (AlignmentValue | "")[] = [
-  "",
-  "start",
-  "end",
-  "center",
-  "stretch",
-];
+const POSITION_FIELDS = [
+  { key: "gridColumnStart", label: "col start", testId: "item-col-start" },
+  { key: "gridColumnEnd", label: "col end", testId: "item-col-end" },
+  { key: "gridRowStart", label: "row start", testId: "item-row-start" },
+  { key: "gridRowEnd", label: "row end", testId: "item-row-end" },
+] as const;
 
 export default function ItemList() {
   const items = useGridStore((s) => s.items);
@@ -22,6 +24,7 @@ export default function ItemList() {
   const selectedItem = items.find((i) => i.id === selectedItemId);
   const addRef = useRef<HTMLButtonElement>(null);
   const rowRefs = useRef(new Map<string, HTMLButtonElement>());
+  const editorId = useId();
 
   /** Remove an item and keep keyboard focus nearby instead of on <body>. */
   function removeAndKeepFocus(id: string) {
@@ -104,6 +107,8 @@ export default function ItemList() {
 
       {selectedItem && (
         <div
+          // Remount per item so half-typed text never carries over.
+          key={selectedItem.id}
           className="mt-3 flex flex-col gap-2 rounded-lg p-3"
           style={{
             backgroundColor: "var(--color-bg-tertiary)",
@@ -120,106 +125,20 @@ export default function ItemList() {
             <InfoTip termKey="grid-lines" />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-0.5">
-              <span
-                className="text-[10px]"
-                style={{ color: "var(--color-text-secondary)" }}
-              >
-                col start
-              </span>
-              <input
-                data-testid="item-col-start"
-                type="number"
-                value={selectedItem.gridColumnStart}
-                onChange={(e) =>
-                  updateItem(selectedItem.id, {
-                    gridColumnStart: parseInt(e.target.value) || 1,
-                  })
-                }
-                className="w-full rounded-md px-2 py-1 text-xs"
-                style={{
-                  backgroundColor: "var(--color-bg)",
-                  border: "1px solid var(--color-border)",
-                  color: "var(--color-text)",
-                }}
-                min={1}
-              />
-            </label>
-            <label className="flex flex-col gap-0.5">
-              <span
-                className="text-[10px]"
-                style={{ color: "var(--color-text-secondary)" }}
-              >
-                col end
-              </span>
-              <input
-                data-testid="item-col-end"
-                type="number"
-                value={selectedItem.gridColumnEnd}
-                onChange={(e) =>
-                  updateItem(selectedItem.id, {
-                    gridColumnEnd: parseInt(e.target.value) || 1,
-                  })
-                }
-                className="w-full rounded-md px-2 py-1 text-xs"
-                style={{
-                  backgroundColor: "var(--color-bg)",
-                  border: "1px solid var(--color-border)",
-                  color: "var(--color-text)",
-                }}
-                min={1}
-              />
-            </label>
-            <label className="flex flex-col gap-0.5">
-              <span
-                className="text-[10px]"
-                style={{ color: "var(--color-text-secondary)" }}
-              >
-                row start
-              </span>
-              <input
-                data-testid="item-row-start"
-                type="number"
-                value={selectedItem.gridRowStart}
-                onChange={(e) =>
-                  updateItem(selectedItem.id, {
-                    gridRowStart: parseInt(e.target.value) || 1,
-                  })
-                }
-                className="w-full rounded-md px-2 py-1 text-xs"
-                style={{
-                  backgroundColor: "var(--color-bg)",
-                  border: "1px solid var(--color-border)",
-                  color: "var(--color-text)",
-                }}
-                min={1}
-              />
-            </label>
-            <label className="flex flex-col gap-0.5">
-              <span
-                className="text-[10px]"
-                style={{ color: "var(--color-text-secondary)" }}
-              >
-                row end
-              </span>
-              <input
-                data-testid="item-row-end"
-                type="number"
-                value={selectedItem.gridRowEnd}
-                onChange={(e) =>
-                  updateItem(selectedItem.id, {
-                    gridRowEnd: parseInt(e.target.value) || 1,
-                  })
-                }
-                className="w-full rounded-md px-2 py-1 text-xs"
-                style={{
-                  backgroundColor: "var(--color-bg)",
-                  border: "1px solid var(--color-border)",
-                  color: "var(--color-text)",
-                }}
-                min={1}
-              />
-            </label>
+            {POSITION_FIELDS.map(({ key, label, testId }) => (
+              <Field key={key} id={`${editorId}-${key}`} label={label}>
+                <NumberField
+                  id={`${editorId}-${key}`}
+                  testId={testId}
+                  value={selectedItem[key]}
+                  onCommit={(line) =>
+                    updateItem(selectedItem.id, { [key]: line })
+                  }
+                  min={1}
+                  inset
+                />
+              </Field>
+            ))}
           </div>
 
           <div className="mt-1 flex items-center gap-1.5">
@@ -232,66 +151,28 @@ export default function ItemList() {
             <InfoTip termKey="self-align" />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-0.5">
-              <span
-                className="text-[10px]"
-                style={{ color: "var(--color-text-secondary)" }}
-              >
-                justify-self
-              </span>
-              <select
-                data-testid="item-justify-self"
-                value={selectedItem.justifySelf || ""}
-                onChange={(e) =>
-                  updateItem(selectedItem.id, {
-                    justifySelf: (e.target.value || undefined) as
-                      AlignmentValue | undefined,
-                  })
-                }
-                className="rounded-md px-2 py-1 text-xs"
-                style={{
-                  backgroundColor: "var(--color-bg)",
-                  border: "1px solid var(--color-border)",
-                  color: "var(--color-text)",
-                }}
-              >
-                {SELF_VALUES.map((v) => (
-                  <option key={v} value={v}>
-                    {v || "—"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-0.5">
-              <span
-                className="text-[10px]"
-                style={{ color: "var(--color-text-secondary)" }}
-              >
-                align-self
-              </span>
-              <select
-                data-testid="item-align-self"
-                value={selectedItem.alignSelf || ""}
-                onChange={(e) =>
-                  updateItem(selectedItem.id, {
-                    alignSelf: (e.target.value || undefined) as
-                      AlignmentValue | undefined,
-                  })
-                }
-                className="rounded-md px-2 py-1 text-xs"
-                style={{
-                  backgroundColor: "var(--color-bg)",
-                  border: "1px solid var(--color-border)",
-                  color: "var(--color-text)",
-                }}
-              >
-                {SELF_VALUES.map((v) => (
-                  <option key={v} value={v}>
-                    {v || "—"}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Select
+              label="justify-self"
+              testId="item-justify-self"
+              allowEmpty
+              value={selectedItem.justifySelf}
+              options={ALIGNMENT_VALUES}
+              onChange={(justifySelf) =>
+                updateItem(selectedItem.id, { justifySelf })
+              }
+              inset
+            />
+            <Select
+              label="align-self"
+              testId="item-align-self"
+              allowEmpty
+              value={selectedItem.alignSelf}
+              options={ALIGNMENT_VALUES}
+              onChange={(alignSelf) =>
+                updateItem(selectedItem.id, { alignSelf })
+              }
+              inset
+            />
           </div>
         </div>
       )}

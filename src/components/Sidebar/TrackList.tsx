@@ -1,9 +1,10 @@
 import { useRef } from "react";
 import { useGridStore } from "../../store/gridStore";
-import type { TrackDefinition, TrackUnit } from "../../types/grid";
+import { TRACK_UNITS } from "../../types/grid";
+import type { TrackDefinition } from "../../types/grid";
 import InfoTip from "../InfoTip";
-
-const UNITS: TrackUnit[] = ["fr", "px", "%", "auto"];
+import { NumberField } from "../ui/NumberField";
+import { Select } from "../ui/Select";
 
 interface TrackListProps {
   type: "columns" | "rows";
@@ -63,49 +64,29 @@ export default function TrackList({ type }: TrackListProps) {
       <div className="flex flex-col gap-1.5">
         {tracks.map((track: TrackDefinition, index) => (
           <div key={track.id} className="flex items-center gap-1.5">
-            <input
-              data-testid={`track-value-${track.id}`}
-              aria-label={`${singular} ${index + 1} size`}
-              type="number"
-              value={track.unit === "auto" ? "" : track.value}
+            <NumberField
+              testId={`track-value-${track.id}`}
+              ariaLabel={`${singular} ${index + 1} size`}
+              value={track.value}
               disabled={track.unit === "auto"}
-              onChange={(e) =>
-                updateTrack(type, track.id, {
-                  value: parseFloat(e.target.value) || 0,
-                })
-              }
-              className="w-14 rounded-md px-2 py-1 text-xs"
-              style={{
-                backgroundColor: "var(--color-bg-tertiary)",
-                border: "1px solid var(--color-border)",
-                color: "var(--color-text)",
-              }}
+              onCommit={(value) => updateTrack(type, track.id, { value })}
               min={0}
               step={track.unit === "fr" ? 0.5 : 1}
+              className="w-14"
             />
-            <select
-              data-testid={`track-unit-${track.id}`}
-              aria-label={`${singular} ${index + 1} unit`}
+            <Select
+              testId={`track-unit-${track.id}`}
+              ariaLabel={`${singular} ${index + 1} unit`}
               value={track.unit}
-              onChange={(e) =>
+              options={TRACK_UNITS}
+              onChange={(unit) =>
                 updateTrack(type, track.id, {
-                  unit: e.target.value as TrackUnit,
-                  value: e.target.value === "auto" ? 0 : track.value || 1,
+                  unit,
+                  value: unit === "auto" ? 0 : track.value || 1,
                 })
               }
-              className="rounded-md px-1 py-1 text-xs"
-              style={{
-                backgroundColor: "var(--color-bg-tertiary)",
-                border: "1px solid var(--color-border)",
-                color: "var(--color-text)",
-              }}
-            >
-              {UNITS.map((u) => (
-                <option key={u} value={u}>
-                  {u}
-                </option>
-              ))}
-            </select>
+              className=""
+            />
             <button
               type="button"
               ref={(el) => {

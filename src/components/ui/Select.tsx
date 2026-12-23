@@ -9,7 +9,7 @@ interface BaseProps<T extends string> {
   label?: string;
   ariaLabel?: string;
   termKey?: TermKey;
-  /** Use a const array such as `ALIGNMENT_VALUES`. */
+  /** Use a const array such as `ALIGNMENT_VALUES`; it sets the option type. */
   options: readonly T[];
   testId?: string;
   disabled?: boolean;
@@ -22,15 +22,15 @@ interface BaseProps<T extends string> {
 
 interface RequiredProps<T extends string> extends BaseProps<T> {
   allowEmpty?: false;
-  value: T;
-  onChange: (value: T) => void;
+  value: NoInfer<T>;
+  onChange: (value: NoInfer<T>) => void;
 }
 
 /** Adds a leading "—" option that stands for "not set" (`undefined`). */
 interface OptionalProps<T extends string> extends BaseProps<T> {
   allowEmpty: true;
-  value: T | undefined;
-  onChange: (value: T | undefined) => void;
+  value: NoInfer<T> | undefined;
+  onChange: (value: NoInfer<T> | undefined) => void;
 }
 
 export type SelectProps<T extends string> = RequiredProps<T> | OptionalProps<T>;

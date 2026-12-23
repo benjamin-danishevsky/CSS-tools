@@ -1,25 +1,13 @@
 import { useEffect, useId, useRef } from "react";
 import { flushSync } from "react-dom";
 import { useFlexStore } from "../../store/flexStore";
-import type { FlexAlignItems, FlexBasisUnit, FlexItem } from "../../types/flex";
+import { FLEX_ALIGN_ITEMS_VALUES, FLEX_BASIS_UNITS } from "../../types/flex";
+import type { FlexBasisUnit, FlexItem } from "../../types/flex";
 import { Field } from "../ui/Field";
 import { NumberField } from "../ui/NumberField";
+import { Select } from "../ui/Select";
+import { controlStyle } from "../ui/controlStyle";
 
-const BASIS_UNITS: readonly FlexBasisUnit[] = ["auto", "px", "%"];
-const SELF_VALUES: readonly (FlexAlignItems | "")[] = [
-  "",
-  "flex-start",
-  "flex-end",
-  "center",
-  "stretch",
-  "baseline",
-];
-
-const CONTROL_STYLE = {
-  backgroundColor: "var(--color-bg-tertiary)",
-  border: "1px solid var(--color-border)",
-  color: "var(--color-text)",
-};
 
 /** No background here: an inline one would override the `hover:` classes. */
 const BUTTON_STYLE = {
@@ -103,7 +91,7 @@ function ItemEditor({ item, onRemove }: ItemEditorProps) {
           value={item.label}
           onChange={(e) => updateItem(item.id, { label: e.target.value })}
           className="w-full rounded-md px-2 py-1 text-xs"
-          style={CONTROL_STYLE}
+          style={controlStyle()}
         />
       </Field>
 
@@ -114,6 +102,7 @@ function ItemEditor({ item, onRemove }: ItemEditorProps) {
             testId="flex-item-grow"
             value={item.grow}
             onCommit={(grow) => updateItem(item.id, { grow })}
+            emptyValue={0}
             min={0}
           />
         </Field>
@@ -123,6 +112,7 @@ function ItemEditor({ item, onRemove }: ItemEditorProps) {
             testId="flex-item-shrink"
             value={item.shrink}
             onCommit={(shrink) => updateItem(item.id, { shrink })}
+            emptyValue={0}
             min={0}
           />
         </Field>
@@ -135,55 +125,36 @@ function ItemEditor({ item, onRemove }: ItemEditorProps) {
             onCommit={(value) =>
               updateItem(item.id, { basis: { ...item.basis, value } })
             }
+            emptyValue={0}
             min={0}
           />
         </Field>
-        <Field id={`${id}-unit`} label="Basis unit">
-          <select
-            id={`${id}-unit`}
-            data-testid="flex-item-basis-unit"
-            value={item.basis.unit}
-            onChange={(e) => changeUnit(e.target.value as FlexBasisUnit)}
-            className="w-full rounded-md px-2 py-1 text-xs"
-            style={CONTROL_STYLE}
-          >
-            {BASIS_UNITS.map((unit) => (
-              <option key={unit} value={unit}>
-                {unit}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <Select
+          label="Basis unit"
+          testId="flex-item-basis-unit"
+          value={item.basis.unit}
+          options={FLEX_BASIS_UNITS}
+          onChange={changeUnit}
+        />
         <Field id={`${id}-order`} label="order" termKey="order">
           <NumberField
             id={`${id}-order`}
             testId="flex-item-order"
             value={item.order}
             onCommit={(order) => updateItem(item.id, { order })}
+            emptyValue={0}
             step={1}
           />
         </Field>
-        <Field id={`${id}-self`} label="align-self" termKey="flex-align-self">
-          <select
-            id={`${id}-self`}
-            data-testid="flex-item-align-self"
-            value={item.alignSelf ?? ""}
-            onChange={(e) =>
-              updateItem(item.id, {
-                alignSelf: (e.target.value || undefined) as
-                  FlexAlignItems | undefined,
-              })
-            }
-            className="w-full rounded-md px-2 py-1 text-xs"
-            style={CONTROL_STYLE}
-          >
-            {SELF_VALUES.map((value) => (
-              <option key={value} value={value}>
-                {value || "—"}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <Select
+          label="align-self"
+          termKey="flex-align-self"
+          testId="flex-item-align-self"
+          allowEmpty
+          value={item.alignSelf}
+          options={FLEX_ALIGN_ITEMS_VALUES}
+          onChange={(alignSelf) => updateItem(item.id, { alignSelf })}
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-2">

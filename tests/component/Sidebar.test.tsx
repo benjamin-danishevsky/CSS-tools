@@ -264,6 +264,124 @@ describe("Sidebar", () => {
     });
   });
 
+  describe("clearing a number field and retyping", () => {
+    function selectItemSpanningColumns(start: number, end: number) {
+      useGridStore.getState().addItem();
+      const item = useGridStore.getState().items[0];
+      useGridStore
+        .getState()
+        .updateItem(item.id, { gridColumnStart: start, gridColumnEnd: end });
+      useGridStore.getState().selectItem(item.id);
+      return item.id;
+    }
+
+    const firstItem = () => useGridStore.getState().items[0];
+
+    it("does not move the item while col end is empty, then commits the typed value", async () => {
+      const user = userEvent.setup();
+      selectItemSpanningColumns(2, 3);
+      const before = firstItem();
+      render(<Sidebar />);
+      const colEnd = screen.getByRole("spinbutton", { name: "col end" });
+
+      await user.clear(colEnd);
+      expect(colEnd).toHaveValue(null);
+      expect(firstItem()).toEqual(before);
+
+      await user.type(colEnd, "4");
+      expect(firstItem()).toEqual({ ...before, gridColumnEnd: 4 });
+      expect(colEnd).toHaveValue(4);
+    });
+
+    it("shows the stored line again when an emptied field loses focus", async () => {
+      const user = userEvent.setup();
+      selectItemSpanningColumns(2, 3);
+      const before = firstItem();
+      render(<Sidebar />);
+      const colEnd = screen.getByRole("spinbutton", { name: "col end" });
+
+      await user.clear(colEnd);
+      await user.tab();
+      expect(colEnd).toHaveValue(3);
+      expect(firstItem()).toEqual(before);
+    });
+
+    it("does not commit an empty row start either", async () => {
+      const user = userEvent.setup();
+      selectItemSpanningColumns(2, 3);
+      useGridStore
+        .getState()
+        .updateItem(firstItem().id, { gridRowStart: 2, gridRowEnd: 4 });
+      const before = firstItem();
+      render(<Sidebar />);
+      const rowStart = screen.getByRole("spinbutton", { name: "row start" });
+
+      await user.clear(rowStart);
+      expect(firstItem()).toEqual(before);
+      await user.type(rowStart, "3");
+      expect(firstItem()).toEqual({ ...before, gridRowStart: 3 });
+    });
+
+    it("commits only the typed row gap, leaving column gap alone", async () => {
+      const user = userEvent.setup();
+      render(<Sidebar />);
+      const rowGap = screen.getByRole("spinbutton", { name: "Row" });
+
+      await user.clear(rowGap);
+      expect(useGridStore.getState().gap).toEqual({ row: 8, column: 8 });
+      expect(rowGap).toHaveValue(null);
+
+      await user.type(rowGap, "5");
+      expect(useGridStore.getState().gap).toEqual({ row: 5, column: 8 });
+    });
+
+    it("shows the stored gap again when an emptied gap field loses focus", async () => {
+      const user = userEvent.setup();
+      render(<Sidebar />);
+      const columnGap = screen.getByRole("spinbutton", { name: "Column" });
+
+      await user.clear(columnGap);
+      await user.tab();
+      expect(columnGap).toHaveValue(8);
+      expect(useGridStore.getState().gap).toEqual({ row: 8, column: 8 });
+    });
+
+    it("commits only the typed track size", async () => {
+      const user = userEvent.setup();
+      useGridStore
+        .getState()
+        .updateTrack("columns", useGridStore.getState().columns[0].id, {
+          value: 2,
+        });
+      const before = useGridStore.getState().columns;
+      render(<Sidebar />);
+      const size = screen.getByRole("spinbutton", { name: "Column 1 size" });
+
+      await user.clear(size);
+      expect(useGridStore.getState().columns).toEqual(before);
+      expect(size).toHaveValue(null);
+
+      await user.type(size, "3");
+      expect(useGridStore.getState().columns[0]).toEqual({
+        ...before[0],
+        value: 3,
+      });
+      expect(useGridStore.getState().columns.slice(1)).toEqual(before.slice(1));
+    });
+
+    it("shows the stored track size again on blur after clearing", async () => {
+      const user = userEvent.setup();
+      const before = useGridStore.getState().columns;
+      render(<Sidebar />);
+      const size = screen.getByRole("spinbutton", { name: "Column 1 size" });
+
+      await user.clear(size);
+      await user.tab();
+      expect(size).toHaveValue(before[0].value);
+      expect(useGridStore.getState().columns).toEqual(before);
+    });
+  });
+
   describe("info tooltips", () => {
     it("shows a units explainer on the tracks section", () => {
       render(<Sidebar />);
