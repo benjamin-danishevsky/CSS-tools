@@ -4,7 +4,7 @@
 A single-page React app that lets users visually build CSS Grid layouts by dragging, resizing, and placing items on a grid canvas. The output is copyable CSS code. No backend. No auth. Ship as static files.
 
 ## Stack
-- React 18 + Vite
+- React 19 + Vite
 - TypeScript (strict mode)
 - Tailwind CSS 3 for app chrome only (NOT for the grid output — output must be plain CSS)
 - zustand for state (single store, no prop drilling)
@@ -22,13 +22,20 @@ src/
     Canvas/          # The visual grid. Renders grid lines, items, drag handles.
     Sidebar/         # Property controls: template-rows, template-columns, gap, alignment.
     CodePanel/       # Live CSS output with syntax highlighting and copy button.
+      highlight.tsx  # Tokenizes generated CSS into colored spans (theme CSS variables).
     Toolbar/         # Presets, reset, undo/redo, dark mode toggle, export buttons.
+    InfoTip.tsx      # Accessible "info" popover with a plain-language definition (hover/focus).
+    GlossaryVisual.tsx # Small static diagram for each glossary term, shown inside InfoTip.
   store/
     gridStore.ts     # Single zustand store. All grid state lives here.
   lib/
     cssGenerator.ts  # Pure function: gridState → CSS string. No side effects.
     htmlGenerator.ts # Pure function: gridState → HTML string with matching class names.
     gridParser.ts    # Parse track definitions (e.g., "1fr 200px auto") into typed arrays.
+    dragMath.ts      # Pure hit-testing/geometry helpers for pointer drag and track resize.
+    explainLayout.ts # Pure function: gridState → plain-English description (Explain tab).
+    glossary.ts      # Glossary terms and definitions used by InfoTip.
+    useTheme.ts      # Dark/light toggle hook; persists preference in localStorage.
   types/
     grid.ts          # GridState, GridItem, TrackDefinition, AlignmentValue types.
   App.tsx
@@ -117,9 +124,11 @@ interface GridState {
 ## Commands
 - `npm run dev` — start dev server
 - `npm run build` — production build
-- `npm run lint` — eslint
-- `npm run typecheck` — tsc --noEmit
+- `npm run preview` — serve the production build locally
+- `npm run lint` — oxlint
+- `npm run typecheck` — tsc -b
 - `npm test` — run Vitest unit/component tests
+- `npm run test:watch` — run Vitest in watch mode
 - `npm run test:e2e` — run Playwright E2E tests
 
 ## Testing approach
