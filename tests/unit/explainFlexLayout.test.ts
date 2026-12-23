@@ -1,29 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { explainFlexLayout } from "../../src/lib/explainFlexLayout";
 import type { FlexItem, FlexState } from "../../src/types/flex";
+import { makeFlexItem, makeFlexState } from "../fixtures/flex";
 
-const makeItem = (overrides: Partial<FlexItem> = {}): FlexItem => ({
-  id: "item-1",
-  label: "A",
-  color: "#000000",
-  grow: 0,
-  shrink: 1,
-  basis: { value: 0, unit: "auto" },
-  order: 0,
-  ...overrides,
-});
+const makeItem = (overrides: Partial<FlexItem> = {}): FlexItem =>
+  makeFlexItem({ id: "item-1", label: "A", ...overrides });
 
-const makeState = (overrides: Partial<FlexState> = {}): FlexState => ({
-  direction: "row",
-  wrap: "nowrap",
-  justifyContent: "flex-start",
-  alignItems: "stretch",
-  alignContent: "stretch",
-  gap: { row: 8, column: 8 },
-  items: [makeItem()],
-  selectedItemId: null,
-  ...overrides,
-});
+const makeState = (overrides: Partial<FlexState> = {}): FlexState =>
+  makeFlexState({ items: [makeItem()], ...overrides });
 
 const EMPTY_MESSAGE = "No items yet — add one to see how flexbox arranges it.";
 

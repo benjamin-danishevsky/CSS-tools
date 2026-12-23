@@ -1,27 +1,28 @@
-import type { GridState, TrackDefinition } from "../types/grid";
-
-function trackToCSS(track: TrackDefinition): string {
-  if (track.unit === "auto") return "auto";
-  return `${track.value}${track.unit}`;
-}
+import type { GridState } from "../types/grid";
+import { sizeToCSS } from "./formatSize";
 
 export function generateCSS(state: GridState): string {
   const lines: string[] = [];
 
   lines.push(".container {");
   lines.push("  display: grid;");
-  lines.push(
-    `  grid-template-columns: ${state.columns.map(trackToCSS).join(" ")};`,
-  );
-  lines.push(`  grid-template-rows: ${state.rows.map(trackToCSS).join(" ")};`);
+  // An empty track list has no valid value; leaving the line out gives an
+  // implicit grid, which is valid CSS.
+  if (state.columns.length > 0) {
+    lines.push(
+      `  grid-template-columns: ${state.columns.map(sizeToCSS).join(" ")};`,
+    );
+  }
+  if (state.rows.length > 0) {
+    lines.push(`  grid-template-rows: ${state.rows.map(sizeToCSS).join(" ")};`);
+  }
 
-  if (state.gridTemplateAreas) {
+  const areas = state.gridTemplateAreas;
+  if (areas) {
     lines.push("  grid-template-areas:");
-    state.gridTemplateAreas.forEach((row, i) => {
+    areas.forEach((row, i) => {
       const rowStr = `    "${row.join(" ")}"`;
-      lines.push(
-        i < state.gridTemplateAreas!.length - 1 ? rowStr : `${rowStr};`,
-      );
+      lines.push(i < areas.length - 1 ? rowStr : `${rowStr};`);
     });
   }
 

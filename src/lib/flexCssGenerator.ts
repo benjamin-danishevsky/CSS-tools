@@ -1,9 +1,5 @@
-import type { FlexBasis, FlexState } from "../types/flex";
-
-function basisToCSS(basis: FlexBasis): string {
-  if (basis.unit === "auto") return "auto";
-  return `${basis.value}${basis.unit}`;
-}
+import type { FlexState } from "../types/flex";
+import { sizeToCSS } from "./formatSize";
 
 /**
  * Builds copy-pasteable CSS for a flex layout. Items are named `.item-N`
@@ -41,9 +37,7 @@ export function generateFlexCSS(state: FlexState): string {
   state.items.forEach((item, index) => {
     lines.push("");
     lines.push(`.item-${index + 1} {`);
-    lines.push(
-      `  flex: ${item.grow} ${item.shrink} ${basisToCSS(item.basis)};`,
-    );
+    lines.push(`  flex: ${item.grow} ${item.shrink} ${sizeToCSS(item.basis)};`);
 
     if (item.order !== 0) {
       lines.push(`  order: ${item.order};`);

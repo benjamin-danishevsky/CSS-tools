@@ -25,12 +25,22 @@ The output is copyable CSS and HTML. The chosen mode and both layouts are saved 
 src/
   components/
     Canvas/          # The visual grid. Renders grid lines, items, drag handles.
+      TrackLabels.tsx   # Column/row track size labels around the grid.
+      ResizeHandles.tsx # Track resize handles; a whole resize is one undo step.
     Sidebar/         # Property controls: template-rows, template-columns, gap, alignment.
     CodePanel/       # Live CSS output with syntax highlighting and copy button.
       highlight.tsx  # Tokenizes generated CSS into colored spans (theme CSS variables).
     Toolbar/         # Grid/Flex mode switch (ModeSwitch.tsx), presets, reset, undo/redo, dark mode toggle.
     FlexCanvas/      # The flex canvas: a real display:flex container; click to select, drag to reorder.
     FlexSidebar/     # Flex container controls and the item list/editor.
+      ItemEditor.tsx # Editor for the selected flex item.
+    ui/              # Shared sidebar controls used by both editors.
+      Field.tsx      # Label + InfoTip wrapper (InfoTip kept outside the <label>).
+      NumberField.tsx # Number input with draft text; empty input commits nothing unless emptyValue is set.
+      Select.tsx     # Labelled select over a const option array; optional "—" (unset) option.
+      SectionHeader.tsx # Sidebar section title with optional InfoTip and action button.
+      ItemRow.tsx    # Item list row: swatch, label, selected/hover state, optional remove slot.
+      controlStyle.ts # Shared input colours (theme CSS variables).
     ErrorBoundary.tsx # Catches a crash in one panel; App wraps both canvases and the code panel.
     ErrorFallback.tsx # "Something went wrong in the <name>." with a Try again button.
     InfoTip.tsx      # Accessible "info" popover with a plain-language definition (hover/focus).
@@ -39,12 +49,16 @@ src/
     gridStore.ts     # Grid editor state (temporal undo + persist to "css-tools-grid-layout").
     flexStore.ts     # Flex editor state, presets (temporal undo + persist to "css-tools-flex-layout").
     modeStore.ts     # Active editor ("grid" | "flex"), saved to "css-tools-mode". Not undoable.
+    storeHelpers.ts  # Shared persist/undo setup for both stores (history actions, replaceLayout).
   lib/
     cssGenerator.ts  # Pure function: gridState → CSS string. No side effects.
     htmlGenerator.ts # Pure function: gridState → HTML string with matching class names.
-    gridParser.ts    # Parse track definitions (e.g., "1fr 200px auto") into typed arrays.
+    gridParser.ts    # parseTrackString(input, makeId): "1fr 200px auto" → tracks (builds the grid presets).
+    formatSize.ts    # sizeToCSS(): one formatter for track sizes and flex-basis.
+    validate.ts      # Shared type guards/sanitisers for saved layouts (isOneOf, toSize, ...).
+    usePointerDrag.ts # Pointer drag hook: capture, primary button only, cancel on Escape/pointercancel.
     flexCssGenerator.ts  # Pure function: flexState → CSS string.
-    flexHtmlGenerator.ts # Pure function: flexState → HTML string.
+    flexHtmlGenerator.ts # Pure function: flexState → HTML string (shares htmlGenerator's code).
     explainFlexLayout.ts # Pure function: flexState → plain-English sentences (Explain tab in Flex mode).
     flexDragMath.ts  # Pure hit-testing for flex drag-to-reorder (on-screen rects).
     itemColors.ts    # Item colour palette shared by both editors.
@@ -54,8 +68,8 @@ src/
     glossary.ts      # Glossary terms and definitions used by InfoTip.
     useTheme.ts      # Dark/light toggle hook; persists preference in localStorage.
   types/
-    grid.ts          # GridState, GridItem, TrackDefinition, AlignmentValue types.
-    flex.ts          # FlexState, FlexItem, FlexActions, FlexPresetKey types.
+    grid.ts          # GridState, GridItem, TrackDefinition types; each string union comes from a const array (TRACK_UNITS, ALIGNMENT_VALUES, ...).
+    flex.ts          # FlexState, FlexItem, FlexPresetKey types; unions from const arrays (FLEX_DIRECTIONS, ...).
   App.tsx
   main.tsx
 ```
@@ -149,16 +163,16 @@ interface FlexState {
     "sidebar main main"
     "footer footer footer";
   gap: 16px;
-  justify-items: stretch;
-  align-items: stretch;
+  justify-items: center;
 }
 
 .item-1 {
   grid-column: 1 / 3;
   grid-row: 1 / 2;
-  grid-area: header; /* only when named areas are used */
 }
 ```
+
+Alignment properties are omitted at their `stretch` default. A `grid-template-*` line is omitted when its track list is empty. Items are placed by line numbers; `grid-area` is not written.
 
 ## HTML export format
 

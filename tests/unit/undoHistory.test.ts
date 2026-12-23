@@ -17,11 +17,6 @@ function stepsOf(store: typeof useGridStore | typeof useFlexStore): number {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-12-23T12:00:00Z"));
-  localStorage.clear();
-  useGridStore.getState().reset();
-  useGridStore.temporal.getState().clear();
-  useFlexStore.getState().reset();
-  useFlexStore.temporal.getState().clear();
   vi.advanceTimersByTime(GROUP_MS * 2);
 });
 
@@ -167,5 +162,119 @@ describe("first edit after a saved layout is restored on page load", () => {
     expect(again.temporal.getState().pastStates).toHaveLength(1);
     again.getState().undo();
     expect(again.getState().gap.row).toBe(33);
+  });
+});
+
+// Requirement: an update that changes nothing (dropping an item on its own
+// cell, a track resize that rounds to the same value) is not an undo step,
+// and the store keeps the same array/object references.
+describe("grid store no-op updates", () => {
+  const get = () => useGridStore.getState();
+
+  beforeEach(() => {
+    get().addItem();
+    vi.advanceTimersByTime(GROUP_MS * 2);
+  });
+
+  it("adds no step when updateTrack sets the same value and unit", () => {
+    const before = stepsOf(useGridStore);
+    const columns = get().columns;
+    const { id, value, unit } = columns[0];
+    get().updateTrack("columns", id, { value, unit });
+    expect(stepsOf(useGridStore)).toBe(before);
+    expect(get().columns).toBe(columns);
+  });
+
+  it("adds no step when updateTrack targets an unknown id", () => {
+    const before = stepsOf(useGridStore);
+    const rows = get().rows;
+    get().updateTrack("rows", "no-such-track", { value: 5 });
+    expect(stepsOf(useGridStore)).toBe(before);
+    expect(get().rows).toBe(rows);
+  });
+
+  it("adds no step when setGap sets the current gap", () => {
+    const before = stepsOf(useGridStore);
+    const gap = get().gap;
+    get().setGap({ row: gap.row, column: gap.column });
+    get().setGap({});
+    expect(stepsOf(useGridStore)).toBe(before);
+    expect(get().gap).toBe(gap);
+  });
+
+  it("adds no step when an item is dropped on its own cell", () => {
+    const before = stepsOf(useGridStore);
+    const items = get().items;
+    const item = items[0];
+    get().updateItem(item.id, {
+      gridColumnStart: item.gridColumnStart,
+      gridColumnEnd: item.gridColumnEnd,
+      gridRowStart: item.gridRowStart,
+      gridRowEnd: item.gridRowEnd,
+    });
+    expect(stepsOf(useGridStore)).toBe(before);
+    expect(get().items).toBe(items);
+    expect(get().items[0]).toBe(item);
+  });
+
+  it("adds no step when clearing an alignment that is not set", () => {
+    const before = stepsOf(useGridStore);
+    const items = get().items;
+    get().updateItem(items[0].id, {
+      justifySelf: undefined,
+      alignSelf: undefined,
+    });
+    expect(stepsOf(useGridStore)).toBe(before);
+    expect(get().items).toBe(items);
+  });
+
+  it("adds no step when updateItem targets an unknown id", () => {
+    const before = stepsOf(useGridStore);
+    const items = get().items;
+    get().updateItem("no-such-item", { label: "X" });
+    expect(stepsOf(useGridStore)).toBe(before);
+    expect(get().items).toBe(items);
+  });
+
+  it("adds no step when a sanitised value equals the current one", () => {
+    get().setGap({ row: 0 });
+    vi.advanceTimersByTime(GROUP_MS * 2);
+    const before = stepsOf(useGridStore);
+    const gap = get().gap;
+    get().setGap({ row: -5 }); // sanitised to 0, which it already is
+    expect(stepsOf(useGridStore)).toBe(before);
+    expect(get().gap).toBe(gap);
+  });
+
+  it("still records a real change from each action", () => {
+    const before = stepsOf(useGridStore);
+    get().updateTrack("columns", get().columns[0].id, { value: 3 });
+    vi.advanceTimersByTime(GROUP_MS * 2);
+    get().setGap({ row: 24 });
+    vi.advanceTimersByTime(GROUP_MS * 2);
+    get().updateItem(get().items[0].id, { gridColumnEnd: 3 });
+    expect(stepsOf(useGridStore)).toBe(before + 3);
+  });
+});
+
+describe("undo and redo keep a paused history paused", () => {
+  // A track resize pauses undo tracking for the whole drag. An undo or redo
+  // during that time (possible with a second pointer) must not switch
+  // tracking back on, or the rest of the drag is recorded step by step.
+  it.each([
+    ["grid", useGridStore],
+    ["flex", useFlexStore],
+  ] as const)("%s: undo while paused leaves tracking paused", (_, store) => {
+    store.temporal.getState().pause();
+    store.getState().undo();
+    expect(store.temporal.getState().isTracking).toBe(false);
+    store.getState().redo();
+    expect(store.temporal.getState().isTracking).toBe(false);
+    store.temporal.getState().resume();
+  });
+
+  it("undo while tracking leaves tracking on", () => {
+    useGridStore.getState().undo();
+    expect(useGridStore.temporal.getState().isTracking).toBe(true);
   });
 });

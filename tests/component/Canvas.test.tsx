@@ -1,45 +1,32 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import Canvas from "../../src/components/Canvas/Canvas";
 import { useGridStore } from "../../src/store/gridStore";
 
-function resetStore() {
-  useGridStore.getState().reset();
-}
-
 describe("Canvas", () => {
-  beforeEach(() => {
-    resetStore();
-  });
-
   it("renders a grid container element", () => {
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector("[data-testid='grid-container']");
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl).toBeInTheDocument();
   });
 
   it("applies grid-template-columns from store as inline style", () => {
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector(
-      "[data-testid='grid-container']",
-    ) as HTMLElement;
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl.style.gridTemplateColumns).toBe("1fr 1fr 1fr");
   });
 
   it("applies grid-template-rows from store as inline style", () => {
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector(
-      "[data-testid='grid-container']",
-    ) as HTMLElement;
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl.style.gridTemplateRows).toBe("1fr 1fr 1fr");
   });
 
   it("applies gap from store as inline style", () => {
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector(
-      "[data-testid='grid-container']",
-    ) as HTMLElement;
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl.style.gap).toBe("8px");
   });
 
@@ -88,8 +75,8 @@ describe("Canvas", () => {
   });
 
   it("renders empty cell placeholders for the grid", () => {
-    const { container } = render(<Canvas />);
-    const cells = container.querySelectorAll("[data-testid='grid-cell']");
+    render(<Canvas />);
+    const cells = screen.getAllByTestId("grid-cell");
     // 3x3 grid = 9 cells
     expect(cells.length).toBe(9);
   });
@@ -109,18 +96,30 @@ describe("Canvas", () => {
       value: 200,
       unit: "px",
     });
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector(
-      "[data-testid='grid-container']",
-    ) as HTMLElement;
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl.style.gridTemplateColumns).toBe("200px 1fr 1fr");
   });
 
   it("displays with display:grid style", () => {
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector(
-      "[data-testid='grid-container']",
-    ) as HTMLElement;
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl.style.display).toBe("grid");
+  });
+});
+
+describe("Canvas surface", () => {
+  it("sits on the shared dotted .canvas-surface background", () => {
+    render(<Canvas />);
+    const surface = screen.getByTestId("grid-container").closest("section");
+    expect(surface).toHaveClass("canvas-surface");
+  });
+
+  it("defines .canvas-surface from the theme variables", () => {
+    const css = readFileSync("src/index.css", "utf8");
+    const rule = css.match(/\.canvas-surface\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toMatch(/background-color:\s*var\(--color-canvas-bg\)/);
+    expect(rule).toMatch(/radial-gradient\([^;]*var\(--color-canvas-grid\)/);
+    expect(rule).toMatch(/background-size:\s*20px 20px/);
   });
 });

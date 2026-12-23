@@ -38,11 +38,6 @@ const savedLayout = {
   items: [savedItem],
 };
 
-beforeEach(() => {
-  state().reset();
-  history().clear();
-});
-
 describe("flexStore initial state", () => {
   it("initial state has 3 items with flex 0 1 auto", () => {
     expect(state()).toMatchObject({
@@ -408,6 +403,16 @@ describe("flexStore saving", () => {
     expect(store.persist.hasHydrated()).toBe(true);
   });
 
+  // Requirement: a layout saved under another version number is still
+  // loaded (and validated) rather than silently discarded.
+  it("restores a layout saved under an older version", async () => {
+    const store = await load(
+      JSON.stringify({ state: savedLayout, version: 0 }),
+    );
+    expect(store.getState().direction).toBe("column");
+    expect(store.getState().items).toEqual([savedItem]);
+  });
+
   it("re-seeds ids after restore", async () => {
     const store = await load(seed(savedLayout));
     store.getState().addItem();
@@ -500,8 +505,6 @@ describe("flexStore saving", () => {
 
 describe("flexStore isolation", () => {
   it("flex store is independent of grid store", () => {
-    useGridStore.getState().reset();
-    useGridStore.temporal.getState().clear();
     useGridStore.getState().addItem();
     state().undo();
     expect(useGridStore.getState().items).toHaveLength(1);

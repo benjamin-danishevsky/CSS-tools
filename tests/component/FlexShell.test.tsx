@@ -7,19 +7,6 @@ import { useFlexStore } from "../../src/store/flexStore";
 import { useGridStore } from "../../src/store/gridStore";
 import { useModeStore } from "../../src/store/modeStore";
 
-beforeEach(() => {
-  act(() => {
-    useGridStore.getState().reset();
-    useFlexStore.getState().reset();
-  });
-  useGridStore.temporal.getState().clear();
-  useFlexStore.temporal.getState().clear();
-  act(() => {
-    useModeStore.getState().setMode("grid");
-  });
-  localStorage.clear();
-});
-
 function enterFlexMode() {
   act(() => {
     useModeStore.getState().setMode("flex");
@@ -33,47 +20,40 @@ describe("Toolbar in flex mode", () => {
 
   it("lists the flex presets instead of the grid presets", async () => {
     render(<Toolbar />);
-    await userEvent.click(screen.getByTestId("presets-btn"));
+    await userEvent.click(screen.getByRole("button", { name: "Presets" }));
     expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(
       ["Navbar", "Centered", "Card Wrap", "Sidebar + Main", "Equal Columns"],
     );
-    for (const key of [
-      "flex-navbar",
-      "flex-centered",
-      "flex-card-wrap",
-      "flex-sidebar",
-      "flex-equal-columns",
-    ]) {
-      expect(screen.getByTestId(`preset-${key}`)).toBeInTheDocument();
-    }
-    expect(screen.queryByTestId("preset-holy-grail")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "Holy Grail" }),
+    ).not.toBeInTheDocument();
   });
 
   it("loads a flex preset into the flex store and closes the menu", async () => {
     render(<Toolbar />);
-    await userEvent.click(screen.getByTestId("presets-btn"));
-    await userEvent.click(screen.getByTestId("preset-flex-navbar"));
+    await userEvent.click(screen.getByRole("button", { name: "Presets" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Navbar" }));
     expect(flexLabels()).toEqual(["Logo", "Links", "Sign in"]);
     expect(useGridStore.getState().items).toHaveLength(0);
-    expect(screen.queryByTestId("presets-menu")).not.toBeInTheDocument();
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
   it("undoes and redoes flex changes without touching the grid", async () => {
     render(<Toolbar />);
-    expect(screen.getByTestId("undo-btn")).toBeDisabled();
-    expect(screen.getByTestId("redo-btn")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
 
     act(() => {
       useFlexStore.getState().addItem();
     });
-    expect(screen.getByTestId("undo-btn")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
 
-    await userEvent.click(screen.getByTestId("undo-btn"));
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(useFlexStore.getState().items).toHaveLength(3);
     expect(useGridStore.temporal.getState().pastStates).toHaveLength(0);
     expect(useGridStore.temporal.getState().futureStates).toHaveLength(0);
 
-    await userEvent.click(screen.getByTestId("redo-btn"));
+    await userEvent.click(screen.getByRole("button", { name: "Redo" }));
     expect(useFlexStore.getState().items).toHaveLength(4);
   });
 
@@ -82,7 +62,7 @@ describe("Toolbar in flex mode", () => {
       useGridStore.getState().addColumn();
     });
     render(<Toolbar />);
-    expect(screen.getByTestId("undo-btn")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
   });
 
   it("resets the flex layout only", async () => {
@@ -91,7 +71,7 @@ describe("Toolbar in flex mode", () => {
       useFlexStore.getState().addItem();
     });
     render(<Toolbar />);
-    await userEvent.click(screen.getByTestId("reset-btn"));
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(useFlexStore.getState().items).toHaveLength(3);
     expect(useGridStore.getState().items).toHaveLength(1);
   });
@@ -103,8 +83,8 @@ describe("Toolbar in grid mode", () => {
       useFlexStore.getState().addItem();
     });
     render(<Toolbar />);
-    expect(screen.getByTestId("undo-btn")).toBeDisabled();
-    await userEvent.click(screen.getByTestId("reset-btn"));
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(useFlexStore.getState().items).toHaveLength(4);
   });
 });
@@ -154,15 +134,15 @@ describe("CodePanel in flex mode", () => {
       useFlexStore.getState().loadPreset("flex-navbar");
     });
     const user = renderPanel();
-    await user.click(screen.getByTestId("tab-html"));
+    await user.click(screen.getByRole("tab", { name: "html" }));
     expect(screen.getByTestId("code-output").textContent).toContain("Sign in");
-    await user.click(screen.getByTestId("copy-btn"));
+    await user.click(screen.getByRole("button", { name: "Copy HTML" }));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Sign in"));
   });
 
   it("copies the flex CSS", async () => {
     const user = renderPanel();
-    await user.click(screen.getByTestId("copy-btn"));
+    await user.click(screen.getByRole("button", { name: "Copy CSS" }));
     expect(writeText.mock.calls[0][0]).toMatch(
       /^\.container \{\n {2}display: flex;/,
     );
@@ -170,7 +150,7 @@ describe("CodePanel in flex mode", () => {
 
   it("explains the flex layout", async () => {
     const user = renderPanel();
-    await user.click(screen.getByTestId("tab-explain"));
+    await user.click(screen.getByRole("tab", { name: "explain" }));
     expect(screen.getByTestId("code-output").textContent).toContain(
       "Items flow in a row, left to right.",
     );

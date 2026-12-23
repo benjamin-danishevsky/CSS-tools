@@ -3,6 +3,14 @@ import { persist } from "zustand/middleware";
 import type { PersistOptions } from "zustand/middleware";
 import { shallow } from "zustand/shallow";
 import { temporal } from "zundo";
+import {
+  FLEX_ALIGN_CONTENT_VALUES,
+  FLEX_ALIGN_ITEMS_VALUES,
+  FLEX_BASIS_UNITS,
+  FLEX_DIRECTIONS,
+  FLEX_JUSTIFY_CONTENT_VALUES,
+  FLEX_WRAPS,
+} from "../types/flex";
 import type {
   FlexBasis,
   FlexItem,
@@ -10,9 +18,23 @@ import type {
   FlexState,
   FlexStore,
 } from "../types/flex";
-import { ITEM_COLORS } from "../lib/itemColors";
+import { paletteColor } from "../lib/itemColors";
 import { maxIdNumber } from "../lib/idCounter";
-import { createUndoGrouping, sameIgnoringIds } from "../lib/undoGrouping";
+import { createUndoGrouping } from "../lib/undoGrouping";
+import {
+  hasUniqueIds,
+  isOneOf,
+  isRecord,
+  isSize,
+  toSize,
+} from "../lib/validate";
+import {
+  finishInit,
+  makeHistoryActions,
+  makeReplaceLayout,
+  temporalOptions,
+} from "./storeHelpers";
+import type { UndoableStore } from "./storeHelpers";
 
 const undoGrouping = createUndoGrouping();
 
@@ -39,7 +61,7 @@ function makeItem(
   return {
     id: makeItemId(),
     label,
-    color: ITEM_COLORS[index % ITEM_COLORS.length],
+    color: paletteColor(index),
     grow,
     shrink,
     basis,
@@ -107,11 +129,6 @@ const PRESETS: Record<FlexPresetKey, () => Partial<FlexState>> = {
   }),
 };
 
-/** Non-finite and negative numbers would produce invalid CSS; use 0. */
-function toSize(value: number): number {
-  return Number.isFinite(value) && value > 0 ? value : 0;
-}
-
 /** `order` is an integer and may be negative. `|| 0` also normalises `-0`. */
 function toOrder(value: number): number {
   return Number.isFinite(value) ? Math.trunc(value) || 0 : 0;
@@ -140,59 +157,6 @@ function applyUpdate(
   return unchanged ? item : next;
 }
 
-const DIRECTIONS: readonly string[] = [
-  "row",
-  "row-reverse",
-  "column",
-  "column-reverse",
-] satisfies FlexState["direction"][];
-const WRAPS: readonly string[] = [
-  "nowrap",
-  "wrap",
-  "wrap-reverse",
-] satisfies FlexState["wrap"][];
-const JUSTIFY_CONTENT: readonly string[] = [
-  "flex-start",
-  "flex-end",
-  "center",
-  "space-between",
-  "space-around",
-  "space-evenly",
-] satisfies FlexState["justifyContent"][];
-const ALIGN_ITEMS: readonly string[] = [
-  "flex-start",
-  "flex-end",
-  "center",
-  "stretch",
-  "baseline",
-] satisfies FlexState["alignItems"][];
-const ALIGN_CONTENT: readonly string[] = [
-  "flex-start",
-  "flex-end",
-  "center",
-  "stretch",
-  "space-between",
-  "space-around",
-  "space-evenly",
-] satisfies FlexState["alignContent"][];
-const BASIS_UNITS: readonly string[] = [
-  "auto",
-  "px",
-  "%",
-] satisfies FlexBasis["unit"][];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function isOneOf(value: unknown, allowed: readonly string[]): boolean {
-  return typeof value === "string" && allowed.includes(value);
-}
-
-function isSize(value: unknown): boolean {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
-}
-
 function isFlexItem(value: unknown): boolean {
   return (
     isRecord(value) &&
@@ -203,9 +167,10 @@ function isFlexItem(value: unknown): boolean {
     isSize(value.shrink) &&
     isRecord(value.basis) &&
     isSize(value.basis.value) &&
-    isOneOf(value.basis.unit, BASIS_UNITS) &&
+    isOneOf(value.basis.unit, FLEX_BASIS_UNITS) &&
     Number.isInteger(value.order) &&
-    (value.alignSelf === undefined || isOneOf(value.alignSelf, ALIGN_ITEMS))
+    (value.alignSelf === undefined ||
+      isOneOf(value.alignSelf, FLEX_ALIGN_ITEMS_VALUES))
   );
 }
 
@@ -213,11 +178,11 @@ function isFlexItem(value: unknown): boolean {
 export function isFlexLayout(value: unknown): value is FlexLayout {
   return (
     isRecord(value) &&
-    isOneOf(value.direction, DIRECTIONS) &&
-    isOneOf(value.wrap, WRAPS) &&
-    isOneOf(value.justifyContent, JUSTIFY_CONTENT) &&
-    isOneOf(value.alignItems, ALIGN_ITEMS) &&
-    isOneOf(value.alignContent, ALIGN_CONTENT) &&
+    isOneOf(value.direction, FLEX_DIRECTIONS) &&
+    isOneOf(value.wrap, FLEX_WRAPS) &&
+    isOneOf(value.justifyContent, FLEX_JUSTIFY_CONTENT_VALUES) &&
+    isOneOf(value.alignItems, FLEX_ALIGN_ITEMS_VALUES) &&
+    isOneOf(value.alignContent, FLEX_ALIGN_CONTENT_VALUES) &&
     isRecord(value.gap) &&
     isSize(value.gap.row) &&
     isSize(value.gap.column) &&
@@ -225,12 +190,6 @@ export function isFlexLayout(value: unknown): value is FlexLayout {
     value.items.every(isFlexItem) &&
     hasUniqueIds(value.items)
   );
-}
-
-/** Repeated ids would give duplicate React keys and double updates. */
-function hasUniqueIds(items: readonly unknown[]): boolean {
-  const ids = items.map((item) => (isRecord(item) ? item.id : item));
-  return new Set(ids).size === ids.length;
 }
 
 /**
@@ -282,6 +241,10 @@ function toLayout(state: FlexLayout): FlexLayout {
 const persistOptions: PersistOptions<FlexStore, FlexLayout> = {
   name: STORAGE_KEY,
   version: 1,
+  // Without `migrate`, zustand discards saved state whose version differs.
+  // `merge` validates whatever comes back, so passing it through is safe.
+  // A version bump that changes the saved shape needs a real migration here.
+  migrate: (persisted) => persisted as FlexLayout,
   partialize: toLayout,
   merge: (persisted, current) => {
     const layout = repairNumbers(persisted);
@@ -294,38 +257,15 @@ const persistOptions: PersistOptions<FlexStore, FlexLayout> = {
   },
 };
 
-// zundo's undo/redo bypass `persist`, so write the result out explicitly.
-// Tracking is paused so that the write is not itself an undo step.
-function saveLayout(): void {
-  const { pause, resume } = useFlexStore.temporal.getState();
-  pause();
-  useFlexStore.setState({});
-  resume();
-}
-
-// Explicitly typed holder, as in gridStore.ts: lets `undo`/`redo` reference the
-// temporal store without a circular inference on the store's own type.
-let temporalStore: {
-  getState: () => { undo: () => void; redo: () => void };
-};
-
 export const useFlexStore = create<FlexStore>()(
   temporal(
     persist((set, get) => {
-      /**
-       * Reset / load a preset: always its own undo step, and no step at all
-       * (just clear the selection) when the layout already matches.
-       */
-      const replaceLayout = (next: FlexState) => {
-        if (sameIgnoringIds(toLayout(get()), toLayout(next))) {
-          set({ selectedItemId: null });
-          undoGrouping.breakGroup();
-          return;
-        }
-        undoGrouping.breakGroup();
-        set(next);
-        undoGrouping.breakGroup();
-      };
+      const replaceLayout = makeReplaceLayout<FlexState>(
+        set,
+        get,
+        toLayout,
+        undoGrouping,
+      );
 
       return {
         ...makeInitialState(),
@@ -386,35 +326,13 @@ export const useFlexStore = create<FlexStore>()(
         loadPreset: (preset) =>
           replaceLayout({ ...makeInitialState(), ...PRESETS[preset]() }),
 
-        undo: () => {
-          temporalStore.getState().undo();
-          undoGrouping.breakGroup();
-          saveLayout();
-        },
-        redo: () => {
-          temporalStore.getState().redo();
-          undoGrouping.breakGroup();
-          saveLayout();
-        },
+        // Looked up lazily, and annotated to avoid a circular inference:
+        // the store does not exist yet while it is built.
+        ...makeHistoryActions((): UndoableStore => useFlexStore, undoGrouping),
       };
     }, persistOptions),
-    {
-      limit: 50,
-      // Selection is transient, so it is left out of history. The guard is for
-      // hydration: persist restores while the store is still being created, when
-      // zundo sees no state yet. Without it persist swallows a TypeError.
-      partialize: (state) => state && toLayout(state),
-      // zundo records every set() unless told nothing changed. `toLayout`
-      // keeps `items` and `gap` by reference, so shallow comparison is enough.
-      equality: shallow,
-      handleSet: (record) => undoGrouping.handleSet(record),
-    },
+    temporalOptions<FlexStore, FlexLayout>(toLayout, undoGrouping),
   ),
 );
 
-temporalStore = useFlexStore.temporal;
-
-// Restoring a saved layout must not be an undo step.
-useFlexStore.temporal.getState().clear();
-// Nor does it start an undo group: the first real edit is always recorded.
-undoGrouping.breakGroup();
+finishInit(useFlexStore, undoGrouping);

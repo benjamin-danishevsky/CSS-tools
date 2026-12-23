@@ -1,123 +1,33 @@
-import { useId, useState } from "react";
-import type { ReactNode } from "react";
+import { useId } from "react";
 import { useFlexStore } from "../../store/flexStore";
+import {
+  FLEX_ALIGN_CONTENT_VALUES,
+  FLEX_ALIGN_ITEMS_VALUES,
+  FLEX_DIRECTIONS,
+  FLEX_JUSTIFY_CONTENT_VALUES,
+  FLEX_WRAPS,
+} from "../../types/flex";
 import type { FlexContainerProperty, FlexState } from "../../types/flex";
 import type { TermKey } from "../../lib/glossary";
-import InfoTip from "../InfoTip";
-
-interface FieldProps {
-  id: string;
-  label: string;
-  termKey?: TermKey;
-  children: ReactNode;
-}
-
-/**
- * A labelled control. The InfoTip sits beside the `<label>`, not inside it:
- * inside, its button would become the labelled element instead of the control.
- */
-export function Field({ id, label, termKey, children }: FieldProps) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="flex items-center gap-1">
-        <label
-          htmlFor={id}
-          className="text-[10px]"
-          style={{ color: "var(--color-text-secondary)" }}
-        >
-          {label}
-        </label>
-        {termKey && <InfoTip termKey={termKey} />}
-      </span>
-      {children}
-    </div>
-  );
-}
-
-interface NumberFieldProps {
-  id: string;
-  testId: string;
-  value: number;
-  onCommit: (value: number) => void;
-  min?: number;
-  step?: number;
-  disabled?: boolean;
-}
-
-/**
- * A number input that keeps the typed text while editing, so that clearing the
- * field or typing "-1" is not overwritten by the stored 0. The store sanitises
- * every value; on blur the field shows what was stored.
- */
-export function NumberField({
-  id,
-  testId,
-  value,
-  onCommit,
-  min,
-  step,
-  disabled,
-}: NumberFieldProps) {
-  const [draft, setDraft] = useState<string | null>(null);
-
-  // Typed text is shown only while it means the stored value. A rejected or
-  // truncated entry, or an undo, shows what the store holds.
-  const text =
-    draft !== null && Number(draft) === value ? draft : String(value);
-
-  return (
-    <input
-      id={id}
-      data-testid={testId}
-      type="number"
-      value={disabled ? "" : text}
-      disabled={disabled}
-      min={min}
-      step={step}
-      onChange={(e) => {
-        setDraft(e.target.value);
-        onCommit(Number(e.target.value));
-      }}
-      onBlur={() => setDraft(null)}
-      className="w-full min-w-0 rounded-md px-2 py-1 text-xs disabled:opacity-50"
-      style={{
-        backgroundColor: "var(--color-bg-tertiary)",
-        border: "1px solid var(--color-border)",
-        color: "var(--color-text)",
-      }}
-    />
-  );
-}
+import { Field } from "../ui/Field";
+import { NumberField } from "../ui/NumberField";
+import { SectionHeader } from "../ui/SectionHeader";
+import { Select } from "../ui/Select";
 
 type ContainerOptions = {
   [K in FlexContainerProperty]: readonly FlexState[K][];
 };
 
 const OPTIONS: ContainerOptions = {
-  direction: ["row", "row-reverse", "column", "column-reverse"],
-  wrap: ["nowrap", "wrap", "wrap-reverse"],
-  justifyContent: [
-    "flex-start",
-    "flex-end",
-    "center",
-    "space-between",
-    "space-around",
-    "space-evenly",
-  ],
-  alignItems: ["flex-start", "flex-end", "center", "stretch", "baseline"],
-  alignContent: [
-    "flex-start",
-    "flex-end",
-    "center",
-    "stretch",
-    "space-between",
-    "space-around",
-    "space-evenly",
-  ],
+  direction: FLEX_DIRECTIONS,
+  wrap: FLEX_WRAPS,
+  justifyContent: FLEX_JUSTIFY_CONTENT_VALUES,
+  alignItems: FLEX_ALIGN_ITEMS_VALUES,
+  alignContent: FLEX_ALIGN_CONTENT_VALUES,
 };
 
-interface ContainerSelectProps {
-  property: FlexContainerProperty;
+interface ContainerSelectProps<K extends FlexContainerProperty> {
+  property: K;
   label: string;
   testId: string;
   termKey: TermKey;
@@ -125,53 +35,28 @@ interface ContainerSelectProps {
   hint?: string;
 }
 
-function ContainerSelect({
+function ContainerSelect<K extends FlexContainerProperty>({
   property,
   label,
   testId,
   termKey,
   disabled,
   hint,
-}: ContainerSelectProps) {
+}: ContainerSelectProps<K>) {
   const value = useFlexStore((s) => s[property]);
   const setContainer = useFlexStore((s) => s.setContainer);
-  const id = useId();
-  const hintId = `${id}-hint`;
 
   return (
-    <Field id={id} label={label} termKey={termKey}>
-      <select
-        id={id}
-        data-testid={testId}
-        value={value}
-        disabled={disabled}
-        aria-describedby={hint ? hintId : undefined}
-        onChange={(e) =>
-          setContainer(property, e.target.value as FlexState[typeof property])
-        }
-        className="w-full rounded-md px-2 py-1 text-xs disabled:opacity-50"
-        style={{
-          backgroundColor: "var(--color-bg-tertiary)",
-          border: "1px solid var(--color-border)",
-          color: "var(--color-text)",
-        }}
-      >
-        {OPTIONS[property].map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-      {hint && (
-        <span
-          id={hintId}
-          className="text-[10px]"
-          style={{ color: "var(--color-text-secondary)" }}
-        >
-          {hint}
-        </span>
-      )}
-    </Field>
+    <Select
+      label={label}
+      termKey={termKey}
+      testId={testId}
+      value={value}
+      options={OPTIONS[property]}
+      onChange={(next) => setContainer(property, next)}
+      disabled={disabled}
+      hint={hint}
+    />
   );
 }
 
@@ -186,12 +71,7 @@ export default function FlexContainerControls() {
   return (
     <>
       <div>
-        <h3
-          className="mb-2 text-xs font-semibold uppercase tracking-wider"
-          style={{ color: "var(--color-text-muted)" }}
-        >
-          Container
-        </h3>
+        <SectionHeader title="Container" />
         <div className="flex flex-col gap-2">
           <ContainerSelect
             property="direction"
@@ -229,15 +109,7 @@ export default function FlexContainerControls() {
       </div>
 
       <div>
-        <div className="mb-2 flex items-center gap-1.5">
-          <h3
-            className="text-xs font-semibold uppercase tracking-wider"
-            style={{ color: "var(--color-text-muted)" }}
-          >
-            Gap (px)
-          </h3>
-          <InfoTip termKey="flex-gap" />
-        </div>
+        <SectionHeader title="Gap (px)" termKey="flex-gap" />
         <div className="grid grid-cols-2 gap-2">
           <Field id={gapRowId} label="Row gap">
             <NumberField
@@ -245,6 +117,7 @@ export default function FlexContainerControls() {
               testId="flex-gap-row"
               value={gap.row}
               onCommit={(row) => setGap({ row })}
+              emptyValue={0}
               min={0}
             />
           </Field>
@@ -254,6 +127,7 @@ export default function FlexContainerControls() {
               testId="flex-gap-column"
               value={gap.column}
               onCommit={(column) => setGap({ column })}
+              emptyValue={0}
               min={0}
             />
           </Field>

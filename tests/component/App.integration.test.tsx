@@ -1,16 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, within, fireEvent, act } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import App from "../../src/App";
-import { useGridStore } from "../../src/store/gridStore";
 
 beforeEach(() => {
-  act(() => {
-    useGridStore.getState().reset();
-  });
-  useGridStore.temporal.getState().clear();
   document.documentElement.classList.remove("dark");
-  localStorage.clear();
 });
 
 describe("App — full build flow (UI only)", () => {
@@ -26,11 +20,11 @@ describe("App — full build flow (UI only)", () => {
     expect(gridContainer.style.gridTemplateColumns).toBe("1fr 1fr 1fr");
 
     // 1. Change the first column to 200px via the sidebar.
-    const colId = useGridStore.getState().columns[0].id;
-    const colSection = screen.getByTestId("columns-section");
-    const firstValue = within(colSection).getByTestId(`track-value-${colId}`);
+    const firstValue = screen.getByRole("spinbutton", {
+      name: "Column 1 size",
+    });
     fireEvent.change(firstValue, { target: { value: "200" } });
-    const firstUnit = within(colSection).getByTestId(`track-unit-${colId}`);
+    const firstUnit = screen.getByRole("combobox", { name: "Column 1 unit" });
     await userEvent.selectOptions(firstUnit, "px");
 
     // Canvas AND code panel both reflect the change (single source of truth).
@@ -41,23 +35,24 @@ describe("App — full build flow (UI only)", () => {
 
     // 2. Add an item. ("Item 1" appears in both the canvas and the sidebar
     // list — scope the assertion to the canvas.)
-    await userEvent.click(screen.getByTestId("add-item-btn"));
+    await userEvent.click(screen.getByRole("button", { name: "+ Add Item" }));
     expect(within(gridContainer).getByText("Item 1")).toBeInTheDocument();
     expect(codeOutput.textContent).toContain(".item-1");
 
     // 3. Position it to span two columns via the item editor.
-    const item = useGridStore.getState().items[0];
-    await userEvent.click(screen.getByTestId(`sidebar-item-${item.id}`));
-    fireEvent.change(screen.getByTestId("item-col-end"), {
+    await userEvent.click(
+      within(screen.getByRole("list")).getByRole("button", { name: "Item 1" }),
+    );
+    fireEvent.change(screen.getByRole("spinbutton", { name: "col end" }), {
       target: { value: "3" },
     });
     expect(codeOutput.textContent).toContain("grid-column: 1 / 3;");
 
     // 4. Adjust the gap.
-    fireEvent.change(screen.getByTestId("row-gap-input"), {
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Row" }), {
       target: { value: "20" },
     });
-    fireEvent.change(screen.getByTestId("column-gap-input"), {
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Column" }), {
       target: { value: "20" },
     });
     expect(codeOutput.textContent).toContain("gap: 20px;");
@@ -66,8 +61,8 @@ describe("App — full build flow (UI only)", () => {
 
   it("stays in sync when a preset is loaded from the toolbar", async () => {
     render(<App />);
-    await userEvent.click(screen.getByTestId("presets-btn"));
-    await userEvent.click(screen.getByTestId("preset-holy-grail"));
+    await userEvent.click(screen.getByRole("button", { name: "Presets" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Holy Grail" }));
 
     const codeOutput = screen.getByTestId("code-output");
     const gridContainer = screen.getByTestId("grid-container") as HTMLElement;
@@ -84,10 +79,10 @@ describe("App — full build flow (UI only)", () => {
     render(<App />);
     const gridContainer = screen.getByTestId("grid-container") as HTMLElement;
 
-    await userEvent.click(screen.getByTestId("add-column-btn"));
+    await userEvent.click(screen.getByRole("button", { name: "Add column" }));
     expect(gridContainer.style.gridTemplateColumns).toBe("1fr 1fr 1fr 1fr");
 
-    await userEvent.click(screen.getByTestId("undo-btn"));
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(gridContainer.style.gridTemplateColumns).toBe("1fr 1fr 1fr");
   });
 });

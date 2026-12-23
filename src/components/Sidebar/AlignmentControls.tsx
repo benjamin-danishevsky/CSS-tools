@@ -1,83 +1,75 @@
 import { useGridStore } from "../../store/gridStore";
-import type {
-  AlignmentValue,
-  ContentAlignmentValue,
-  GridState,
-} from "../../types/grid";
-import InfoTip from "../InfoTip";
+import { ALIGNMENT_VALUES, CONTENT_ALIGNMENT_VALUES } from "../../types/grid";
+import type { GridState } from "../../types/grid";
 import type { TermKey } from "../../lib/glossary";
+import { SectionHeader } from "../ui/SectionHeader";
+import { Select } from "../ui/Select";
 
-const ITEM_VALUES: AlignmentValue[] = ["start", "end", "center", "stretch"];
-const CONTENT_VALUES: ContentAlignmentValue[] = [
-  "start",
-  "end",
-  "center",
-  "stretch",
-  "space-between",
-  "space-around",
-  "space-evenly",
-];
+type AlignProperty =
+  "justifyItems" | "alignItems" | "justifyContent" | "alignContent";
 
-interface AlignDropdownProps {
-  property: "justifyItems" | "alignItems" | "justifyContent" | "alignContent";
+type AlignOptions = {
+  [K in AlignProperty]: readonly GridState[K][];
+};
+
+const OPTIONS: AlignOptions = {
+  justifyItems: ALIGNMENT_VALUES,
+  alignItems: ALIGNMENT_VALUES,
+  justifyContent: CONTENT_ALIGNMENT_VALUES,
+  alignContent: CONTENT_ALIGNMENT_VALUES,
+};
+
+interface AlignDropdownProps<K extends AlignProperty> {
+  property: K;
   label: string;
+  termKey: TermKey;
 }
 
-function AlignDropdown({ property, label }: AlignDropdownProps) {
+function AlignDropdown<K extends AlignProperty>({
+  property,
+  label,
+  termKey,
+}: AlignDropdownProps<K>) {
   const value = useGridStore((s) => s[property]);
   const setAlignment = useGridStore((s) => s.setAlignment);
-  const isContent =
-    property === "justifyContent" || property === "alignContent";
-  const options = isContent ? CONTENT_VALUES : ITEM_VALUES;
 
   return (
-    <label className="flex flex-col gap-1">
-      <span className="flex items-center gap-1">
-        <span
-          className="text-[10px]"
-          style={{ color: "var(--color-text-secondary)" }}
-        >
-          {label}
-        </span>
-        <InfoTip termKey={label as TermKey} />
-      </span>
-      <select
-        data-testid={`align-${property}`}
-        value={value}
-        onChange={(e) =>
-          setAlignment(property, e.target.value as GridState[typeof property])
-        }
-        className="rounded-md px-2 py-1 text-xs"
-        style={{
-          backgroundColor: "var(--color-bg-tertiary)",
-          border: "1px solid var(--color-border)",
-          color: "var(--color-text)",
-        }}
-      >
-        {options.map((v) => (
-          <option key={v} value={v}>
-            {v}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      label={label}
+      termKey={termKey}
+      testId={`align-${property}`}
+      value={value}
+      options={OPTIONS[property]}
+      onChange={(next) => setAlignment(property, next)}
+    />
   );
 }
 
 export default function AlignmentControls() {
   return (
     <div>
-      <h3
-        className="mb-2 text-xs font-semibold uppercase tracking-wider"
-        style={{ color: "var(--color-text-muted)" }}
-      >
-        Alignment
-      </h3>
+      <SectionHeader title="Alignment" />
       <div className="grid grid-cols-2 gap-2">
-        <AlignDropdown property="justifyItems" label="justify-items" />
-        <AlignDropdown property="alignItems" label="align-items" />
-        <AlignDropdown property="justifyContent" label="justify-content" />
-        <AlignDropdown property="alignContent" label="align-content" />
+        <AlignDropdown
+          property="justifyItems"
+          label="justify-items"
+          termKey="justify-items"
+        />
+        <AlignDropdown
+          property="alignItems"
+          label="align-items"
+          termKey="align-items"
+        />
+        <AlignDropdown
+          property="justifyContent"
+          label="justify-content"
+          termKey="justify-content"
+        />
+        <AlignDropdown
+          property="alignContent"
+          label="align-content"
+          termKey="align-content"
+        />
       </div>
     </div>
   );

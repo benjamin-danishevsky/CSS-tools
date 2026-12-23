@@ -78,6 +78,18 @@ describe("grid layout persistence", () => {
     expect(useGridStore.temporal.getState().pastStates).toHaveLength(0);
   });
 
+  // Requirement: a layout saved under another version number is still
+  // loaded (and validated) rather than silently discarded.
+  it("restores a layout saved under an older version", async () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ state: validLayout(), version: 0 }),
+    );
+    const { useGridStore } = await loadStore();
+    expect(useGridStore.getState().justifyItems).toBe("center");
+    expect(useGridStore.getState().items.map((i) => i.label)).toEqual(["Box"]);
+  });
+
   it("finishes hydrating a saved layout without errors", async () => {
     const error = vi.spyOn(console, "error");
     const warn = vi.spyOn(console, "warn");
@@ -246,6 +258,8 @@ describe("isGridLayout", () => {
     ["negative gap", { ...base, gap: { row: -1, column: 0 } }],
     ["missing gap", { ...base, gap: undefined }],
     ["unknown justifyItems", { ...base, justifyItems: "space-between" }],
+    ["unknown alignItems", { ...base, alignItems: "baseline" }],
+    ["unknown justifyContent", { ...base, justifyContent: "left" }],
     ["unknown alignContent", { ...base, alignContent: "left" }],
     ["items not an array", { ...base, items: {} }],
     ["null item", { ...base, items: [null] }],
@@ -253,6 +267,10 @@ describe("isGridLayout", () => {
     ["fractional line", { ...base, items: [{ ...item, gridColumnEnd: 2.5 }] }],
     ["missing label", { ...base, items: [{ ...item, label: undefined }] }],
     ["unknown alignSelf", { ...base, items: [{ ...item, alignSelf: "x" }] }],
+    [
+      "content value as justifySelf",
+      { ...base, items: [{ ...item, justifySelf: "space-around" }] },
+    ],
     ["flat areas", { ...base, gridTemplateAreas: ["a"] }],
     ["numeric area", { ...base, gridTemplateAreas: [[1]] }],
     ["no area rows", { ...base, gridTemplateAreas: [] }],

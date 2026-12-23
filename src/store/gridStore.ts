@@ -2,15 +2,36 @@ import { create } from "zustand";
 import { temporal } from "zundo";
 import { persist } from "zustand/middleware";
 import { shallow } from "zustand/shallow";
+import {
+  ALIGNMENT_VALUES,
+  CONTENT_ALIGNMENT_VALUES,
+  TRACK_UNITS,
+} from "../types/grid";
 import type {
+  GridItem,
   GridState,
   GridStore,
+  PresetKey,
   TrackDefinition,
-  GridItem,
 } from "../types/grid";
-import { ITEM_COLORS } from "../lib/itemColors";
+import { parseTrackString } from "../lib/gridParser";
+import { paletteColor } from "../lib/itemColors";
 import { maxIdNumber } from "../lib/idCounter";
-import { createUndoGrouping, sameIgnoringIds } from "../lib/undoGrouping";
+import { createUndoGrouping } from "../lib/undoGrouping";
+import {
+  hasUniqueIds,
+  isOneOf,
+  isRecord,
+  isSize,
+  toSize,
+} from "../lib/validate";
+import {
+  finishInit,
+  makeHistoryActions,
+  makeReplaceLayout,
+  temporalOptions,
+} from "./storeHelpers";
+import type { UndoableStore } from "./storeHelpers";
 
 const undoGrouping = createUndoGrouping();
 
@@ -25,26 +46,41 @@ function makeItemId(): string {
   return `item-${++itemCounter}`;
 }
 
-function makeDefaultColumns(): TrackDefinition[] {
-  return [
-    { id: makeTrackId(), value: 1, unit: "fr" },
-    { id: makeTrackId(), value: 1, unit: "fr" },
-    { id: makeTrackId(), value: 1, unit: "fr" },
-  ];
+/** Tracks from a CSS track list, e.g. `tracks("200px 1fr auto")`. */
+function tracks(list: string): TrackDefinition[] {
+  return parseTrackString(list, makeTrackId);
 }
 
-function makeDefaultRows(): TrackDefinition[] {
-  return [
-    { id: makeTrackId(), value: 1, unit: "fr" },
-    { id: makeTrackId(), value: 1, unit: "fr" },
-    { id: makeTrackId(), value: 1, unit: "fr" },
-  ];
+/** A `[start, end]` pair of grid lines. */
+type LineSpan = readonly [start: number, end: number];
+
+/**
+ * A preset item. `index` picks the palette colour; the spans are the column
+ * and row lines it occupies. `extras` adds optional fields such as alignment.
+ */
+function item(
+  label: string,
+  index: number,
+  [gridColumnStart, gridColumnEnd]: LineSpan,
+  [gridRowStart, gridRowEnd]: LineSpan,
+  extras?: Pick<GridItem, "justifySelf" | "alignSelf">,
+): GridItem {
+  return {
+    id: makeItemId(),
+    label,
+    color: paletteColor(index),
+    gridColumnStart,
+    gridColumnEnd,
+    gridRowStart,
+    gridRowEnd,
+    ...extras,
+  };
 }
 
 function makeInitialState(): GridState {
   return {
-    columns: makeDefaultColumns(),
-    rows: makeDefaultRows(),
+    columns: tracks("1fr 1fr 1fr"),
+    rows: tracks("1fr 1fr 1fr"),
     gap: { row: 8, column: 8 },
     justifyItems: "stretch",
     alignItems: "stretch",
@@ -56,487 +92,120 @@ function makeInitialState(): GridState {
   };
 }
 
-function makeHolyGrailPreset(): Partial<GridState> {
+/** One row of equal columns, one item per label (Pricing, Kanban). */
+function makeEqualColumnsPreset(labels: readonly string[]): Partial<GridState> {
   return {
-    columns: [
-      { id: makeTrackId(), value: 200, unit: "px" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 200, unit: "px" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 0, unit: "auto" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 0, unit: "auto" },
-    ],
+    columns: tracks(labels.map(() => "1fr").join(" ")),
+    rows: tracks("1fr"),
+    gap: { row: 16, column: 16 },
+    items: labels.map((label, i) => item(label, i, [i + 1, i + 2], [1, 2])),
+  };
+}
+
+// Presets only list what differs from the initial state.
+const PRESETS: Record<PresetKey, () => Partial<GridState>> = {
+  "holy-grail": () => ({
+    columns: tracks("200px 1fr 200px"),
+    rows: tracks("auto 1fr auto"),
     gap: { row: 0, column: 0 },
     items: [
-      {
-        id: makeItemId(),
-        label: "Header",
-        color: ITEM_COLORS[0],
-        gridColumnStart: 1,
-        gridColumnEnd: 4,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Nav",
-        color: ITEM_COLORS[1],
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Main",
-        color: ITEM_COLORS[2],
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Aside",
-        color: ITEM_COLORS[3],
-        gridColumnStart: 3,
-        gridColumnEnd: 4,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Footer",
-        color: ITEM_COLORS[4],
-        gridColumnStart: 1,
-        gridColumnEnd: 4,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
+      item("Header", 0, [1, 4], [1, 2]),
+      item("Nav", 1, [1, 2], [2, 3]),
+      item("Main", 2, [2, 3], [2, 3]),
+      item("Aside", 3, [3, 4], [2, 3]),
+      item("Footer", 4, [1, 4], [3, 4]),
     ],
     gridTemplateAreas: [
       ["header", "header", "header"],
       ["nav", "main", "aside"],
       ["footer", "footer", "footer"],
     ],
-    selectedItemId: null,
-  };
-}
-
-function makeDashboardPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 0, unit: "auto" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    gap: { row: 16, column: 16 },
-    items: [
-      {
-        id: makeItemId(),
-        label: "Stats",
-        color: ITEM_COLORS[0],
-        gridColumnStart: 1,
-        gridColumnEnd: 5,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Chart",
-        color: ITEM_COLORS[1],
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Table",
-        color: ITEM_COLORS[2],
-        gridColumnStart: 3,
-        gridColumnEnd: 5,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Activity",
-        color: ITEM_COLORS[3],
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
-      {
-        id: makeItemId(),
-        label: "Sidebar",
-        color: ITEM_COLORS[4],
-        gridColumnStart: 3,
-        gridColumnEnd: 5,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
-    ],
-    selectedItemId: null,
-    gridTemplateAreas: null,
-  };
-}
-
-function makeGalleryPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    gap: { row: 8, column: 8 },
-    items: [
-      {
-        id: makeItemId(),
-        label: "Featured",
-        color: ITEM_COLORS[0],
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 1,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Thumb 1",
-        color: ITEM_COLORS[1],
-        gridColumnStart: 3,
-        gridColumnEnd: 4,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Thumb 2",
-        color: ITEM_COLORS[2],
-        gridColumnStart: 3,
-        gridColumnEnd: 4,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Thumb 3",
-        color: ITEM_COLORS[3],
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
-      {
-        id: makeItemId(),
-        label: "Thumb 4",
-        color: ITEM_COLORS[4],
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
-      {
-        id: makeItemId(),
-        label: "Thumb 5",
-        color: ITEM_COLORS[5],
-        gridColumnStart: 3,
-        gridColumnEnd: 4,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
-    ],
-    selectedItemId: null,
-    gridTemplateAreas: null,
-  };
-}
-
-function makeAppShellPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 240, unit: "px" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 0, unit: "auto" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
+  }),
+  "app-shell": () => ({
+    columns: tracks("240px 1fr"),
+    rows: tracks("auto 1fr"),
     gap: { row: 0, column: 0 },
     items: [
-      {
-        id: makeItemId(),
-        label: "Header",
-        color: ITEM_COLORS[0],
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Sidebar",
-        color: ITEM_COLORS[1],
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Main",
-        color: ITEM_COLORS[2],
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
+      item("Header", 0, [1, 3], [1, 2]),
+      item("Sidebar", 1, [1, 2], [2, 3]),
+      item("Main", 2, [2, 3], [2, 3]),
     ],
     gridTemplateAreas: [
       ["header", "header"],
       ["sidebar", "main"],
     ],
-    selectedItemId: null,
-  };
-}
-
-function makeBlogPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 2, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 0, unit: "auto" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 0, unit: "auto" },
-    ],
+  }),
+  dashboard: () => ({
+    columns: tracks("1fr 1fr 1fr 1fr"),
+    rows: tracks("auto 1fr 1fr"),
     gap: { row: 16, column: 16 },
     items: [
-      {
-        id: makeItemId(),
-        label: "Header",
-        color: ITEM_COLORS[0],
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Article",
-        color: ITEM_COLORS[1],
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Sidebar",
-        color: ITEM_COLORS[2],
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Footer",
-        color: ITEM_COLORS[3],
-        gridColumnStart: 1,
-        gridColumnEnd: 3,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
+      item("Stats", 0, [1, 5], [1, 2]),
+      item("Chart", 1, [1, 3], [2, 3]),
+      item("Table", 2, [3, 5], [2, 3]),
+      item("Activity", 3, [1, 3], [3, 4]),
+      item("Sidebar", 4, [3, 5], [3, 4]),
+    ],
+  }),
+  blog: () => ({
+    columns: tracks("2fr 1fr"),
+    rows: tracks("auto 1fr auto"),
+    gap: { row: 16, column: 16 },
+    items: [
+      item("Header", 0, [1, 3], [1, 2]),
+      item("Article", 1, [1, 2], [2, 3]),
+      item("Sidebar", 2, [2, 3], [2, 3]),
+      item("Footer", 3, [1, 3], [3, 4]),
     ],
     gridTemplateAreas: [
       ["header", "header"],
       ["article", "sidebar"],
       ["footer", "footer"],
     ],
-    selectedItemId: null,
-  };
-}
-
-function makeSplitScreenPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [{ id: makeTrackId(), value: 1, unit: "fr" }],
+  }),
+  "split-screen": () => ({
+    columns: tracks("1fr 1fr"),
+    rows: tracks("1fr"),
     gap: { row: 0, column: 0 },
-    items: [
-      {
-        id: makeItemId(),
-        label: "Left",
-        color: ITEM_COLORS[0],
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Right",
-        color: ITEM_COLORS[1],
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-    ],
-    gridTemplateAreas: null,
-    selectedItemId: null,
-  };
-}
-
-function makeHeroLandingPreset(): Partial<GridState> {
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [
-      { id: makeTrackId(), value: 0, unit: "auto" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 0, unit: "auto" },
-    ],
+    items: [item("Left", 0, [1, 2], [1, 2]), item("Right", 1, [2, 3], [1, 2])],
+  }),
+  "hero-landing": () => ({
+    columns: tracks("1fr 1fr 1fr"),
+    rows: tracks("auto 1fr auto"),
     gap: { row: 16, column: 16 },
     items: [
-      {
-        id: makeItemId(),
-        label: "Hero",
-        color: ITEM_COLORS[0],
-        gridColumnStart: 1,
-        gridColumnEnd: 4,
-        gridRowStart: 1,
-        gridRowEnd: 2,
-      },
-      {
-        id: makeItemId(),
-        label: "Feature 1",
-        color: ITEM_COLORS[1],
-        gridColumnStart: 1,
-        gridColumnEnd: 2,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Feature 2",
-        color: ITEM_COLORS[2],
-        gridColumnStart: 2,
-        gridColumnEnd: 3,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Feature 3",
-        color: ITEM_COLORS[3],
-        gridColumnStart: 3,
-        gridColumnEnd: 4,
-        gridRowStart: 2,
-        gridRowEnd: 3,
-      },
-      {
-        id: makeItemId(),
-        label: "Footer",
-        color: ITEM_COLORS[4],
-        gridColumnStart: 1,
-        gridColumnEnd: 4,
-        gridRowStart: 3,
-        gridRowEnd: 4,
-      },
+      item("Hero", 0, [1, 4], [1, 2]),
+      item("Feature 1", 1, [1, 2], [2, 3]),
+      item("Feature 2", 2, [2, 3], [2, 3]),
+      item("Feature 3", 3, [3, 4], [2, 3]),
+      item("Footer", 4, [1, 4], [3, 4]),
     ],
     gridTemplateAreas: [
       ["hero", "hero", "hero"],
       ["feature-1", "feature-2", "feature-3"],
       ["footer", "footer", "footer"],
     ],
-    selectedItemId: null,
-  };
-}
-
-function makePricingPreset(): Partial<GridState> {
-  const tiers = ["Basic", "Pro", "Enterprise"];
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
+  }),
+  pricing: () => makeEqualColumnsPreset(["Basic", "Pro", "Enterprise"]),
+  kanban: () => makeEqualColumnsPreset(["To Do", "In Progress", "Done"]),
+  gallery: () => ({
+    columns: tracks("1fr 1fr 1fr"),
+    rows: tracks("1fr 1fr 1fr"),
+    gap: { row: 8, column: 8 },
+    items: [
+      item("Featured", 0, [1, 3], [1, 3]),
+      item("Thumb 1", 1, [3, 4], [1, 2]),
+      item("Thumb 2", 2, [3, 4], [2, 3]),
+      item("Thumb 3", 3, [1, 2], [3, 4]),
+      item("Thumb 4", 4, [2, 3], [3, 4]),
+      item("Thumb 5", 5, [3, 4], [3, 4]),
     ],
-    rows: [{ id: makeTrackId(), value: 1, unit: "fr" }],
-    gap: { row: 16, column: 16 },
-    items: tiers.map((label, i) => ({
-      id: makeItemId(),
-      label,
-      color: ITEM_COLORS[i],
-      gridColumnStart: i + 1,
-      gridColumnEnd: i + 2,
-      gridRowStart: 1,
-      gridRowEnd: 2,
-    })),
-    gridTemplateAreas: null,
-    selectedItemId: null,
-  };
-}
-
-function makeKanbanPreset(): Partial<GridState> {
-  const columnsLabels = ["To Do", "In Progress", "Done"];
-  return {
-    columns: [
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-      { id: makeTrackId(), value: 1, unit: "fr" },
-    ],
-    rows: [{ id: makeTrackId(), value: 1, unit: "fr" }],
-    gap: { row: 16, column: 16 },
-    items: columnsLabels.map((label, i) => ({
-      id: makeItemId(),
-      label,
-      color: ITEM_COLORS[i],
-      gridColumnStart: i + 1,
-      gridColumnEnd: i + 2,
-      gridRowStart: 1,
-      gridRowEnd: 2,
-    })),
-    gridTemplateAreas: null,
-    selectedItemId: null,
-  };
-}
-
-const PRESETS = {
-  "holy-grail": makeHolyGrailPreset,
-  "app-shell": makeAppShellPreset,
-  dashboard: makeDashboardPreset,
-  blog: makeBlogPreset,
-  "split-screen": makeSplitScreenPreset,
-  "hero-landing": makeHeroLandingPreset,
-  pricing: makePricingPreset,
-  kanban: makeKanbanPreset,
-  gallery: makeGalleryPreset,
-} as const;
+  }),
+};
 
 // The fields that are both undoable and saved: the grid data, without the
 // transient selection or the (stable) action functions.
-function pickLayout(state: GridState) {
+function pickLayout(state: Omit<GridState, "selectedItemId">) {
   return {
     columns: state.columns,
     rows: state.rows,
@@ -552,24 +221,7 @@ function pickLayout(state: GridState) {
 
 type GridLayout = ReturnType<typeof pickLayout>;
 
-const TRACK_UNITS: readonly unknown[] = ["fr", "px", "%", "auto"];
-const ALIGNMENTS: readonly unknown[] = ["start", "end", "center", "stretch"];
-const CONTENT_ALIGNMENTS: readonly unknown[] = [
-  ...ALIGNMENTS,
-  "space-between",
-  "space-around",
-  "space-evenly",
-];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function isSize(value: unknown): boolean {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
-}
-
-function isTrackList(value: unknown): boolean {
+function isTrackList(value: unknown): value is TrackDefinition[] {
   return (
     Array.isArray(value) &&
     value.every(
@@ -577,7 +229,7 @@ function isTrackList(value: unknown): boolean {
         isRecord(t) &&
         typeof t.id === "string" &&
         isSize(t.value) &&
-        TRACK_UNITS.includes(t.unit),
+        isOneOf(t.unit, TRACK_UNITS),
     )
   );
 }
@@ -591,10 +243,10 @@ function isLinePair(start: unknown, end: unknown): boolean {
 }
 
 function isSelfAlignment(value: unknown): boolean {
-  return value === undefined || ALIGNMENTS.includes(value);
+  return value === undefined || isOneOf(value, ALIGNMENT_VALUES);
 }
 
-function isItem(value: unknown): boolean {
+function isItem(value: unknown): value is GridItem {
   return (
     isRecord(value) &&
     typeof value.id === "string" &&
@@ -610,7 +262,7 @@ function isItem(value: unknown): boolean {
 // A CSS area name, or "." for an empty cell.
 const AREA_NAME = /^[A-Za-z_-][\w-]*$|^\.$/;
 
-function isTemplateAreas(value: unknown): boolean {
+function isTemplateAreas(value: unknown): value is string[][] | null {
   if (value === null) return true;
   if (!Array.isArray(value) || value.length === 0) return false;
   const rows: unknown[] = value;
@@ -626,18 +278,31 @@ function isTemplateAreas(value: unknown): boolean {
   );
 }
 
-function hasUniqueIds(entries: unknown[]): boolean {
-  const ids = entries.map((entry) => (entry as { id: string }).id);
-  return new Set(ids).size === ids.length;
+/**
+ * Make a line span valid: lines are at least 1 (the inputs declare min=1;
+ * line 0 is invalid CSS), a reversed span is swapped, and an empty span is
+ * widened to one track. Shared by the actions and the reload repair so a
+ * session and a reload agree.
+ */
+function toLineSpan(start: number, end: number): [number, number] {
+  const [low, high] = [start, end]
+    .map((line) => Math.max(line, 1))
+    .sort((a, b) => a - b);
+  return [low, low === high ? low + 1 : high];
 }
 
-// The sidebar inputs do not sanitise, so a saved layout can hold negative or
+/** An integer line from user input, or `fallback` when it is not finite. */
+function toLine(value: number, fallback: number): number {
+  return Number.isFinite(value) ? Math.round(value) : fallback;
+}
+
+// Older saved layouts (from before the actions sanitised) can hold negative or
 // non-finite (null in JSON) sizes and empty or reversed line spans. Repair those
 // rather than discard the user's layout; anything else is left for
 // `isGridLayout` to reject.
 function repairSize(value: unknown): unknown {
   if (value === null) return 0;
-  return typeof value === "number" && !isSize(value) ? 0 : value;
+  return typeof value === "number" ? toSize(value) : value;
 }
 
 function repairTracks(value: unknown): unknown {
@@ -649,11 +314,7 @@ function repairTracks(value: unknown): unknown {
 
 function repairLines(start: unknown, end: unknown): [unknown, unknown] {
   if (!Number.isInteger(start) || !Number.isInteger(end)) return [start, end];
-  // The inputs declare min=1; line 0 is invalid CSS.
-  const [low, high] = [start, end]
-    .map((line) => Math.max(line as number, 1))
-    .sort((a, b) => a - b);
-  return [low, low === high ? low + 1 : high];
+  return toLineSpan(start as number, end as number);
 }
 
 function repairItem(item: unknown): unknown {
@@ -690,22 +351,19 @@ function repairLayout(value: unknown): unknown {
 }
 
 /** Whether saved data is a grid layout that is safe to restore. */
-export function isGridLayout(value: unknown): boolean {
+export function isGridLayout(value: unknown): value is GridLayout {
   return (
     isRecord(value) &&
     isTrackList(value.columns) &&
     isTrackList(value.rows) &&
-    hasUniqueIds([
-      ...(value.columns as unknown[]),
-      ...(value.rows as unknown[]),
-    ]) &&
+    hasUniqueIds([...value.columns, ...value.rows]) &&
     isRecord(value.gap) &&
     isSize(value.gap.row) &&
     isSize(value.gap.column) &&
-    ALIGNMENTS.includes(value.justifyItems) &&
-    ALIGNMENTS.includes(value.alignItems) &&
-    CONTENT_ALIGNMENTS.includes(value.justifyContent) &&
-    CONTENT_ALIGNMENTS.includes(value.alignContent) &&
+    isOneOf(value.justifyItems, ALIGNMENT_VALUES) &&
+    isOneOf(value.alignItems, ALIGNMENT_VALUES) &&
+    isOneOf(value.justifyContent, CONTENT_ALIGNMENT_VALUES) &&
+    isOneOf(value.alignContent, CONTENT_ALIGNMENT_VALUES) &&
     Array.isArray(value.items) &&
     value.items.every(isItem) &&
     hasUniqueIds(value.items) &&
@@ -725,48 +383,48 @@ function seedIdCounters({ columns, rows, items }: GridLayout): void {
   );
 }
 
-// zundo's undo/redo bypass `persist`, so write the result out explicitly.
-// Tracking is paused so that the write is not itself an undo step.
-function saveLayout(): void {
-  const { pause, resume } = useGridStore.temporal.getState();
-  pause();
-  useGridStore.setState({});
-  resume();
+/** `next` when it differs from `current` (shallowly), otherwise `current`. */
+function keepIfSame<T extends object>(current: T, next: T): T {
+  return shallow(current, next) ? current : next;
 }
 
-// Explicitly typed holder for the temporal (undo/redo) store. Annotating it
-// here — independent of `useGridStore` — lets the store's `undo`/`redo` actions
-// reference it without a circular inference on the store's own type.
-let temporalStore: {
-  getState: () => { undo: () => void; redo: () => void };
-};
+/**
+ * Apply `update` to the entry with `id`. Returns the original array when
+ * nothing changed, so zundo's shallow `equality` records no undo step for a
+ * no-op (dropping an item on its own cell, a resize that rounds to the same
+ * value).
+ */
+function updateById<T extends { id: string }>(
+  list: T[],
+  id: string,
+  update: (entry: T) => T,
+): T[] {
+  const index = list.findIndex((entry) => entry.id === id);
+  if (index === -1) return list;
+  const current = list[index];
+  const next = keepIfSame(current, update(current));
+  if (next === current) return list;
+  return list.with(index, next);
+}
 
 export const useGridStore = create<GridStore>()(
   temporal(
     persist<GridStore, [["temporal", unknown]], [], GridLayout>(
       (set, get) => {
-        /**
-         * Reset / load a preset: always its own undo step, and no step at all
-         * (just clear the selection) when the layout already matches.
-         */
-        const replaceLayout = (next: GridState) => {
-          if (sameIgnoringIds(pickLayout(get()), pickLayout(next))) {
-            set({ selectedItemId: null });
-            undoGrouping.breakGroup();
-            return;
-          }
-          undoGrouping.breakGroup();
-          set(next);
-          undoGrouping.breakGroup();
-        };
+        const replaceLayout = makeReplaceLayout<GridState>(
+          set,
+          get,
+          pickLayout,
+          undoGrouping,
+        );
 
         return {
           ...makeInitialState(),
 
-          addColumn: (track) =>
+          addTrack: (type, track) =>
             set((state) => ({
-              columns: [
-                ...state.columns,
+              [type]: [
+                ...state[type],
                 {
                   id: makeTrackId(),
                   value: track?.value ?? 1,
@@ -775,38 +433,31 @@ export const useGridStore = create<GridStore>()(
               ],
             })),
 
-          removeColumn: (id) =>
+          removeTrack: (type, id) =>
             set((state) => ({
-              columns: state.columns.filter((c) => c.id !== id),
+              [type]: state[type].filter((t) => t.id !== id),
             })),
 
-          addRow: (track) =>
-            set((state) => ({
-              rows: [
-                ...state.rows,
-                {
-                  id: makeTrackId(),
-                  value: track?.value ?? 1,
-                  unit: track?.unit ?? "fr",
-                },
-              ],
-            })),
-
-          removeRow: (id) =>
-            set((state) => ({
-              rows: state.rows.filter((r) => r.id !== id),
-            })),
+          // Per-axis shorthands, kept for the components that use them.
+          addColumn: (track) => get().addTrack("columns", track),
+          removeColumn: (id) => get().removeTrack("columns", id),
+          addRow: (track) => get().addTrack("rows", track),
+          removeRow: (id) => get().removeTrack("rows", id),
 
           updateTrack: (type, id, update) =>
             set((state) => ({
-              [type]: state[type].map((t: TrackDefinition) =>
-                t.id === id ? { ...t, ...update } : t,
-              ),
+              [type]: updateById(state[type], id, (t) => {
+                const next = { ...t, ...update };
+                return { ...next, value: toSize(next.value) };
+              }),
             })),
 
           setGap: (gap) =>
             set((state) => ({
-              gap: { ...state.gap, ...gap },
+              gap: keepIfSame(state.gap, {
+                row: toSize(gap.row ?? state.gap.row),
+                column: toSize(gap.column ?? state.gap.column),
+              }),
             })),
 
           addItem: () =>
@@ -815,7 +466,7 @@ export const useGridStore = create<GridStore>()(
               const newItem: GridItem = {
                 id: makeItemId(),
                 label: `Item ${num}`,
-                color: ITEM_COLORS[(num - 1) % ITEM_COLORS.length],
+                color: paletteColor(num - 1),
                 gridColumnStart: 1,
                 gridColumnEnd: 2,
                 gridRowStart: 1,
@@ -826,9 +477,22 @@ export const useGridStore = create<GridStore>()(
 
           updateItem: (id, update) =>
             set((state) => ({
-              items: state.items.map((item) =>
-                item.id === id ? { ...item, ...update } : item,
-              ),
+              items: updateById(state.items, id, (item) => {
+                const next = { ...item, ...update };
+                [next.gridColumnStart, next.gridColumnEnd] = toLineSpan(
+                  toLine(next.gridColumnStart, item.gridColumnStart),
+                  toLine(next.gridColumnEnd, item.gridColumnEnd),
+                );
+                [next.gridRowStart, next.gridRowEnd] = toLineSpan(
+                  toLine(next.gridRowStart, item.gridRowStart),
+                  toLine(next.gridRowEnd, item.gridRowEnd),
+                );
+                // "No self-alignment" is an absent key, so clearing an unset
+                // one changes nothing.
+                if (next.justifySelf === undefined) delete next.justifySelf;
+                if (next.alignSelf === undefined) delete next.alignSelf;
+                return next;
+              }),
             })),
 
           removeItem: (id) =>
@@ -844,12 +508,17 @@ export const useGridStore = create<GridStore>()(
 
           setGridTemplateAreas: (areas) => set({ gridTemplateAreas: areas }),
 
+          // Only an existing cell, and only a name `isTemplateAreas` accepts,
+          // so a bad edit can never make the saved layout fail to load.
           updateAreaName: (row, col, name) =>
             set((state) => {
-              if (!state.gridTemplateAreas) return state;
-              const newAreas = state.gridTemplateAreas.map((r) => [...r]);
-              newAreas[row][col] = name;
-              return { gridTemplateAreas: newAreas };
+              const areas = state.gridTemplateAreas;
+              const cells = areas && Object.hasOwn(areas, row) && areas[row];
+              if (!cells || !Object.hasOwn(cells, col)) return state;
+              if (!AREA_NAME.test(name) || cells[col] === name) return state;
+              return {
+                gridTemplateAreas: areas.with(row, cells.with(col, name)),
+              };
             }),
 
           reset: () => replaceLayout(makeInitialState()),
@@ -859,48 +528,36 @@ export const useGridStore = create<GridStore>()(
             replaceLayout({ ...makeInitialState(), ...factory() });
           },
 
-          undo: () => {
-            temporalStore.getState().undo();
-            undoGrouping.breakGroup();
-            saveLayout();
-          },
-          redo: () => {
-            temporalStore.getState().redo();
-            undoGrouping.breakGroup();
-            saveLayout();
-          },
+          // Looked up lazily, and annotated to avoid a circular inference:
+          // the store does not exist yet while it is built.
+          ...makeHistoryActions(
+            (): UndoableStore => useGridStore,
+            undoGrouping,
+          ),
+
+          breakUndoGroup: () => undoGrouping.breakGroup(),
         };
       },
       {
         name: "css-tools-grid-layout",
         version: 1,
+        // Without `migrate`, zustand discards saved state whose version
+        // differs. `merge` validates whatever comes back, so passing it
+        // through is safe. A version bump that changes the saved shape needs
+        // a real migration here.
+        migrate: (persisted) => persisted as GridLayout,
         partialize: pickLayout,
         merge: (persisted, current) => {
           const repaired = repairLayout(persisted);
           if (!isGridLayout(repaired)) return current;
-          const layout = pickLayout(repaired as GridState);
+          const layout = pickLayout(repaired);
           seedIdCounters(layout);
           return { ...current, ...layout };
         },
       },
     ),
-    {
-      limit: 50,
-      // Track only the grid data — not the transient selection or the
-      // (stable) action functions — so selecting an item is not an undo step.
-      // `state` is undefined while persist hydrates, before the store exists.
-      partialize: (state) => state && pickLayout(state),
-      // zundo records every set() unless told nothing changed. `pickLayout`
-      // keeps arrays and objects by reference, so shallow comparison is enough.
-      equality: shallow,
-      handleSet: (record) => undoGrouping.handleSet(record),
-    },
+    temporalOptions<GridStore, GridLayout>(pickLayout, undoGrouping),
   ),
 );
 
-// Resolve the temporal store after `useGridStore` is fully typed.
-temporalStore = useGridStore.temporal;
-// Restoring a saved layout is not an undo step.
-useGridStore.temporal.getState().clear();
-// Nor does it start an undo group: the first real edit is always recorded.
-undoGrouping.breakGroup();
+finishInit(useGridStore, undoGrouping);
