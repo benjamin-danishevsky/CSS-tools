@@ -408,6 +408,16 @@ describe("flexStore saving", () => {
     expect(store.persist.hasHydrated()).toBe(true);
   });
 
+  // Requirement: a layout saved under another version number is still
+  // loaded (and validated) rather than silently discarded.
+  it("restores a layout saved under an older version", async () => {
+    const store = await load(
+      JSON.stringify({ state: savedLayout, version: 0 }),
+    );
+    expect(store.getState().direction).toBe("column");
+    expect(store.getState().items).toEqual([savedItem]);
+  });
+
   it("re-seeds ids after restore", async () => {
     const store = await load(seed(savedLayout));
     store.getState().addItem();

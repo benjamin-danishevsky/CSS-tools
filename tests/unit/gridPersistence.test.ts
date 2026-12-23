@@ -78,6 +78,18 @@ describe("grid layout persistence", () => {
     expect(useGridStore.temporal.getState().pastStates).toHaveLength(0);
   });
 
+  // Requirement: a layout saved under another version number is still
+  // loaded (and validated) rather than silently discarded.
+  it("restores a layout saved under an older version", async () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ state: validLayout(), version: 0 }),
+    );
+    const { useGridStore } = await loadStore();
+    expect(useGridStore.getState().justifyItems).toBe("center");
+    expect(useGridStore.getState().items.map((i) => i.label)).toEqual(["Box"]);
+  });
+
   it("finishes hydrating a saved layout without errors", async () => {
     const error = vi.spyOn(console, "error");
     const warn = vi.spyOn(console, "warn");

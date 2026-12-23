@@ -241,6 +241,10 @@ function toLayout(state: FlexLayout): FlexLayout {
 const persistOptions: PersistOptions<FlexStore, FlexLayout> = {
   name: STORAGE_KEY,
   version: 1,
+  // Without `migrate`, zustand discards saved state whose version differs.
+  // `merge` validates whatever comes back, so passing it through is safe.
+  // A version bump that changes the saved shape needs a real migration here.
+  migrate: (persisted) => persisted as FlexLayout,
   partialize: toLayout,
   merge: (persisted, current) => {
     const layout = repairNumbers(persisted);
