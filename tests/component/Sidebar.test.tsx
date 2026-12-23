@@ -5,8 +5,8 @@ import Sidebar from "../../src/components/Sidebar/Sidebar";
 import { useGridStore } from "../../src/store/gridStore";
 import { GLOSSARY, type TermKey } from "../../src/lib/glossary";
 
-// The track sections have no accessible name (and both hold a "+ Add"
-// button), so a test id is the only way to scope to one of them.
+// The track sections have no accessible name, so a test id is the only way
+// to scope to one of them (e.g. to count its inputs).
 const section = (type: "columns" | "rows") =>
   within(screen.getByTestId(`${type}-section`));
 const button = (name: string) => screen.getByRole("button", { name });
@@ -17,6 +17,18 @@ const infoTip = (key: TermKey) => button(`What is ${GLOSSARY[key].term}?`);
 
 describe("Sidebar", () => {
   describe("tracks section", () => {
+    it("names the add buttons after their track type", () => {
+      // Both buttons show "+ Add"; a screen reader needs to tell them apart.
+      // The name keeps the visible word "Add" (WCAG 2.5.3 label in name).
+      render(<Sidebar />);
+      expect(
+        section("columns").getByRole("button", { name: "Add column" }),
+      ).toBeInTheDocument();
+      expect(
+        section("rows").getByRole("button", { name: "Add row" }),
+      ).toBeInTheDocument();
+    });
+
     it("renders column track list with correct count", () => {
       render(<Sidebar />);
       const trackInputs = section("columns").getAllByRole("spinbutton");
@@ -31,7 +43,7 @@ describe("Sidebar", () => {
 
     it("adds a column when add column button is clicked", async () => {
       render(<Sidebar />);
-      const btn = section("columns").getByRole("button", { name: "+ Add" });
+      const btn = button("Add column");
       await userEvent.click(btn);
       expect(useGridStore.getState().columns).toHaveLength(4);
     });
@@ -47,7 +59,7 @@ describe("Sidebar", () => {
 
     it("adds a row when add row button is clicked", async () => {
       render(<Sidebar />);
-      const btn = section("rows").getByRole("button", { name: "+ Add" });
+      const btn = button("Add row");
       await userEvent.click(btn);
       expect(useGridStore.getState().rows).toHaveLength(4);
     });

@@ -3,12 +3,8 @@ import { test, expect, type Page } from "@playwright/test";
 // End-to-end coverage of the Flexbox editor. Run with `npm run test:e2e`
 // against the dev server (Playwright reuses one already running on 5173).
 
-// Columns and Rows both have a button named "+ Add", and their section has no
-// role or name, so the test id is needed to tell them apart.
 const addColumnButton = (page: Page) =>
-  page
-    .getByTestId("columns-section")
-    .getByRole("button", { name: "+ Add", exact: true });
+  page.getByRole("button", { name: "Add column", exact: true });
 
 // Canvas items share their names with the sidebar rows ("Card 1"), and the
 // flex canvas has no role or name, so it is scoped by test id.

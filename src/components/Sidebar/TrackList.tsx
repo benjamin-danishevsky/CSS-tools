@@ -45,6 +45,7 @@ export default function TrackList({ type }: TrackListProps) {
             ref={addRef}
             data-testid={`add-${type === "columns" ? "column" : "row"}-btn`}
             onClick={() => addTrack()}
+            aria-label={`Add ${singular.toLowerCase()}`}
             className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
             style={{
               backgroundColor: "var(--color-accent-bg)",

@@ -123,7 +123,7 @@ describe("Removing a track with the keyboard", () => {
       await user.keyboard("{Enter}");
     }
     expect(useGridStore.getState().columns).toHaveLength(0);
-    expect(button("+ Add")).toHaveFocus();
+    expect(button("Add column")).toHaveFocus();
   });
 });
 

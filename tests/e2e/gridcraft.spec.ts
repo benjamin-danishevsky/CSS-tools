@@ -3,12 +3,8 @@ import { test, expect, type Page } from "@playwright/test";
 // End-to-end coverage of the core user journeys. Run with `npm run test:e2e`
 // (Playwright starts the dev server automatically via playwright.config.ts).
 
-// Columns and Rows both have a button named "+ Add", and their section has no
-// role or name, so the test id is needed to tell them apart.
 const addColumnButton = (page: Page) =>
-  page
-    .getByTestId("columns-section")
-    .getByRole("button", { name: "+ Add", exact: true });
+  page.getByRole("button", { name: "Add column", exact: true });
 
 const addItemButton = (page: Page) =>
   page.getByRole("button", { name: "+ Add Item", exact: true });

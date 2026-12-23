@@ -79,11 +79,7 @@ describe("App — full build flow (UI only)", () => {
     render(<App />);
     const gridContainer = screen.getByTestId("grid-container") as HTMLElement;
 
-    await userEvent.click(
-      within(screen.getByTestId("columns-section")).getByRole("button", {
-        name: "+ Add",
-      }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Add column" }));
     expect(gridContainer.style.gridTemplateColumns).toBe("1fr 1fr 1fr 1fr");
 
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
