@@ -341,8 +341,8 @@ describe("FlexSidebar polish", () => {
     await selectRow(user, "Item 1");
     const [selected, unselected] = rows();
     const hovers: [HTMLElement, string][] = [
-      [selected, "hover:brightness-95"],
-      [unselected, "hover:bg-[var(--color-bg-tertiary)]"],
+      [selected, "group-hover:brightness-95"],
+      [unselected, "group-hover:bg-[var(--color-bg-tertiary)]"],
       [byId("flex-add-item-btn"), "hover:brightness-95"],
       [byId("flex-item-move-up"), "enabled:hover:bg-[var(--color-border)]"],
       [byId("flex-item-move-down"), "enabled:hover:bg-[var(--color-border)]"],
