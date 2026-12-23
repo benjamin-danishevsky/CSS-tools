@@ -32,7 +32,7 @@ function App() {
             </ErrorBoundary>
           </>
         )}
-        <ErrorBoundary name="code panel">
+        <ErrorBoundary key={mode} name="code panel">
           <CodePanel />
         </ErrorBoundary>
       </main>
