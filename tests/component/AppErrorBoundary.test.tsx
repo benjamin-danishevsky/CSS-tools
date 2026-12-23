@@ -23,8 +23,10 @@ afterEach(() => {
 describe("App — error boundaries", () => {
   it("a crash in the code panel shows a fallback and keeps the canvas working", () => {
     render(<App />);
-    const fallback = screen.getByTestId("error-fallback");
-    expect(fallback).toHaveTextContent("Something went wrong in the code panel.");
+    const fallback = screen.getByRole("alert");
+    expect(fallback).toHaveTextContent(
+      "Something went wrong in the code panel.",
+    );
     expect(screen.getByTestId("flex-container")).toBeInTheDocument();
   });
 });

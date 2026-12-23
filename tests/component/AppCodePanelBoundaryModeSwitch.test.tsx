@@ -24,15 +24,15 @@ afterEach(() => {
 describe("App — code panel error boundary across mode switches", () => {
   it("a crashed flex code panel does not keep the grid output hidden", async () => {
     render(<App />);
-    expect(screen.getByTestId("error-fallback")).toHaveTextContent(
+    expect(screen.getByRole("alert")).toHaveTextContent(
       "Something went wrong in the code panel.",
     );
 
-    await userEvent.click(screen.getByTestId("mode-grid"));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
 
     expect(screen.getByTestId("code-output")).toHaveTextContent(
       "display: grid;",
     );
-    expect(screen.queryByTestId("error-fallback")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

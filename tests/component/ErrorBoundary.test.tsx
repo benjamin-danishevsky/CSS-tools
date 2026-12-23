@@ -41,7 +41,7 @@ describe("ErrorBoundary", () => {
     );
 
     expect(screen.getByText("child content")).toBeInTheDocument();
-    expect(screen.queryByTestId("error-fallback")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows the fallback for a throwing child and keeps siblings", () => {
@@ -56,9 +56,9 @@ describe("ErrorBoundary", () => {
       </>,
     );
 
-    const fallback = screen.getByTestId("error-fallback");
-    expect(fallback).toHaveTextContent("Something went wrong in the canvas.");
-    expect(screen.getByRole("alert")).toBe(fallback);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Something went wrong in the canvas.",
+    );
     expect(
       screen.getByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
@@ -78,7 +78,7 @@ describe("ErrorBoundary", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(screen.getByText("child content")).toBeInTheDocument();
-    expect(screen.queryByTestId("error-fallback")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows the fallback again if the child still throws on retry", () => {
@@ -91,7 +91,7 @@ describe("ErrorBoundary", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(screen.getByTestId("error-fallback")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
   it("uses a custom FallbackComponent when given", () => {
@@ -103,7 +103,7 @@ describe("ErrorBoundary", () => {
     );
 
     expect(screen.getByText("custom sidebar: boom")).toBeInTheDocument();
-    expect(screen.queryByTestId("error-fallback")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("passes an Error to the fallback when a non-Error is thrown", () => {

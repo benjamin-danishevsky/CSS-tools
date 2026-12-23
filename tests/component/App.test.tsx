@@ -5,6 +5,8 @@ import App from "../../src/App";
 describe("App", () => {
   it("renders the CSS-Tools heading", () => {
     render(<App />);
-    expect(screen.getByText("CSS-Tools")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "CSS-Tools" }),
+    ).toBeInTheDocument();
   });
 });

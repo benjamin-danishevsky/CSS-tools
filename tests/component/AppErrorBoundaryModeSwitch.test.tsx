@@ -24,13 +24,13 @@ afterEach(() => {
 describe("App — canvas error boundary across mode switches", () => {
   it("a crashed flex canvas does not keep the grid canvas hidden", async () => {
     render(<App />);
-    expect(screen.getByTestId("error-fallback")).toHaveTextContent(
+    expect(screen.getByRole("alert")).toHaveTextContent(
       "Something went wrong in the canvas.",
     );
 
-    await userEvent.click(screen.getByTestId("mode-grid"));
+    await userEvent.click(screen.getByRole("button", { name: "Grid" }));
 
     expect(screen.getByTestId("grid-container")).toBeInTheDocument();
-    expect(screen.queryByTestId("error-fallback")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
