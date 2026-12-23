@@ -14,9 +14,9 @@ beforeEach(() => {
 });
 
 describe("Toolbar", () => {
-  it("renders the GridCraft brand", () => {
+  it("renders the CSS-Tools brand", () => {
     render(<Toolbar />);
-    expect(screen.getByText("GridCraft")).toBeInTheDocument();
+    expect(screen.getByText("CSS-Tools")).toBeInTheDocument();
   });
 
   describe("reset", () => {

@@ -1,20 +1,31 @@
 import { useStore } from "zustand";
+import { useFlexStore } from "../../store/flexStore";
 import { useGridStore } from "../../store/gridStore";
+import { useModeStore } from "../../store/modeStore";
 import { useTheme } from "../../lib/useTheme";
+import ModeSwitch from "./ModeSwitch";
 import PresetMenu from "./PresetMenu";
 
 export default function Toolbar() {
-  const reset = useGridStore((s) => s.reset);
-  const undo = useGridStore((s) => s.undo);
-  const redo = useGridStore((s) => s.redo);
-  const canUndo = useStore(
-    useGridStore.temporal,
-    (s) => s.pastStates.length > 0,
-  );
-  const canRedo = useStore(
-    useGridStore.temporal,
-    (s) => s.futureStates.length > 0,
-  );
+  const isFlex = useModeStore((s) => s.mode === "flex");
+
+  // Both stores are subscribed unconditionally (rules of hooks), then the
+  // active mode's actions and history flags are picked.
+  const grid = {
+    reset: useGridStore((s) => s.reset),
+    undo: useGridStore((s) => s.undo),
+    redo: useGridStore((s) => s.redo),
+    canUndo: useStore(useGridStore.temporal, (s) => s.pastStates.length > 0),
+    canRedo: useStore(useGridStore.temporal, (s) => s.futureStates.length > 0),
+  };
+  const flex = {
+    reset: useFlexStore((s) => s.reset),
+    undo: useFlexStore((s) => s.undo),
+    redo: useFlexStore((s) => s.redo),
+    canUndo: useStore(useFlexStore.temporal, (s) => s.pastStates.length > 0),
+    canRedo: useStore(useFlexStore.temporal, (s) => s.futureStates.length > 0),
+  };
+  const { reset, undo, redo, canUndo, canRedo } = isFlex ? flex : grid;
   const { isDark, toggle } = useTheme();
 
   return (
@@ -30,8 +41,10 @@ export default function Toolbar() {
           className="text-lg font-extrabold tracking-tight"
           style={{ color: "var(--color-accent)" }}
         >
-          GridCraft
+          CSS-Tools
         </h1>
+
+        <ModeSwitch />
 
         <div
           className="h-6 w-px"

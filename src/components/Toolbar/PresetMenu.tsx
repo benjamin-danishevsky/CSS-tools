@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useFlexStore } from "../../store/flexStore";
 import { useGridStore } from "../../store/gridStore";
+import { useModeStore } from "../../store/modeStore";
+import type { FlexPresetKey } from "../../types/flex";
 import type { PresetKey } from "../../types/grid";
 
 const PRESETS: { key: PresetKey; label: string }[] = [
@@ -14,8 +17,21 @@ const PRESETS: { key: PresetKey; label: string }[] = [
   { key: "gallery", label: "Gallery" },
 ];
 
+const FLEX_PRESETS: { key: FlexPresetKey; label: string }[] = [
+  { key: "flex-navbar", label: "Navbar" },
+  { key: "flex-centered", label: "Centered" },
+  { key: "flex-card-wrap", label: "Card Wrap" },
+  { key: "flex-sidebar", label: "Sidebar + Main" },
+  { key: "flex-equal-columns", label: "Equal Columns" },
+];
+
 export default function PresetMenu() {
-  const loadPreset = useGridStore((s) => s.loadPreset);
+  const isFlex = useModeStore((s) => s.mode === "flex");
+  const loadGridPreset = useGridStore((s) => s.loadPreset);
+  const loadFlexPreset = useFlexStore((s) => s.loadPreset);
+  const presets = isFlex
+    ? FLEX_PRESETS.map((p) => ({ ...p, load: () => loadFlexPreset(p.key) }))
+    : PRESETS.map((p) => ({ ...p, load: () => loadGridPreset(p.key) }));
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -70,13 +86,13 @@ export default function PresetMenu() {
             boxShadow: "var(--shadow-lg)",
           }}
         >
-          {PRESETS.map((preset) => (
+          {presets.map((preset) => (
             <button
               key={preset.key}
               role="menuitem"
               data-testid={`preset-${preset.key}`}
               onClick={() => {
-                loadPreset(preset.key);
+                preset.load();
                 setOpen(false);
               }}
               className="rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:brightness-95"

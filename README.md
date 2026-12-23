@@ -1,10 +1,11 @@
-# GridCraft
+# CSS-Tools
 
-A visual CSS Grid editor that lets you build layouts by dragging, resizing, and placing items on a grid canvas. The output is clean, copy-pasteable CSS and HTML — no framework lock-in.
+A visual CSS Grid and Flexbox editor that lets you build layouts by dragging, resizing, and placing items on a canvas. The output is clean, copy-pasteable CSS and HTML — no framework lock-in.
 
 ## Features
 
 - **Visual grid canvas** — real CSS Grid rendering, not a simulation
+- **Flexbox editor** — switch to Flexbox mode to build flex layouts with live CSS, presets and drag-to-reorder
 - **Live CSS output** — syntax-highlighted, copy-to-clipboard
 - **HTML export** — matching `<div>` structure ready to paste
 - **Grid template areas** — define named areas visually

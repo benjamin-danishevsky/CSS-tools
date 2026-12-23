@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 import App from "../../src/App";
 
 describe("App", () => {
-  it("renders the GridCraft heading", () => {
+  it("renders the CSS-Tools heading", () => {
     render(<App />);
-    expect(screen.getByText("GridCraft")).toBeInTheDocument();
+    expect(screen.getByText("CSS-Tools")).toBeInTheDocument();
   });
 });

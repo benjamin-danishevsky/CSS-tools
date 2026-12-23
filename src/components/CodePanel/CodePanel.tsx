@@ -1,8 +1,13 @@
 import { useMemo, useState } from "react";
+import { useFlexStore } from "../../store/flexStore";
 import { useGridStore } from "../../store/gridStore";
+import { useModeStore } from "../../store/modeStore";
 import { generateCSS } from "../../lib/cssGenerator";
 import { generateHTML } from "../../lib/htmlGenerator";
 import { explainLayout } from "../../lib/explainLayout";
+import { generateFlexCSS } from "../../lib/flexCssGenerator";
+import { generateFlexHTML } from "../../lib/flexHtmlGenerator";
+import { explainFlexLayout } from "../../lib/explainFlexLayout";
 import { highlightCSS } from "./highlight";
 
 type Tab = "css" | "html" | "explain";
@@ -11,13 +16,24 @@ const MONO_FONT =
   "'Fira Code', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export default function CodePanel() {
-  const state = useGridStore((s) => s);
+  const isFlex = useModeStore((s) => s.mode === "flex");
+  const gridState = useGridStore((s) => s);
+  const flexState = useFlexStore((s) => s);
   const [tab, setTab] = useState<Tab>("css");
   const [copied, setCopied] = useState(false);
 
-  const css = useMemo(() => generateCSS(state), [state]);
-  const html = useMemo(() => generateHTML(state), [state]);
-  const explanation = useMemo(() => explainLayout(state), [state]);
+  const css = useMemo(
+    () => (isFlex ? generateFlexCSS(flexState) : generateCSS(gridState)),
+    [isFlex, flexState, gridState],
+  );
+  const html = useMemo(
+    () => (isFlex ? generateFlexHTML(flexState) : generateHTML(gridState)),
+    [isFlex, flexState, gridState],
+  );
+  const explanation = useMemo(
+    () => (isFlex ? explainFlexLayout(flexState) : explainLayout(gridState)),
+    [isFlex, flexState, gridState],
+  );
   const activeCode = tab === "html" ? html : css;
 
   async function handleCopy() {
