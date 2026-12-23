@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGridStore } from "../../store/gridStore";
 import { trackToString } from "../../lib/gridParser";
 import {
@@ -66,6 +66,8 @@ export default function Canvas() {
   const itemDrag = useRef<ItemDrag | null>(null);
   const resizeDrag = useRef<ResizeDrag | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  // Mirrors "a drag ref is set" so the Escape listener only exists mid-drag.
+  const [dragging, setDragging] = useState(false);
 
   const gridTemplateColumns = columns.map(trackToString).join(" ");
   const gridTemplateRows = rows.map(trackToString).join(" ");
@@ -106,6 +108,7 @@ export default function Canvas() {
       element: e.currentTarget,
       pointerId: e.pointerId,
     };
+    setDragging(true);
     capturePointer(e);
   }
 
@@ -138,6 +141,7 @@ export default function Canvas() {
     }
     itemDrag.current = null;
     setPreview(null);
+    setDragging(false);
     releasePointer(e.currentTarget, e.pointerId);
   }
 
@@ -161,7 +165,19 @@ export default function Canvas() {
     itemDrag.current = null;
     resizeDrag.current = null;
     setPreview(null);
+    setDragging(false);
   }
+
+  // Escape abandons the drag in progress, like a pointercancel.
+  useEffect(() => {
+    if (!dragging) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") cancelDrag();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+    // cancelDrag reads refs and the store directly, so a stale copy is fine.
+  }, [dragging]);
 
   // ----- Track boundary resize -----
   function onResizePointerDown(
@@ -181,6 +197,7 @@ export default function Canvas() {
       element: e.currentTarget,
       pointerId: e.pointerId,
     };
+    setDragging(true);
     capturePointer(e);
   }
 
@@ -203,6 +220,7 @@ export default function Canvas() {
 
   function onResizePointerUp(e: React.PointerEvent) {
     resizeDrag.current = null;
+    setDragging(false);
     releasePointer(e.currentTarget, e.pointerId);
   }
 

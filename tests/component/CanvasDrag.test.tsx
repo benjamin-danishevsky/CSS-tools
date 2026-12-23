@@ -122,6 +122,7 @@ describe("Canvas — item drag-to-place", () => {
   });
 });
 
+
 describe("Canvas — drag cancel and guards", () => {
   function mockCellRects(container: HTMLElement) {
     container.querySelectorAll('[data-testid="grid-cell"]').forEach((cell) => {
@@ -192,5 +193,36 @@ describe("Canvas — drag cancel and guards", () => {
 
     fireEvent.pointerMove(handle, { clientX: 250, clientY: 0, pointerId: 1 });
     expect(useGridStore.getState().columns[0].value).toBe(1);
+  });
+
+  it("Escape during an item drag cancels it and keeps the item in place", () => {
+    const { itemEl } = setupItem();
+    fireEvent.pointerDown(itemEl, { clientX: 50, clientY: 50, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(itemEl, { clientX: 150, clientY: 150, pointerId: 1 });
+    expect(screen.getByTestId("drag-preview")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("drag-preview")).not.toBeInTheDocument();
+
+    fireEvent.pointerUp(itemEl, { clientX: 150, clientY: 150, pointerId: 1 });
+    expectAtOrigin();
+  });
+
+  it("Escape during a row resize restores the original height", () => {
+    const rowId = useGridStore.getState().rows[0].id;
+    const { container } = render(<Canvas />);
+    const handle = container.querySelector(
+      `[data-testid="row-resize-${rowId}"]`,
+    ) as HTMLElement;
+
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 100, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(handle, { clientX: 0, clientY: 200, pointerId: 1 });
+    expect(useGridStore.getState().rows[0].value).toBe(3);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(useGridStore.getState().rows[0].value).toBe(1);
+
+    fireEvent.pointerMove(handle, { clientX: 0, clientY: 300, pointerId: 1 });
+    expect(useGridStore.getState().rows[0].value).toBe(1);
   });
 });
