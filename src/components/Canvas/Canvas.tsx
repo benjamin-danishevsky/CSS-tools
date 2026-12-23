@@ -22,6 +22,8 @@ interface ItemDrag {
   colSpan: number;
   rowSpan: number;
   target: Preview | null;
+  element: Element;
+  pointerId: number;
 }
 
 interface ResizeDrag {
@@ -30,6 +32,8 @@ interface ResizeDrag {
   startPx: number;
   startValue: number;
   containerPx: number;
+  element: Element;
+  pointerId: number;
 }
 
 function capturePointer(e: React.PointerEvent) {
@@ -40,9 +44,9 @@ function capturePointer(e: React.PointerEvent) {
   }
 }
 
-function releasePointer(e: React.PointerEvent) {
+function releasePointer(element: Element, pointerId: number) {
   try {
-    (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
+    element.releasePointerCapture?.(pointerId);
   } catch {
     // ignore
   }
@@ -99,6 +103,8 @@ export default function Canvas() {
       colSpan: item.gridColumnEnd - item.gridColumnStart,
       rowSpan: item.gridRowEnd - item.gridRowStart,
       target: null,
+      element: e.currentTarget,
+      pointerId: e.pointerId,
     };
     capturePointer(e);
   }
@@ -132,7 +138,29 @@ export default function Canvas() {
     }
     itemDrag.current = null;
     setPreview(null);
-    releasePointer(e);
+    releasePointer(e.currentTarget, e.pointerId);
+  }
+
+  /**
+   * Abandon any drag in progress without committing it: the item stays where
+   * it was and a resized track goes back to its starting size.
+   */
+  function cancelDrag() {
+    const item = itemDrag.current;
+    if (item) releasePointer(item.element, item.pointerId);
+    const resize = resizeDrag.current;
+    if (resize) {
+      releasePointer(resize.element, resize.pointerId);
+      const track = useGridStore
+        .getState()
+        [resize.type].find((t) => t.id === resize.id);
+      if (track && track.value !== resize.startValue) {
+        updateTrack(resize.type, resize.id, { value: resize.startValue });
+      }
+    }
+    itemDrag.current = null;
+    resizeDrag.current = null;
+    setPreview(null);
   }
 
   // ----- Track boundary resize -----
@@ -150,6 +178,8 @@ export default function Canvas() {
       startPx: type === "columns" ? e.clientX : e.clientY,
       startValue: track.value,
       containerPx: rect ? (type === "columns" ? rect.width : rect.height) : 0,
+      element: e.currentTarget,
+      pointerId: e.pointerId,
     };
     capturePointer(e);
   }
@@ -173,7 +203,7 @@ export default function Canvas() {
 
   function onResizePointerUp(e: React.PointerEvent) {
     resizeDrag.current = null;
-    releasePointer(e);
+    releasePointer(e.currentTarget, e.pointerId);
   }
 
   const cells = [];
@@ -287,6 +317,7 @@ export default function Canvas() {
                 onPointerDown={(e) => onItemPointerDown(e, item)}
                 onPointerMove={onItemPointerMove}
                 onPointerUp={onItemPointerUp}
+                onPointerCancel={cancelDrag}
                 className="flex flex-col items-center justify-center transition-shadow"
                 style={{
                   gridColumn: `${item.gridColumnStart} / ${item.gridColumnEnd}`,
@@ -332,6 +363,7 @@ export default function Canvas() {
               onPointerDown={(e) => onResizePointerDown(e, "columns", col)}
               onPointerMove={onResizePointerMove}
               onPointerUp={onResizePointerUp}
+              onPointerCancel={cancelDrag}
               style={{
                 gridColumn: `${i + 1} / ${i + 2}`,
                 gridRow: "1 / -1",
@@ -353,6 +385,7 @@ export default function Canvas() {
               onPointerDown={(e) => onResizePointerDown(e, "rows", row)}
               onPointerMove={onResizePointerMove}
               onPointerUp={onResizePointerUp}
+              onPointerCancel={cancelDrag}
               style={{
                 gridRow: `${i + 1} / ${i + 2}`,
                 gridColumn: "1 / -1",

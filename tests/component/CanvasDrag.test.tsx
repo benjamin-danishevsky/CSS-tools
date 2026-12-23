@@ -121,3 +121,76 @@ describe("Canvas — item drag-to-place", () => {
     expect(screen.getByTestId("drag-preview")).toBeInTheDocument();
   });
 });
+
+describe("Canvas — drag cancel and guards", () => {
+  function mockCellRects(container: HTMLElement) {
+    container.querySelectorAll('[data-testid="grid-cell"]').forEach((cell) => {
+      const el = cell as HTMLElement;
+      const row = Number(el.dataset.row);
+      const col = Number(el.dataset.col);
+      el.getBoundingClientRect = () =>
+        ({
+          left: (col - 1) * 100,
+          top: (row - 1) * 100,
+          right: col * 100,
+          bottom: row * 100,
+          width: 100,
+          height: 100,
+          x: (col - 1) * 100,
+          y: (row - 1) * 100,
+          toJSON: () => {},
+        }) as DOMRect;
+    });
+  }
+
+  function setupItem() {
+    useGridStore.getState().addItem();
+    const item = useGridStore.getState().items[0];
+    const { container } = render(<Canvas />);
+    mockCellRects(container);
+    const itemEl = screen.getByTestId(`grid-item-${item.id}`);
+    return { item, itemEl };
+  }
+
+  function expectAtOrigin() {
+    const after = useGridStore.getState().items[0];
+    expect(after.gridColumnStart).toBe(1);
+    expect(after.gridColumnEnd).toBe(2);
+    expect(after.gridRowStart).toBe(1);
+    expect(after.gridRowEnd).toBe(2);
+  }
+
+  it("pointercancel on an item clears the preview and keeps the item in place", () => {
+    const { itemEl } = setupItem();
+    fireEvent.pointerDown(itemEl, { clientX: 50, clientY: 50, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(itemEl, { clientX: 150, clientY: 150, pointerId: 1 });
+    expect(screen.getByTestId("drag-preview")).toBeInTheDocument();
+
+    fireEvent.pointerCancel(itemEl, { pointerId: 1 });
+    expect(screen.queryByTestId("drag-preview")).not.toBeInTheDocument();
+
+    // A later move/up from the same pointer must not resume the old drag.
+    fireEvent.pointerMove(itemEl, { clientX: 250, clientY: 250, pointerId: 1 });
+    fireEvent.pointerUp(itemEl, { clientX: 250, clientY: 250, pointerId: 1 });
+    expect(screen.queryByTestId("drag-preview")).not.toBeInTheDocument();
+    expectAtOrigin();
+  });
+
+  it("pointercancel on a column handle restores the original width", () => {
+    const colId = useGridStore.getState().columns[0].id;
+    const { container } = render(<Canvas />);
+    const handle = container.querySelector(
+      `[data-testid="col-resize-${colId}"]`,
+    ) as HTMLElement;
+
+    fireEvent.pointerDown(handle, { clientX: 100, clientY: 0, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(handle, { clientX: 150, clientY: 0, pointerId: 1 });
+    expect(useGridStore.getState().columns[0].value).toBe(2);
+
+    fireEvent.pointerCancel(handle, { pointerId: 1 });
+    expect(useGridStore.getState().columns[0].value).toBe(1);
+
+    fireEvent.pointerMove(handle, { clientX: 250, clientY: 0, pointerId: 1 });
+    expect(useGridStore.getState().columns[0].value).toBe(1);
+  });
+});
