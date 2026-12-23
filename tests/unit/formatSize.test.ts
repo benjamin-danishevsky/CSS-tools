@@ -31,7 +31,6 @@ describe("sizeToCSS", () => {
   it("accepts a full TrackDefinition (extra id field)", () => {
     expect(sizeToCSS({ id: "c1", value: 3, unit: "fr" })).toBe("3fr");
   });
-
 });
 
 describe("trackToString", () => {

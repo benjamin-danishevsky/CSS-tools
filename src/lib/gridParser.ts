@@ -1,4 +1,5 @@
 import type { TrackDefinition, TrackUnit } from "../types/grid";
+import { sizeToCSS } from "./formatSize";
 
 let nextId = 1;
 
@@ -30,7 +31,5 @@ export function parseTrackString(input: string): TrackDefinition[] {
   });
 }
 
-export function trackToString(track: TrackDefinition): string {
-  if (track.unit === "auto") return "auto";
-  return `${track.value}${track.unit}`;
-}
+/** Formats a track as CSS (e.g. `"1fr"`, `"auto"`). Kept for Canvas.tsx. */
+export const trackToString: (track: TrackDefinition) => string = sizeToCSS;

@@ -1,9 +1,5 @@
-import type { GridState, TrackDefinition } from "../types/grid";
-
-function trackToCSS(track: TrackDefinition): string {
-  if (track.unit === "auto") return "auto";
-  return `${track.value}${track.unit}`;
-}
+import type { GridState } from "../types/grid";
+import { sizeToCSS } from "./formatSize";
 
 export function generateCSS(state: GridState): string {
   const lines: string[] = [];
@@ -11,9 +7,9 @@ export function generateCSS(state: GridState): string {
   lines.push(".container {");
   lines.push("  display: grid;");
   lines.push(
-    `  grid-template-columns: ${state.columns.map(trackToCSS).join(" ")};`,
+    `  grid-template-columns: ${state.columns.map(sizeToCSS).join(" ")};`,
   );
-  lines.push(`  grid-template-rows: ${state.rows.map(trackToCSS).join(" ")};`);
+  lines.push(`  grid-template-rows: ${state.rows.map(sizeToCSS).join(" ")};`);
 
   const areas = state.gridTemplateAreas;
   if (areas) {
