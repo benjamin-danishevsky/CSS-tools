@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, within, fireEvent, act } from "@testing-library/react";
 import FlexCanvas from "../../src/components/FlexCanvas";
 import { useFlexStore } from "../../src/store/flexStore";
 
 const state = () => useFlexStore.getState();
 const labels = () => state().items.map((i) => i.label);
-const items = () => screen.getAllByTestId("flex-item");
+const items = () =>
+  within(screen.getByTestId("flex-container")).getAllByRole("button");
 
 /** Three 100x50 items side by side. */
 function mockRects() {
@@ -122,13 +123,13 @@ describe("FlexCanvas — layout", () => {
 
   it("shows an empty state when there are no items", () => {
     render(<FlexCanvas />);
-    expect(screen.queryByTestId("flex-empty")).toBeNull();
+    expect(screen.queryByText(/No items yet/)).toBeNull();
     act(() => {
       for (const item of state().items) state().removeItem(item.id);
     });
-    expect(screen.getByTestId("flex-empty").textContent).toBe(
-      "No items yet — add one from the sidebar.",
-    );
+    expect(
+      screen.getByText("No items yet — add one from the sidebar."),
+    ).toBeInTheDocument();
   });
 
   it("selects an item on click and rings only that item", () => {
@@ -246,16 +247,18 @@ describe("FlexCanvas accessible names and hints", () => {
 
   it("says drag to reorder is off only while an item has an order value", () => {
     render(<FlexCanvas />);
-    expect(screen.queryByTestId("flex-reorder-off")).toBeNull();
+    expect(screen.queryByText(/Drag to reorder is off/)).toBeNull();
 
     const id = state().items[0].id;
     act(() => state().updateItem(id, { order: 1 }));
-    expect(screen.getByTestId("flex-reorder-off")).toHaveTextContent(
-      "Drag to reorder is off while an item has an order value.",
-    );
+    expect(
+      screen.getByText(
+        "Drag to reorder is off while an item has an order value.",
+      ),
+    ).toBeInTheDocument();
 
     act(() => state().updateItem(id, { order: 0 }));
-    expect(screen.queryByTestId("flex-reorder-off")).toBeNull();
+    expect(screen.queryByText(/Drag to reorder is off/)).toBeNull();
   });
 
   it("gives items a hover state", () => {
