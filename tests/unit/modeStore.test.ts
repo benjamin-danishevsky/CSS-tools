@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 async function loadModeStore() {
   vi.resetModules();
@@ -8,6 +8,27 @@ async function loadModeStore() {
 describe("modeStore", () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('falls back to "grid" when reading storage throws', async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const { useModeStore } = await loadModeStore();
+    expect(useModeStore.getState().mode).toBe("grid");
+  });
+
+  it("still switches mode when writing storage throws", async () => {
+    const { useModeStore } = await loadModeStore();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    expect(() => useModeStore.getState().setMode("flex")).not.toThrow();
+    expect(useModeStore.getState().mode).toBe("flex");
   });
 
   it('defaults to "grid" when nothing is stored', async () => {
