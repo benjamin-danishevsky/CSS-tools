@@ -92,7 +92,7 @@ export default function CodePanel() {
               backgroundColor: copied
                 ? "var(--color-success)"
                 : "var(--color-accent)",
-              color: "#fff",
+              color: "var(--color-on-accent)",
             }}
           >
             {copied ? "Copied!" : `Copy ${tab.toUpperCase()}`}

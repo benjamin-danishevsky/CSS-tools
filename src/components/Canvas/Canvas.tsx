@@ -8,6 +8,7 @@ import {
   type CellRect,
 } from "../../lib/dragMath";
 import type { TrackDefinition } from "../../types/grid";
+import { textColorOn } from "../../lib/textColor";
 
 interface Preview {
   colStart: number;
@@ -293,7 +294,7 @@ export default function Canvas() {
                   backgroundColor: item.color,
                   borderRadius: "var(--radius-md)",
                   padding: "8px 12px",
-                  color: "#fff",
+                  color: textColorOn(item.color),
                   fontWeight: 600,
                   fontSize: 13,
                   zIndex: 1,
