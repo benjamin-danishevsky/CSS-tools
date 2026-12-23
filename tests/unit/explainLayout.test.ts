@@ -156,4 +156,30 @@ describe("explainLayout", () => {
       "Named areas are used, so items can be placed by name: header, main.",
     );
   });
+
+  it("treats any run of dots (..) as an empty cell, like CSS does", () => {
+    const text = joined(
+      makeState({
+        gridTemplateAreas: [
+          ["header", ".."],
+          ["...", "main"],
+        ],
+      }),
+    );
+    expect(text).toContain(
+      "Named areas are used, so items can be placed by name: header, main.",
+    );
+  });
+
+  it("leaves out the named-areas sentence when every cell is empty", () => {
+    const text = joined(
+      makeState({
+        gridTemplateAreas: [
+          [".", "."],
+          ["..", "."],
+        ],
+      }),
+    );
+    expect(text.toLowerCase()).not.toContain("named areas");
+  });
 });

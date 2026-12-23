@@ -110,9 +110,14 @@ function describeItem(item: GridItem): string {
   return `"${item.label}" occupies ${cols} and ${rows}.`;
 }
 
-function describeAreas(areas: string[][]): string {
-  // "." marks an empty cell in grid-template-areas, not a named area
-  const names = [...new Set(areas.flat())].filter((name) => name !== ".");
+// In grid-template-areas any run of dots ("." or "...") is an empty cell.
+const EMPTY_CELL = /^\.+$/;
+
+function describeAreas(areas: string[][]): string | null {
+  const names = [...new Set(areas.flat())].filter(
+    (name) => !EMPTY_CELL.test(name),
+  );
+  if (names.length === 0) return null;
   return `Named areas are used, so items can be placed by name: ${names.join(", ")}.`;
 }
 
@@ -133,9 +138,9 @@ export function explainLayout(state: GridState): string[] {
     state.items.forEach((item) => out.push(describeItem(item)));
   }
 
-  if (state.gridTemplateAreas) {
-    out.push(describeAreas(state.gridTemplateAreas));
-  }
+  const areas =
+    state.gridTemplateAreas && describeAreas(state.gridTemplateAreas);
+  if (areas) out.push(areas);
 
   return out;
 }
