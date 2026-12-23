@@ -30,7 +30,7 @@ export default function Toolbar() {
           className="text-lg font-extrabold tracking-tight"
           style={{ color: "var(--color-accent)" }}
         >
-          GridCraft
+          CSS-Tools
         </h1>
 
         <div
