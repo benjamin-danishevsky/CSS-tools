@@ -1,5 +1,16 @@
 import { describe, it, expect } from "vitest";
-import { parseTrackString, trackToString } from "../../src/lib/gridParser";
+import {
+  parseTrackString as parseWithIds,
+  trackToString,
+} from "../../src/lib/gridParser";
+
+/** A fresh id factory: "t-1", "t-2", ... */
+function counter(prefix = "t-") {
+  let n = 0;
+  return () => `${prefix}${++n}`;
+}
+
+const parseTrackString = (input: string) => parseWithIds(input, counter());
 
 describe("gridParser", () => {
   describe("parseTrackString", () => {
@@ -50,6 +61,17 @@ describe("gridParser", () => {
         { value: 1, unit: "fr" },
         { value: 1, unit: "fr" },
       ]);
+    });
+
+    it("takes each track's id from the factory, in order", () => {
+      const result = parseWithIds("1fr 200px auto", counter("col-"));
+      expect(result.map((t) => t.id)).toEqual(["col-1", "col-2", "col-3"]);
+    });
+
+    it("does not call the factory for an empty string", () => {
+      let calls = 0;
+      parseWithIds("  ", () => `x-${++calls}`);
+      expect(calls).toBe(0);
     });
 
     it("assigns unique ids to each track", () => {
