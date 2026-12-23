@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { temporal } from "zundo";
 import { persist } from "zustand/middleware";
+import { shallow } from "zustand/shallow";
 import type {
   GridState,
   GridStore,
@@ -9,6 +10,9 @@ import type {
 } from "../types/grid";
 import { ITEM_COLORS } from "../lib/itemColors";
 import { maxIdNumber } from "../lib/idCounter";
+import { createUndoGrouping, sameIgnoringIds } from "../lib/undoGrouping";
+
+const undoGrouping = createUndoGrouping();
 
 let trackCounter = 0;
 let itemCounter = 0;
@@ -740,114 +744,133 @@ let temporalStore: {
 export const useGridStore = create<GridStore>()(
   temporal(
     persist<GridStore, [["temporal", unknown]], [], GridLayout>(
-      (set) => ({
-        ...makeInitialState(),
+      (set, get) => {
+        /**
+         * Reset / load a preset: always its own undo step, and no step at all
+         * (just clear the selection) when the layout already matches.
+         */
+        const replaceLayout = (next: GridState) => {
+          if (sameIgnoringIds(pickLayout(get()), pickLayout(next))) {
+            set({ selectedItemId: null });
+            undoGrouping.breakGroup();
+            return;
+          }
+          undoGrouping.breakGroup();
+          set(next);
+          undoGrouping.breakGroup();
+        };
 
-        addColumn: (track) =>
-          set((state) => ({
-            columns: [
-              ...state.columns,
-              {
-                id: makeTrackId(),
-                value: track?.value ?? 1,
-                unit: track?.unit ?? "fr",
-              },
-            ],
-          })),
+        return {
+          ...makeInitialState(),
 
-        removeColumn: (id) =>
-          set((state) => ({
-            columns: state.columns.filter((c) => c.id !== id),
-          })),
+          addColumn: (track) =>
+            set((state) => ({
+              columns: [
+                ...state.columns,
+                {
+                  id: makeTrackId(),
+                  value: track?.value ?? 1,
+                  unit: track?.unit ?? "fr",
+                },
+              ],
+            })),
 
-        addRow: (track) =>
-          set((state) => ({
-            rows: [
-              ...state.rows,
-              {
-                id: makeTrackId(),
-                value: track?.value ?? 1,
-                unit: track?.unit ?? "fr",
-              },
-            ],
-          })),
+          removeColumn: (id) =>
+            set((state) => ({
+              columns: state.columns.filter((c) => c.id !== id),
+            })),
 
-        removeRow: (id) =>
-          set((state) => ({
-            rows: state.rows.filter((r) => r.id !== id),
-          })),
+          addRow: (track) =>
+            set((state) => ({
+              rows: [
+                ...state.rows,
+                {
+                  id: makeTrackId(),
+                  value: track?.value ?? 1,
+                  unit: track?.unit ?? "fr",
+                },
+              ],
+            })),
 
-        updateTrack: (type, id, update) =>
-          set((state) => ({
-            [type]: state[type].map((t: TrackDefinition) =>
-              t.id === id ? { ...t, ...update } : t,
-            ),
-          })),
+          removeRow: (id) =>
+            set((state) => ({
+              rows: state.rows.filter((r) => r.id !== id),
+            })),
 
-        setGap: (gap) =>
-          set((state) => ({
-            gap: { ...state.gap, ...gap },
-          })),
+          updateTrack: (type, id, update) =>
+            set((state) => ({
+              [type]: state[type].map((t: TrackDefinition) =>
+                t.id === id ? { ...t, ...update } : t,
+              ),
+            })),
 
-        addItem: () =>
-          set((state) => {
-            const num = state.items.length + 1;
-            const newItem: GridItem = {
-              id: makeItemId(),
-              label: `Item ${num}`,
-              color: ITEM_COLORS[(num - 1) % ITEM_COLORS.length],
-              gridColumnStart: 1,
-              gridColumnEnd: 2,
-              gridRowStart: 1,
-              gridRowEnd: 2,
-            };
-            return { items: [...state.items, newItem] };
-          }),
+          setGap: (gap) =>
+            set((state) => ({
+              gap: { ...state.gap, ...gap },
+            })),
 
-        updateItem: (id, update) =>
-          set((state) => ({
-            items: state.items.map((item) =>
-              item.id === id ? { ...item, ...update } : item,
-            ),
-          })),
+          addItem: () =>
+            set((state) => {
+              const num = state.items.length + 1;
+              const newItem: GridItem = {
+                id: makeItemId(),
+                label: `Item ${num}`,
+                color: ITEM_COLORS[(num - 1) % ITEM_COLORS.length],
+                gridColumnStart: 1,
+                gridColumnEnd: 2,
+                gridRowStart: 1,
+                gridRowEnd: 2,
+              };
+              return { items: [...state.items, newItem] };
+            }),
 
-        removeItem: (id) =>
-          set((state) => ({
-            items: state.items.filter((item) => item.id !== id),
-            selectedItemId:
-              state.selectedItemId === id ? null : state.selectedItemId,
-          })),
+          updateItem: (id, update) =>
+            set((state) => ({
+              items: state.items.map((item) =>
+                item.id === id ? { ...item, ...update } : item,
+              ),
+            })),
 
-        selectItem: (id) => set({ selectedItemId: id }),
+          removeItem: (id) =>
+            set((state) => ({
+              items: state.items.filter((item) => item.id !== id),
+              selectedItemId:
+                state.selectedItemId === id ? null : state.selectedItemId,
+            })),
 
-        setAlignment: (property, value) => set({ [property]: value }),
+          selectItem: (id) => set({ selectedItemId: id }),
 
-        setGridTemplateAreas: (areas) => set({ gridTemplateAreas: areas }),
+          setAlignment: (property, value) => set({ [property]: value }),
 
-        updateAreaName: (row, col, name) =>
-          set((state) => {
-            if (!state.gridTemplateAreas) return state;
-            const newAreas = state.gridTemplateAreas.map((r) => [...r]);
-            newAreas[row][col] = name;
-            return { gridTemplateAreas: newAreas };
-          }),
+          setGridTemplateAreas: (areas) => set({ gridTemplateAreas: areas }),
 
-        reset: () => set(makeInitialState()),
+          updateAreaName: (row, col, name) =>
+            set((state) => {
+              if (!state.gridTemplateAreas) return state;
+              const newAreas = state.gridTemplateAreas.map((r) => [...r]);
+              newAreas[row][col] = name;
+              return { gridTemplateAreas: newAreas };
+            }),
 
-        loadPreset: (preset) => {
-          const factory = PRESETS[preset];
-          set({ ...makeInitialState(), ...factory() });
-        },
+          reset: () => replaceLayout(makeInitialState()),
 
-        undo: () => {
-          temporalStore.getState().undo();
-          saveLayout();
-        },
-        redo: () => {
-          temporalStore.getState().redo();
-          saveLayout();
-        },
-      }),
+          loadPreset: (preset) => {
+            const factory = PRESETS[preset];
+            replaceLayout({ ...makeInitialState(), ...factory() });
+          },
+
+          undo: () => {
+            temporalStore.getState().undo();
+            undoGrouping.breakGroup();
+            saveLayout();
+          },
+          redo: () => {
+            temporalStore.getState().redo();
+            undoGrouping.breakGroup();
+            saveLayout();
+          },
+        };
+      },
       {
         name: "css-tools-grid-layout",
         version: 1,
@@ -867,6 +890,10 @@ export const useGridStore = create<GridStore>()(
       // (stable) action functions — so selecting an item is not an undo step.
       // `state` is undefined while persist hydrates, before the store exists.
       partialize: (state) => state && pickLayout(state),
+      // zundo records every set() unless told nothing changed. `pickLayout`
+      // keeps arrays and objects by reference, so shallow comparison is enough.
+      equality: shallow,
+      handleSet: (record) => undoGrouping.handleSet(record),
     },
   ),
 );
@@ -875,3 +902,5 @@ export const useGridStore = create<GridStore>()(
 temporalStore = useGridStore.temporal;
 // Restoring a saved layout is not an undo step.
 useGridStore.temporal.getState().clear();
+// Nor does it start an undo group: the first real edit is always recorded.
+undoGrouping.breakGroup();
