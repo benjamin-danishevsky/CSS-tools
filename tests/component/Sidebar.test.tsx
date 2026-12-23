@@ -3,58 +3,67 @@ import { render, screen, within, fireEvent } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import Sidebar from "../../src/components/Sidebar/Sidebar";
 import { useGridStore } from "../../src/store/gridStore";
+import { GLOSSARY, type TermKey } from "../../src/lib/glossary";
+
+// The track sections have no accessible name (and both hold a "+ Add"
+// button), so a test id is the only way to scope to one of them.
+const section = (type: "columns" | "rows") =>
+  within(screen.getByTestId(`${type}-section`));
+const button = (name: string) => screen.getByRole("button", { name });
+const spin = (name: string) => screen.getByRole("spinbutton", { name });
+const combo = (name: string) => screen.getByRole("combobox", { name });
+const itemList = () => within(screen.getByRole("list"));
+const infoTip = (key: TermKey) => button(`What is ${GLOSSARY[key].term}?`);
 
 describe("Sidebar", () => {
   describe("tracks section", () => {
     it("renders column track list with correct count", () => {
       render(<Sidebar />);
-      const section = screen.getByTestId("columns-section");
-      const trackInputs = within(section).getAllByTestId(/^track-value-/);
+      const trackInputs = section("columns").getAllByRole("spinbutton");
       expect(trackInputs).toHaveLength(3);
     });
 
     it("renders row track list with correct count", () => {
       render(<Sidebar />);
-      const section = screen.getByTestId("rows-section");
-      const trackInputs = within(section).getAllByTestId(/^track-value-/);
+      const trackInputs = section("rows").getAllByRole("spinbutton");
       expect(trackInputs).toHaveLength(3);
     });
 
     it("adds a column when add column button is clicked", async () => {
       render(<Sidebar />);
-      const btn = screen.getByTestId("add-column-btn");
+      const btn = section("columns").getByRole("button", { name: "+ Add" });
       await userEvent.click(btn);
       expect(useGridStore.getState().columns).toHaveLength(4);
     });
 
     it("removes a column when remove button is clicked", async () => {
       render(<Sidebar />);
-      const section = screen.getByTestId("columns-section");
-      const removeBtns = within(section).getAllByTestId(/^remove-track-/);
+      const removeBtns = section("columns").getAllByRole("button", {
+        name: /^Remove column /,
+      });
       await userEvent.click(removeBtns[0]);
       expect(useGridStore.getState().columns).toHaveLength(2);
     });
 
     it("adds a row when add row button is clicked", async () => {
       render(<Sidebar />);
-      const btn = screen.getByTestId("add-row-btn");
+      const btn = section("rows").getByRole("button", { name: "+ Add" });
       await userEvent.click(btn);
       expect(useGridStore.getState().rows).toHaveLength(4);
     });
 
     it("removes a row when remove button is clicked", async () => {
       render(<Sidebar />);
-      const section = screen.getByTestId("rows-section");
-      const removeBtns = within(section).getAllByTestId(/^remove-track-/);
+      const removeBtns = section("rows").getAllByRole("button", {
+        name: /^Remove row /,
+      });
       await userEvent.click(removeBtns[0]);
       expect(useGridStore.getState().rows).toHaveLength(2);
     });
 
     it("updates track value when input changes", async () => {
       render(<Sidebar />);
-      const section = screen.getByTestId("columns-section");
-      const inputs = within(section).getAllByTestId(/^track-value-/);
-      const firstInput = inputs[0] as HTMLInputElement;
+      const firstInput = spin("Column 1 size");
       await userEvent.clear(firstInput);
       await userEvent.type(firstInput, "2");
       expect(useGridStore.getState().columns[0].value).toBe(2);
@@ -62,55 +71,47 @@ describe("Sidebar", () => {
 
     it("updates track unit when select changes", async () => {
       render(<Sidebar />);
-      const section = screen.getByTestId("columns-section");
-      const selects = within(section).getAllByTestId(/^track-unit-/);
-      await userEvent.selectOptions(selects[0], "px");
+      await userEvent.selectOptions(combo("Column 1 unit"), "px");
       expect(useGridStore.getState().columns[0].unit).toBe("px");
     });
   });
 
   describe("track control names", () => {
     it("names each column's size input and unit dropdown by position", () => {
-      render(<Sidebar />);
       const [, second] = useGridStore.getState().columns;
-      expect(screen.getByRole("spinbutton", { name: "Column 2 size" })).toBe(
-        screen.getByTestId(`track-value-${second.id}`),
-      );
-      expect(screen.getByRole("combobox", { name: "Column 2 unit" })).toBe(
-        screen.getByTestId(`track-unit-${second.id}`),
-      );
+      useGridStore
+        .getState()
+        .updateTrack("columns", second.id, { value: 7, unit: "px" });
+      render(<Sidebar />);
+      expect(spin("Column 2 size")).toHaveValue(7);
+      expect(combo("Column 2 unit")).toHaveValue("px");
     });
 
     it("names each row's size input and unit dropdown by position", () => {
-      render(<Sidebar />);
       const [first] = useGridStore.getState().rows;
-      expect(screen.getByRole("spinbutton", { name: "Row 1 size" })).toBe(
-        screen.getByTestId(`track-value-${first.id}`),
-      );
-      expect(screen.getByRole("combobox", { name: "Row 1 unit" })).toBe(
-        screen.getByTestId(`track-unit-${first.id}`),
-      );
+      useGridStore
+        .getState()
+        .updateTrack("rows", first.id, { value: 30, unit: "%" });
+      render(<Sidebar />);
+      expect(spin("Row 1 size")).toHaveValue(30);
+      expect(combo("Row 1 unit")).toHaveValue("%");
     });
 
-    it("gives every remove button a distinct name", () => {
+    it("gives every remove button a distinct name", async () => {
       render(<Sidebar />);
-      const columns = useGridStore.getState().columns;
-      const rows = useGridStore.getState().rows;
-      expect(screen.getByRole("button", { name: "Remove column 2" })).toBe(
-        screen.getByTestId(`remove-track-${columns[1].id}`),
-      );
-      expect(screen.getByRole("button", { name: "Remove row 3" })).toBe(
-        screen.getByTestId(`remove-track-${rows[2].id}`),
-      );
+      const { columns, rows } = useGridStore.getState();
+      await userEvent.click(button("Remove column 2"));
+      expect(useGridStore.getState().columns).toEqual([columns[0], columns[2]]);
+      await userEvent.click(button("Remove row 3"));
+      expect(useGridStore.getState().rows).toEqual([rows[0], rows[1]]);
     });
 
     it("marks the add and remove buttons as type=button", () => {
       render(<Sidebar />);
-      for (const section of ["columns-section", "rows-section"]) {
-        const buttons = within(screen.getByTestId(section)).getAllByRole(
-          "button",
-          { name: /^(\+ Add|Remove )/ },
-        );
+      for (const type of ["columns", "rows"] as const) {
+        const buttons = section(type).getAllByRole("button", {
+          name: /^(\+ Add|Remove )/,
+        });
         expect(buttons.length).toBeGreaterThan(0);
         for (const b of buttons) expect(b).toHaveAttribute("type", "button");
       }
@@ -120,19 +121,17 @@ describe("Sidebar", () => {
   describe("gap section", () => {
     it("renders row gap input with current value", () => {
       render(<Sidebar />);
-      const input = screen.getByTestId("row-gap-input") as HTMLInputElement;
-      expect(input.value).toBe("8");
+      expect(spin("Row")).toHaveValue(8);
     });
 
     it("renders column gap input with current value", () => {
       render(<Sidebar />);
-      const input = screen.getByTestId("column-gap-input") as HTMLInputElement;
-      expect(input.value).toBe("8");
+      expect(spin("Column")).toHaveValue(8);
     });
 
     it("updates row gap when input changes", async () => {
       render(<Sidebar />);
-      const input = screen.getByTestId("row-gap-input");
+      const input = spin("Row");
       await userEvent.clear(input);
       await userEvent.type(input, "16");
       expect(useGridStore.getState().gap.row).toBe(16);
@@ -140,7 +139,7 @@ describe("Sidebar", () => {
 
     it("updates column gap when input changes", async () => {
       render(<Sidebar />);
-      const input = screen.getByTestId("column-gap-input");
+      const input = spin("Column");
       await userEvent.clear(input);
       await userEvent.type(input, "24");
       expect(useGridStore.getState().gap.column).toBe(24);
@@ -150,62 +149,62 @@ describe("Sidebar", () => {
   describe("alignment section", () => {
     it("renders justify-items dropdown with current value", () => {
       render(<Sidebar />);
-      const select = screen.getByTestId(
-        "align-justifyItems",
-      ) as HTMLSelectElement;
-      expect(select.value).toBe("stretch");
+      expect(combo("justify-items")).toHaveValue("stretch");
     });
 
     it("updates justifyItems when dropdown changes", async () => {
       render(<Sidebar />);
-      const select = screen.getByTestId("align-justifyItems");
+      const select = combo("justify-items");
       await userEvent.selectOptions(select, "center");
       expect(useGridStore.getState().justifyItems).toBe("center");
     });
 
     it("renders align-items dropdown", () => {
       render(<Sidebar />);
-      expect(screen.getByTestId("align-alignItems")).toBeInTheDocument();
+      expect(combo("align-items")).toBeInTheDocument();
     });
 
     it("renders justify-content dropdown", () => {
       render(<Sidebar />);
-      expect(screen.getByTestId("align-justifyContent")).toBeInTheDocument();
+      expect(combo("justify-content")).toBeInTheDocument();
     });
 
     it("renders align-content dropdown", () => {
       render(<Sidebar />);
-      expect(screen.getByTestId("align-alignContent")).toBeInTheDocument();
+      expect(combo("align-content")).toBeInTheDocument();
     });
 
     it("updates alignContent when dropdown changes", async () => {
       render(<Sidebar />);
-      const select = screen.getByTestId("align-alignContent");
+      const select = combo("align-content");
       await userEvent.selectOptions(select, "space-between");
       expect(useGridStore.getState().alignContent).toBe("space-between");
     });
 
     it.each([
-      ["justify-items", "align-justifyItems"],
-      ["align-items", "align-alignItems"],
-      ["justify-content", "align-justifyContent"],
-      ["align-content", "align-alignContent"],
-    ])("names the %s dropdown after its label", (name, testId) => {
-      render(<Sidebar />);
-      const select = screen.getByRole("combobox", { name });
-      expect(select).toBe(screen.getByTestId(testId));
-    });
+      ["justify-items", "justifyItems", "start"],
+      ["align-items", "alignItems", "end"],
+      ["justify-content", "justifyContent", "space-around"],
+      ["align-content", "alignContent", "space-evenly"],
+    ] as const)(
+      "names the %s dropdown after its label",
+      (name, property, value) => {
+        useGridStore.getState().setAlignment(property, value);
+        render(<Sidebar />);
+        expect(combo(name)).toHaveValue(value);
+      },
+    );
   });
 
   describe("items section", () => {
     it("renders add item button", () => {
       render(<Sidebar />);
-      expect(screen.getByTestId("add-item-btn")).toBeInTheDocument();
+      expect(button("+ Add Item")).toBeInTheDocument();
     });
 
     it("adds an item when add button is clicked", async () => {
       render(<Sidebar />);
-      await userEvent.click(screen.getByTestId("add-item-btn"));
+      await userEvent.click(button("+ Add Item"));
       expect(useGridStore.getState().items).toHaveLength(1);
     });
 
@@ -213,7 +212,9 @@ describe("Sidebar", () => {
       useGridStore.getState().addItem();
       useGridStore.getState().addItem();
       render(<Sidebar />);
-      const itemEntries = screen.getAllByTestId(/^sidebar-item-/);
+      const itemEntries = itemList().getAllByRole("button", {
+        name: /^Item \d+$/,
+      });
       expect(itemEntries).toHaveLength(2);
     });
 
@@ -221,7 +222,7 @@ describe("Sidebar", () => {
       useGridStore.getState().addItem();
       const item = useGridStore.getState().items[0];
       render(<Sidebar />);
-      await userEvent.click(screen.getByTestId(`sidebar-item-${item.id}`));
+      await userEvent.click(itemList().getByRole("button", { name: "Item 1" }));
       expect(useGridStore.getState().selectedItemId).toBe(item.id);
     });
 
@@ -230,10 +231,10 @@ describe("Sidebar", () => {
       const item = useGridStore.getState().items[0];
       useGridStore.getState().selectItem(item.id);
       render(<Sidebar />);
-      expect(screen.getByTestId("item-col-start")).toBeInTheDocument();
-      expect(screen.getByTestId("item-col-end")).toBeInTheDocument();
-      expect(screen.getByTestId("item-row-start")).toBeInTheDocument();
-      expect(screen.getByTestId("item-row-end")).toBeInTheDocument();
+      expect(spin("col start")).toBeInTheDocument();
+      expect(spin("col end")).toBeInTheDocument();
+      expect(spin("row start")).toBeInTheDocument();
+      expect(spin("row end")).toBeInTheDocument();
     });
 
     it("updates item grid position from edit controls", async () => {
@@ -241,7 +242,7 @@ describe("Sidebar", () => {
       const item = useGridStore.getState().items[0];
       useGridStore.getState().selectItem(item.id);
       render(<Sidebar />);
-      const colEnd = screen.getByTestId("item-col-end") as HTMLInputElement;
+      const colEnd = spin("col end");
       fireEvent.change(colEnd, { target: { value: "3" } });
       expect(useGridStore.getState().items[0].gridColumnEnd).toBe(3);
     });
@@ -252,14 +253,14 @@ describe("Sidebar", () => {
       const [first, second] = useGridStore.getState().items;
       useGridStore.getState().selectItem(first.id);
       render(<Sidebar />);
-      const rows = within(screen.getByRole("list")).getAllByRole("listitem");
+      const rows = itemList().getAllByRole("listitem");
       expect(rows).toHaveLength(2);
-      expect(screen.getByTestId(`sidebar-item-${first.id}`)).toHaveClass(
+      expect(itemList().getByRole("button", { name: first.label })).toHaveClass(
         "group-hover:brightness-95",
       );
-      expect(screen.getByTestId(`sidebar-item-${second.id}`)).toHaveClass(
-        "group-hover:bg-[var(--color-bg-tertiary)]",
-      );
+      expect(
+        itemList().getByRole("button", { name: second.label }),
+      ).toHaveClass("group-hover:bg-[var(--color-bg-tertiary)]");
     });
 
     it("names an unlabelled item 'Untitled item'", () => {
@@ -268,23 +269,19 @@ describe("Sidebar", () => {
       useGridStore.getState().updateItem(item.id, { label: "" });
       render(<Sidebar />);
       expect(
-        screen.getByTestId(`sidebar-item-${item.id}`),
-      ).toHaveAccessibleName("Untitled item");
+        itemList().getByRole("button", { name: "Untitled item" }),
+      ).toHaveAttribute("aria-pressed", "false");
     });
 
     it("marks + Add Item as type=button", () => {
       render(<Sidebar />);
-      expect(screen.getByTestId("add-item-btn")).toHaveAttribute(
-        "type",
-        "button",
-      );
+      expect(button("+ Add Item")).toHaveAttribute("type", "button");
     });
 
     it("removes an item when remove button is clicked", async () => {
       useGridStore.getState().addItem();
-      const item = useGridStore.getState().items[0];
       render(<Sidebar />);
-      const removeBtn = screen.getByTestId(`remove-item-${item.id}`);
+      const removeBtn = button("Remove Item 1");
       await userEvent.click(removeBtn);
       expect(useGridStore.getState().items).toHaveLength(0);
     });
@@ -441,28 +438,28 @@ describe("Sidebar", () => {
   describe("info tooltips", () => {
     it("shows a units explainer on the tracks section", () => {
       render(<Sidebar />);
-      expect(screen.getByTestId("infotip-units")).toBeInTheDocument();
+      expect(infoTip("units")).toBeInTheDocument();
     });
 
     it("shows a gap explainer", () => {
       render(<Sidebar />);
-      expect(screen.getByTestId("infotip-gap")).toBeInTheDocument();
+      expect(infoTip("gap")).toBeInTheDocument();
     });
 
     it("shows an explainer on each alignment control", () => {
       render(<Sidebar />);
-      expect(screen.getByTestId("infotip-justify-items")).toBeInTheDocument();
-      expect(screen.getByTestId("infotip-align-items")).toBeInTheDocument();
-      expect(screen.getByTestId("infotip-justify-content")).toBeInTheDocument();
-      expect(screen.getByTestId("infotip-align-content")).toBeInTheDocument();
+      expect(infoTip("justify-items")).toBeInTheDocument();
+      expect(infoTip("align-items")).toBeInTheDocument();
+      expect(infoTip("justify-content")).toBeInTheDocument();
+      expect(infoTip("align-content")).toBeInTheDocument();
     });
 
     it("shows grid-lines and self-align explainers for a selected item", () => {
       useGridStore.getState().addItem();
       useGridStore.getState().selectItem(useGridStore.getState().items[0].id);
       render(<Sidebar />);
-      expect(screen.getByTestId("infotip-grid-lines")).toBeInTheDocument();
-      expect(screen.getByTestId("infotip-self-align")).toBeInTheDocument();
+      expect(infoTip("grid-lines")).toBeInTheDocument();
+      expect(infoTip("self-align")).toBeInTheDocument();
     });
   });
 });

@@ -14,11 +14,14 @@ beforeEach(() => {
   });
 });
 
+const button = (name: string) => screen.getByRole("button", { name });
+const menuItem = (name: string) => screen.getByRole("menuitem", { name });
+const presetsButton = () => button("Presets");
+
 describe("Grid sidebar item rows", () => {
   it("are buttons that report whether they are selected", () => {
     render(<ItemList />);
-    const [first] = useGridStore.getState().items;
-    const row = screen.getByTestId(`sidebar-item-${first.id}`);
+    const row = button("Item 1");
     expect(row.tagName).toBe("BUTTON");
     expect(row).toHaveAttribute("aria-pressed", "false");
   });
@@ -27,7 +30,7 @@ describe("Grid sidebar item rows", () => {
     const user = userEvent.setup();
     render(<ItemList />);
     const [first] = useGridStore.getState().items;
-    const row = screen.getByTestId(`sidebar-item-${first.id}`);
+    const row = button("Item 1");
     // Tab order: "+ Add Item", then the first row.
     await user.tab();
     await user.tab();
@@ -41,7 +44,7 @@ describe("Grid sidebar item rows", () => {
     const user = userEvent.setup();
     render(<ItemList />);
     const second = useGridStore.getState().items[1];
-    screen.getByTestId(`sidebar-item-${second.id}`).focus();
+    button("Item 2").focus();
     await user.keyboard(" ");
     expect(useGridStore.getState().selectedItemId).toBe(second.id);
   });
@@ -50,8 +53,8 @@ describe("Grid sidebar item rows", () => {
     const user = userEvent.setup();
     render(<ItemList />);
     const [first] = useGridStore.getState().items;
-    const row = screen.getByTestId(`sidebar-item-${first.id}`);
-    const remove = screen.getByTestId(`remove-item-${first.id}`);
+    const row = button("Item 1");
+    const remove = button("Remove Item 1");
     expect(row.contains(remove)).toBe(false);
     await user.click(remove);
     expect(useGridStore.getState().items.map((i) => i.id)).not.toContain(
@@ -65,63 +68,62 @@ describe("Removing a grid item with the keyboard", () => {
   it("moves focus to the next item's row", async () => {
     const user = userEvent.setup();
     render(<ItemList />);
-    const [first, second] = useGridStore.getState().items;
-    screen.getByTestId(`remove-item-${first.id}`).focus();
+    button("Remove Item 1").focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByTestId(`sidebar-item-${second.id}`)).toHaveFocus();
+    expect(button("Item 2")).toHaveFocus();
   });
 
   it("moves focus to the previous row when the last row is removed", async () => {
     const user = userEvent.setup();
     render(<ItemList />);
-    const [first, second] = useGridStore.getState().items;
-    screen.getByTestId(`remove-item-${second.id}`).focus();
+    button("Remove Item 2").focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByTestId(`sidebar-item-${first.id}`)).toHaveFocus();
+    expect(button("Item 1")).toHaveFocus();
   });
 
   it("moves focus to + Add Item when no rows are left", async () => {
     const user = userEvent.setup();
     render(<ItemList />);
-    const [first, second] = useGridStore.getState().items;
-    screen.getByTestId(`remove-item-${first.id}`).focus();
+    button("Remove Item 1").focus();
     await user.keyboard("{Enter}");
-    screen.getByTestId(`remove-item-${second.id}`).focus();
+    button("Remove Item 2").focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByTestId("add-item-btn")).toHaveFocus();
+    expect(button("+ Add Item")).toHaveFocus();
   });
 });
 
+// Remove buttons are named by position, so the neighbour that takes a removed
+// track's place takes its number too. The element is captured before removal.
 describe("Removing a track with the keyboard", () => {
   it("moves focus to the next track's remove button", async () => {
     const user = userEvent.setup();
     render(<TrackList type="columns" />);
-    const [first, second] = useGridStore.getState().columns;
-    screen.getByTestId(`remove-track-${first.id}`).focus();
+    const next = button("Remove column 2");
+    button("Remove column 1").focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByTestId(`remove-track-${second.id}`)).toHaveFocus();
+    expect(next).toHaveFocus();
+    expect(next).toHaveAccessibleName("Remove column 1");
   });
 
   it("moves focus to the previous remove button when the last track is removed", async () => {
     const user = userEvent.setup();
     render(<TrackList type="rows" />);
-    const rows = useGridStore.getState().rows;
-    const last = rows[rows.length - 1];
-    const previous = rows[rows.length - 2];
-    screen.getByTestId(`remove-track-${last.id}`).focus();
+    const previous = button("Remove row 2");
+    button("Remove row 3").focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByTestId(`remove-track-${previous.id}`)).toHaveFocus();
+    expect(previous).toHaveFocus();
+    expect(previous).toHaveAccessibleName("Remove row 2");
   });
 
   it("moves focus to + Add when no tracks are left", async () => {
     const user = userEvent.setup();
     render(<TrackList type="columns" />);
-    for (const column of useGridStore.getState().columns) {
-      screen.getByTestId(`remove-track-${column.id}`).focus();
+    for (let left = useGridStore.getState().columns.length; left > 0; left--) {
+      button("Remove column 1").focus();
       await user.keyboard("{Enter}");
     }
     expect(useGridStore.getState().columns).toHaveLength(0);
-    expect(screen.getByTestId("add-column-btn")).toHaveFocus();
+    expect(button("+ Add")).toHaveFocus();
   });
 });
 
@@ -129,31 +131,31 @@ describe("Presets menu keyboard", () => {
   async function openMenu() {
     const user = userEvent.setup();
     render(<PresetMenu />);
-    await user.click(screen.getByTestId("presets-btn"));
+    await user.click(presetsButton());
     return user;
   }
 
   it("focuses the first preset when it opens", async () => {
     await openMenu();
-    expect(screen.getByTestId("preset-holy-grail")).toHaveFocus();
+    expect(menuItem("Holy Grail")).toHaveFocus();
   });
 
   it("moves with ArrowDown and ArrowUp, wrapping at the ends", async () => {
     const user = await openMenu();
     await user.keyboard("{ArrowDown}");
-    expect(screen.getByTestId("preset-app-shell")).toHaveFocus();
+    expect(menuItem("App Shell")).toHaveFocus();
     await user.keyboard("{ArrowUp}{ArrowUp}");
-    expect(screen.getByTestId("preset-gallery")).toHaveFocus();
+    expect(menuItem("Gallery")).toHaveFocus();
     await user.keyboard("{ArrowDown}");
-    expect(screen.getByTestId("preset-holy-grail")).toHaveFocus();
+    expect(menuItem("Holy Grail")).toHaveFocus();
   });
 
   it("jumps with Home and End", async () => {
     const user = await openMenu();
     await user.keyboard("{End}");
-    expect(screen.getByTestId("preset-gallery")).toHaveFocus();
+    expect(menuItem("Gallery")).toHaveFocus();
     await user.keyboard("{Home}");
-    expect(screen.getByTestId("preset-holy-grail")).toHaveFocus();
+    expect(menuItem("Holy Grail")).toHaveFocus();
   });
 
   it("loads the focused preset with Enter and returns focus to the button", async () => {
@@ -162,21 +164,21 @@ describe("Presets menu keyboard", () => {
     expect(useGridStore.getState().items.map((i) => i.label)).toContain(
       "Stats",
     );
-    expect(screen.queryByTestId("presets-menu")).toBeNull();
-    expect(screen.getByTestId("presets-btn")).toHaveFocus();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(presetsButton()).toHaveFocus();
   });
 
   it("closes with Escape and returns focus to the button", async () => {
     const user = await openMenu();
     await user.keyboard("{ArrowDown}{Escape}");
-    expect(screen.queryByTestId("presets-menu")).toBeNull();
-    expect(screen.getByTestId("presets-btn")).toHaveFocus();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(presetsButton()).toHaveFocus();
   });
 
   it("closes when Tab moves focus out of the menu", async () => {
     const user = await openMenu();
     await user.tab();
-    expect(screen.queryByTestId("presets-menu")).toBeNull();
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("closes without stealing focus when clicking outside", async () => {
@@ -187,9 +189,9 @@ describe("Presets menu keyboard", () => {
         <button>elsewhere</button>
       </>,
     );
-    await user.click(screen.getByTestId("presets-btn"));
+    await user.click(presetsButton());
     await user.click(screen.getByText("elsewhere"));
-    expect(screen.queryByTestId("presets-menu")).toBeNull();
+    expect(screen.queryByRole("menu")).toBeNull();
     expect(screen.getByText("elsewhere")).toHaveFocus();
   });
 });
