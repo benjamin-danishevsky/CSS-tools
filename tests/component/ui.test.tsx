@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { Select } from "../../src/components/ui/Select";
+import { ItemRow } from "../../src/components/ui/ItemRow";
 import { ALIGNMENT_VALUES } from "../../src/types/grid";
 
 describe("Select", () => {
@@ -137,5 +138,100 @@ describe("Select", () => {
     const select = screen.getByRole("combobox", { name: "align-content" });
     expect(select).toBeDisabled();
     expect(select).toHaveAccessibleDescription("Only applies when wrapping");
+  });
+});
+
+describe("ItemRow", () => {
+  function renderRow(props: Partial<Parameters<typeof ItemRow>[0]> = {}) {
+    const onSelect = vi.fn();
+    render(
+      <ul>
+        <ItemRow
+          label="Header"
+          color="#ff0000"
+          selected={false}
+          onSelect={onSelect}
+          testId="row"
+          {...props}
+        />
+      </ul>,
+    );
+    return { onSelect };
+  }
+
+  it("is a list item holding a button named by the label", () => {
+    renderRow();
+    const item = screen.getByRole("listitem");
+    const button = screen.getByRole("button", { name: "Header" });
+    expect(item).toContainElement(button);
+    expect(button).toBe(screen.getByTestId("row"));
+    expect(button).toHaveAttribute("type", "button");
+  });
+
+  it("falls back to 'Untitled item' for an empty label", () => {
+    renderRow({ label: "" });
+    expect(
+      screen.getByRole("button", { name: "Untitled item" }),
+    ).toBeInTheDocument();
+  });
+
+  it("reports selection with aria-pressed", () => {
+    const { rerender } = render(
+      <ul>
+        <ItemRow
+          label="A"
+          color="#000"
+          selected={false}
+          onSelect={() => {}}
+          testId="row"
+        />
+      </ul>,
+    );
+    expect(screen.getByTestId("row")).toHaveAttribute("aria-pressed", "false");
+    rerender(
+      <ul>
+        <ItemRow
+          label="A"
+          color="#000"
+          selected
+          onSelect={() => {}}
+          testId="row"
+        />
+      </ul>,
+    );
+    expect(screen.getByTestId("row")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("calls onSelect when clicked", async () => {
+    const { onSelect } = renderRow();
+    await userEvent.click(screen.getByRole("button", { name: "Header" }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("has hover styles for both states that no inline background overrides", () => {
+    renderRow({ selected: true, testId: "on" });
+    const on = screen.getByTestId("on");
+    expect(on).toHaveClass("hover:brightness-95");
+    expect(on.style.backgroundColor).toBe("");
+  });
+
+  it("has a hover background when not selected", () => {
+    renderRow();
+    expect(screen.getByTestId("row")).toHaveClass(
+      "hover:bg-[var(--color-bg-tertiary)]",
+    );
+  });
+
+  it("renders the remove slot inside the row but outside the select button", () => {
+    renderRow({
+      remove: (
+        <button type="button" aria-label="Remove Header">
+          ×
+        </button>
+      ),
+    });
+    const remove = screen.getByRole("button", { name: "Remove Header" });
+    expect(screen.getByRole("listitem")).toContainElement(remove);
+    expect(screen.getByTestId("row").contains(remove)).toBe(false);
   });
 });

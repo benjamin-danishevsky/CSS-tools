@@ -254,6 +254,40 @@ describe("Sidebar", () => {
       expect(useGridStore.getState().items[0].gridColumnEnd).toBe(3);
     });
 
+    it("shows items as a list with hoverable rows", () => {
+      useGridStore.getState().addItem();
+      useGridStore.getState().addItem();
+      const [first, second] = useGridStore.getState().items;
+      useGridStore.getState().selectItem(first.id);
+      render(<Sidebar />);
+      const rows = within(screen.getByRole("list")).getAllByRole("listitem");
+      expect(rows).toHaveLength(2);
+      expect(screen.getByTestId(`sidebar-item-${first.id}`)).toHaveClass(
+        "hover:brightness-95",
+      );
+      expect(screen.getByTestId(`sidebar-item-${second.id}`)).toHaveClass(
+        "hover:bg-[var(--color-bg-tertiary)]",
+      );
+    });
+
+    it("names an unlabelled item 'Untitled item'", () => {
+      useGridStore.getState().addItem();
+      const item = useGridStore.getState().items[0];
+      useGridStore.getState().updateItem(item.id, { label: "" });
+      render(<Sidebar />);
+      expect(
+        screen.getByTestId(`sidebar-item-${item.id}`),
+      ).toHaveAccessibleName("Untitled item");
+    });
+
+    it("marks + Add Item as type=button", () => {
+      render(<Sidebar />);
+      expect(screen.getByTestId("add-item-btn")).toHaveAttribute(
+        "type",
+        "button",
+      );
+    });
+
     it("removes an item when remove button is clicked", async () => {
       useGridStore.getState().addItem();
       const item = useGridStore.getState().items[0];

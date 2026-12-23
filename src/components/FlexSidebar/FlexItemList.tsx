@@ -4,6 +4,7 @@ import { useFlexStore } from "../../store/flexStore";
 import { FLEX_ALIGN_ITEMS_VALUES, FLEX_BASIS_UNITS } from "../../types/flex";
 import type { FlexBasisUnit, FlexItem } from "../../types/flex";
 import { Field } from "../ui/Field";
+import { ItemRow } from "../ui/ItemRow";
 import { NumberField } from "../ui/NumberField";
 import { SectionHeader } from "../ui/SectionHeader";
 import { Select } from "../ui/Select";
@@ -229,29 +230,14 @@ export default function FlexItemList() {
 
       <ul className="flex flex-col gap-1">
         {items.map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              data-testid="flex-item-row"
-              aria-pressed={item.id === selectedItemId}
-              onClick={() => selectItem(item.id)}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition ${
-                item.id === selectedItemId
-                  ? "bg-[var(--color-accent-bg)] hover:brightness-95"
-                  : "bg-transparent hover:bg-[var(--color-bg-tertiary)]"
-              }`}
-              style={{ color: "var(--color-text)" }}
-            >
-              <span
-                aria-hidden="true"
-                className="h-3 w-3 shrink-0 rounded-sm"
-                style={{ backgroundColor: item.color }}
-              />
-              <span className="flex-1 truncate">
-                {item.label || "Untitled item"}
-              </span>
-            </button>
-          </li>
+          <ItemRow
+            key={item.id}
+            label={item.label}
+            color={item.color}
+            selected={item.id === selectedItemId}
+            onSelect={() => selectItem(item.id)}
+            testId="flex-item-row"
+          />
         ))}
       </ul>
 

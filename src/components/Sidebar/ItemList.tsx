@@ -3,6 +3,7 @@ import { useGridStore } from "../../store/gridStore";
 import { ALIGNMENT_VALUES } from "../../types/grid";
 import InfoTip from "../InfoTip";
 import { Field } from "../ui/Field";
+import { ItemRow } from "../ui/ItemRow";
 import { NumberField } from "../ui/NumberField";
 import { SectionHeader } from "../ui/SectionHeader";
 import { Select } from "../ui/Select";
@@ -43,6 +44,7 @@ export default function ItemList() {
         action={
           <button
             ref={addRef}
+            type="button"
             data-testid="add-item-btn"
             onClick={() => addItem()}
             className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
@@ -56,52 +58,34 @@ export default function ItemList() {
         }
       />
 
-      <div className="flex flex-col gap-1">
-        {items.map((item) => {
-          const isSelected = item.id === selectedItemId;
-          return (
-            <div
-              key={item.id}
-              className="flex items-center gap-1 rounded-md transition-colors"
-              style={{
-                backgroundColor: isSelected
-                  ? "var(--color-accent-bg)"
-                  : "transparent",
-              }}
-            >
-              <button
-                type="button"
-                ref={(el) => {
-                  if (el) rowRefs.current.set(item.id, el);
-                  else rowRefs.current.delete(item.id);
-                }}
-                data-testid={`sidebar-item-${item.id}`}
-                aria-pressed={isSelected}
-                onClick={() => selectItem(item.id)}
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs"
-                style={{ color: "var(--color-text)" }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-3 w-3 shrink-0 rounded-sm"
-                  style={{ backgroundColor: item.color }}
-                />
-                <span className="flex-1 truncate">{item.label}</span>
-              </button>
+      <ul className="flex flex-col gap-1">
+        {items.map((item) => (
+          <ItemRow
+            key={item.id}
+            label={item.label}
+            color={item.color}
+            selected={item.id === selectedItemId}
+            onSelect={() => selectItem(item.id)}
+            testId={`sidebar-item-${item.id}`}
+            buttonRef={(el) => {
+              if (el) rowRefs.current.set(item.id, el);
+              else rowRefs.current.delete(item.id);
+            }}
+            remove={
               <button
                 type="button"
                 data-testid={`remove-item-${item.id}`}
                 onClick={() => removeAndKeepFocus(item.id)}
-                className="mr-1 rounded px-1 text-xs transition-colors"
+                className="rounded px-1 text-xs transition-colors"
                 style={{ color: "var(--color-danger)" }}
                 aria-label={`Remove ${item.label}`}
               >
                 ×
               </button>
-            </div>
-          );
-        })}
-      </div>
+            }
+          />
+        ))}
+      </ul>
 
       {selectedItem && (
         <div
