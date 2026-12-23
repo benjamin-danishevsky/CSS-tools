@@ -222,8 +222,17 @@ describe("flexStore actions", () => {
   });
 
   it("keeps at most 50 undo steps", () => {
-    for (let i = 1; i <= 60; i++) state().setGap({ row: 100 + i });
-    expect(history().pastStates).toHaveLength(50);
+    // Changes under 500ms apart are grouped, so space them out.
+    vi.useFakeTimers();
+    try {
+      for (let i = 1; i <= 60; i++) {
+        vi.advanceTimersByTime(600);
+        state().setGap({ row: 100 + i });
+      }
+      expect(history().pastStates).toHaveLength(50);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reset restores defaults", () => {

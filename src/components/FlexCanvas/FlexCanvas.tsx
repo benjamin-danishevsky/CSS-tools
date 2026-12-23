@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useFlexStore } from "../../store/flexStore";
 import { findDropIndex, type ItemRect } from "../../lib/flexDragMath";
 import type { FlexBasis } from "../../types/flex";
+import { textColorOn } from "../../lib/textColor";
 
 interface ItemDrag {
   id: string;
@@ -29,25 +30,6 @@ function releasePointer(element: Element, pointerId: number) {
 
 function basisToCSS({ value, unit }: FlexBasis): string {
   return unit === "auto" ? "auto" : `${value}${unit}`;
-}
-
-function channel(hex: string): number {
-  const s = parseInt(hex, 16) / 255;
-  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-}
-
-/**
- * Black or white, whichever contrasts more with a `#rrggbb` background; the
- * better of the two is always at least 4.5:1. Other colour formats get white.
- */
-function textColorOn(background: string): string {
-  const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(background);
-  if (!match) return "#fff";
-  const [, r, g, b] = match;
-  const luminance =
-    0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-  // Above this luminance black contrasts more than white does.
-  return luminance > 0.179 ? "#000" : "#fff";
 }
 
 export default function FlexCanvas() {

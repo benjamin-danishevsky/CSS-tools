@@ -12,6 +12,9 @@ import type {
 } from "../types/flex";
 import { ITEM_COLORS } from "../lib/itemColors";
 import { maxIdNumber } from "../lib/idCounter";
+import { createUndoGrouping, sameIgnoringIds } from "../lib/undoGrouping";
+
+const undoGrouping = createUndoGrouping();
 
 /** The undoable and saved part of the state: everything but the selection. */
 type FlexLayout = Omit<FlexState, "selectedItemId">;
@@ -308,8 +311,23 @@ let temporalStore: {
 
 export const useFlexStore = create<FlexStore>()(
   temporal(
-    persist(
-      (set) => ({
+    persist((set, get) => {
+      /**
+       * Reset / load a preset: always its own undo step, and no step at all
+       * (just clear the selection) when the layout already matches.
+       */
+      const replaceLayout = (next: FlexState) => {
+        if (sameIgnoringIds(toLayout(get()), toLayout(next))) {
+          set({ selectedItemId: null });
+          undoGrouping.breakGroup();
+          return;
+        }
+        undoGrouping.breakGroup();
+        set(next);
+        undoGrouping.breakGroup();
+      };
+
+      return {
         ...makeInitialState(),
 
         setContainer: (property, value) => set({ [property]: value }),
@@ -363,22 +381,23 @@ export const useFlexStore = create<FlexStore>()(
 
         selectItem: (id) => set({ selectedItemId: id }),
 
-        reset: () => set(makeInitialState()),
+        reset: () => replaceLayout(makeInitialState()),
 
         loadPreset: (preset) =>
-          set({ ...makeInitialState(), ...PRESETS[preset]() }),
+          replaceLayout({ ...makeInitialState(), ...PRESETS[preset]() }),
 
         undo: () => {
           temporalStore.getState().undo();
+          undoGrouping.breakGroup();
           saveLayout();
         },
         redo: () => {
           temporalStore.getState().redo();
+          undoGrouping.breakGroup();
           saveLayout();
         },
-      }),
-      persistOptions,
-    ),
+      };
+    }, persistOptions),
     {
       limit: 50,
       // Selection is transient, so it is left out of history. The guard is for
@@ -388,6 +407,7 @@ export const useFlexStore = create<FlexStore>()(
       // zundo records every set() unless told nothing changed. `toLayout`
       // keeps `items` and `gap` by reference, so shallow comparison is enough.
       equality: shallow,
+      handleSet: (record) => undoGrouping.handleSet(record),
     },
   ),
 );
@@ -396,3 +416,5 @@ temporalStore = useFlexStore.temporal;
 
 // Restoring a saved layout must not be an undo step.
 useFlexStore.temporal.getState().clear();
+// Nor does it start an undo group: the first real edit is always recorded.
+undoGrouping.breakGroup();
