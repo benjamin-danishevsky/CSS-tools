@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { temporal } from "zundo";
+import { persist } from "zustand/middleware";
 import type {
   GridState,
   GridStore,
@@ -7,6 +8,7 @@ import type {
   GridItem,
 } from "../types/grid";
 import { ITEM_COLORS } from "../lib/itemColors";
+import { maxIdNumber } from "../lib/idCounter";
 
 let trackCounter = 0;
 let itemCounter = 0;
@@ -528,6 +530,132 @@ const PRESETS = {
   gallery: makeGalleryPreset,
 } as const;
 
+// The fields that are both undoable and saved: the grid data, without the
+// transient selection or the (stable) action functions.
+function pickLayout(state: GridState) {
+  return {
+    columns: state.columns,
+    rows: state.rows,
+    gap: state.gap,
+    justifyItems: state.justifyItems,
+    alignItems: state.alignItems,
+    justifyContent: state.justifyContent,
+    alignContent: state.alignContent,
+    items: state.items,
+    gridTemplateAreas: state.gridTemplateAreas,
+  };
+}
+
+type GridLayout = ReturnType<typeof pickLayout>;
+
+const TRACK_UNITS: readonly unknown[] = ["fr", "px", "%", "auto"];
+const ALIGNMENTS: readonly unknown[] = ["start", "end", "center", "stretch"];
+const CONTENT_ALIGNMENTS: readonly unknown[] = [
+  ...ALIGNMENTS,
+  "space-between",
+  "space-around",
+  "space-evenly",
+];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isSize(value: unknown): boolean {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function isTrackList(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(
+      (t: unknown) =>
+        isRecord(t) &&
+        typeof t.id === "string" &&
+        isSize(t.value) &&
+        TRACK_UNITS.includes(t.unit),
+    )
+  );
+}
+
+function isLinePair(start: unknown, end: unknown): boolean {
+  return (
+    Number.isInteger(start) &&
+    Number.isInteger(end) &&
+    (start as number) < (end as number)
+  );
+}
+
+function isSelfAlignment(value: unknown): boolean {
+  return value === undefined || ALIGNMENTS.includes(value);
+}
+
+function isItem(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.label === "string" &&
+    typeof value.color === "string" &&
+    isLinePair(value.gridColumnStart, value.gridColumnEnd) &&
+    isLinePair(value.gridRowStart, value.gridRowEnd) &&
+    isSelfAlignment(value.justifySelf) &&
+    isSelfAlignment(value.alignSelf)
+  );
+}
+
+function isTemplateAreas(value: unknown): boolean {
+  return (
+    value === null ||
+    (Array.isArray(value) &&
+      value.every(
+        (row: unknown) =>
+          Array.isArray(row) &&
+          row.every((name: unknown) => typeof name === "string"),
+      ))
+  );
+}
+
+/** Whether saved data is a grid layout that is safe to restore. */
+export function isGridLayout(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isTrackList(value.columns) &&
+    isTrackList(value.rows) &&
+    isRecord(value.gap) &&
+    isSize(value.gap.row) &&
+    isSize(value.gap.column) &&
+    ALIGNMENTS.includes(value.justifyItems) &&
+    ALIGNMENTS.includes(value.alignItems) &&
+    CONTENT_ALIGNMENTS.includes(value.justifyContent) &&
+    CONTENT_ALIGNMENTS.includes(value.alignContent) &&
+    Array.isArray(value.items) &&
+    value.items.every(isItem) &&
+    isTemplateAreas(value.gridTemplateAreas)
+  );
+}
+
+// Restored ids come from an earlier session, so move the counters past them.
+function seedIdCounters({ columns, rows, items }: GridLayout): void {
+  trackCounter = maxIdNumber(
+    [...columns, ...rows].map((t) => t.id),
+    "track-",
+  );
+  itemCounter = maxIdNumber(
+    items.map((item) => item.id),
+    "item-",
+  );
+}
+
+// zundo's undo/redo bypass `persist`, so write the result out explicitly.
+// Tracking is paused so that the write is not itself an undo step.
+function saveLayout(): void {
+  const { pause, resume } = useGridStore.temporal.getState();
+  pause();
+  useGridStore.setState({});
+  resume();
+}
+
 // Explicitly typed holder for the temporal (undo/redo) store. Annotating it
 // here — independent of `useGridStore` — lets the store's `undo`/`redo` actions
 // reference it without a circular inference on the store's own type.
@@ -537,126 +665,138 @@ let temporalStore: {
 
 export const useGridStore = create<GridStore>()(
   temporal(
-    (set) => ({
-      ...makeInitialState(),
+    persist<GridStore, [["temporal", unknown]], [], GridLayout>(
+      (set) => ({
+        ...makeInitialState(),
 
-      addColumn: (track) =>
-        set((state) => ({
-          columns: [
-            ...state.columns,
-            {
-              id: makeTrackId(),
-              value: track?.value ?? 1,
-              unit: track?.unit ?? "fr",
-            },
-          ],
-        })),
+        addColumn: (track) =>
+          set((state) => ({
+            columns: [
+              ...state.columns,
+              {
+                id: makeTrackId(),
+                value: track?.value ?? 1,
+                unit: track?.unit ?? "fr",
+              },
+            ],
+          })),
 
-      removeColumn: (id) =>
-        set((state) => ({
-          columns: state.columns.filter((c) => c.id !== id),
-        })),
+        removeColumn: (id) =>
+          set((state) => ({
+            columns: state.columns.filter((c) => c.id !== id),
+          })),
 
-      addRow: (track) =>
-        set((state) => ({
-          rows: [
-            ...state.rows,
-            {
-              id: makeTrackId(),
-              value: track?.value ?? 1,
-              unit: track?.unit ?? "fr",
-            },
-          ],
-        })),
+        addRow: (track) =>
+          set((state) => ({
+            rows: [
+              ...state.rows,
+              {
+                id: makeTrackId(),
+                value: track?.value ?? 1,
+                unit: track?.unit ?? "fr",
+              },
+            ],
+          })),
 
-      removeRow: (id) =>
-        set((state) => ({
-          rows: state.rows.filter((r) => r.id !== id),
-        })),
+        removeRow: (id) =>
+          set((state) => ({
+            rows: state.rows.filter((r) => r.id !== id),
+          })),
 
-      updateTrack: (type, id, update) =>
-        set((state) => ({
-          [type]: state[type].map((t: TrackDefinition) =>
-            t.id === id ? { ...t, ...update } : t,
-          ),
-        })),
+        updateTrack: (type, id, update) =>
+          set((state) => ({
+            [type]: state[type].map((t: TrackDefinition) =>
+              t.id === id ? { ...t, ...update } : t,
+            ),
+          })),
 
-      setGap: (gap) =>
-        set((state) => ({
-          gap: { ...state.gap, ...gap },
-        })),
+        setGap: (gap) =>
+          set((state) => ({
+            gap: { ...state.gap, ...gap },
+          })),
 
-      addItem: () =>
-        set((state) => {
-          const num = state.items.length + 1;
-          const newItem: GridItem = {
-            id: makeItemId(),
-            label: `Item ${num}`,
-            color: ITEM_COLORS[(num - 1) % ITEM_COLORS.length],
-            gridColumnStart: 1,
-            gridColumnEnd: 2,
-            gridRowStart: 1,
-            gridRowEnd: 2,
-          };
-          return { items: [...state.items, newItem] };
-        }),
+        addItem: () =>
+          set((state) => {
+            const num = state.items.length + 1;
+            const newItem: GridItem = {
+              id: makeItemId(),
+              label: `Item ${num}`,
+              color: ITEM_COLORS[(num - 1) % ITEM_COLORS.length],
+              gridColumnStart: 1,
+              gridColumnEnd: 2,
+              gridRowStart: 1,
+              gridRowEnd: 2,
+            };
+            return { items: [...state.items, newItem] };
+          }),
 
-      updateItem: (id, update) =>
-        set((state) => ({
-          items: state.items.map((item) =>
-            item.id === id ? { ...item, ...update } : item,
-          ),
-        })),
+        updateItem: (id, update) =>
+          set((state) => ({
+            items: state.items.map((item) =>
+              item.id === id ? { ...item, ...update } : item,
+            ),
+          })),
 
-      removeItem: (id) =>
-        set((state) => ({
-          items: state.items.filter((item) => item.id !== id),
-          selectedItemId:
-            state.selectedItemId === id ? null : state.selectedItemId,
-        })),
+        removeItem: (id) =>
+          set((state) => ({
+            items: state.items.filter((item) => item.id !== id),
+            selectedItemId:
+              state.selectedItemId === id ? null : state.selectedItemId,
+          })),
 
-      selectItem: (id) => set({ selectedItemId: id }),
+        selectItem: (id) => set({ selectedItemId: id }),
 
-      setAlignment: (property, value) => set({ [property]: value }),
+        setAlignment: (property, value) => set({ [property]: value }),
 
-      setGridTemplateAreas: (areas) => set({ gridTemplateAreas: areas }),
+        setGridTemplateAreas: (areas) => set({ gridTemplateAreas: areas }),
 
-      updateAreaName: (row, col, name) =>
-        set((state) => {
-          if (!state.gridTemplateAreas) return state;
-          const newAreas = state.gridTemplateAreas.map((r) => [...r]);
-          newAreas[row][col] = name;
-          return { gridTemplateAreas: newAreas };
-        }),
+        updateAreaName: (row, col, name) =>
+          set((state) => {
+            if (!state.gridTemplateAreas) return state;
+            const newAreas = state.gridTemplateAreas.map((r) => [...r]);
+            newAreas[row][col] = name;
+            return { gridTemplateAreas: newAreas };
+          }),
 
-      reset: () => set(makeInitialState()),
+        reset: () => set(makeInitialState()),
 
-      loadPreset: (preset) => {
-        const factory = PRESETS[preset];
-        set({ ...makeInitialState(), ...factory() });
+        loadPreset: (preset) => {
+          const factory = PRESETS[preset];
+          set({ ...makeInitialState(), ...factory() });
+        },
+
+        undo: () => {
+          temporalStore.getState().undo();
+          saveLayout();
+        },
+        redo: () => {
+          temporalStore.getState().redo();
+          saveLayout();
+        },
+      }),
+      {
+        name: "css-tools-grid-layout",
+        version: 1,
+        partialize: pickLayout,
+        merge: (persisted, current) => {
+          if (!isGridLayout(persisted)) return current;
+          const layout = pickLayout(persisted as GridState);
+          seedIdCounters(layout);
+          return { ...current, ...layout };
+        },
       },
-
-      undo: () => temporalStore.getState().undo(),
-      redo: () => temporalStore.getState().redo(),
-    }),
+    ),
     {
       limit: 50,
       // Track only the grid data — not the transient selection or the
       // (stable) action functions — so selecting an item is not an undo step.
-      partialize: (state) => ({
-        columns: state.columns,
-        rows: state.rows,
-        gap: state.gap,
-        justifyItems: state.justifyItems,
-        alignItems: state.alignItems,
-        justifyContent: state.justifyContent,
-        alignContent: state.alignContent,
-        items: state.items,
-        gridTemplateAreas: state.gridTemplateAreas,
-      }),
+      // `state` is undefined while persist hydrates, before the store exists.
+      partialize: (state) => state && pickLayout(state),
     },
   ),
 );
 
 // Resolve the temporal store after `useGridStore` is fully typed.
 temporalStore = useGridStore.temporal;
+// Restoring a saved layout is not an undo step.
+useGridStore.temporal.getState().clear();
