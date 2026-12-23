@@ -26,7 +26,13 @@ export interface PointerDrag<T> {
   onPointerMove: (e: React.PointerEvent) => void;
   onPointerUp: (e: React.PointerEvent) => void;
   onPointerCancel: (e: React.PointerEvent) => void;
-  /** Capture lost without a pointerup (e.g. the handle unmounted): cancel. */
+  /**
+   * Capture lost without a pointerup (e.g. the browser took the pointer for a
+   * gesture): cancel. If the handle element is removed from the document, the
+   * browser fires lostpointercapture on the document instead, so this handler
+   * does not run. The drag then stays active until Escape, the component
+   * unmounting, or the next pointerup on a handle that uses this hook.
+   */
   onLostPointerCapture: (e: React.PointerEvent) => void;
   /** Abandon the drag in progress, as Escape does. */
   cancel: () => void;
