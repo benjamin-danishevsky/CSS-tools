@@ -1,4 +1,6 @@
-export type TrackUnit = "fr" | "px" | "%" | "auto";
+/** Every track unit, in the order the UI lists them. */
+export const TRACK_UNITS = ["fr", "px", "%", "auto"] as const;
+export type TrackUnit = (typeof TRACK_UNITS)[number];
 
 export interface TrackDefinition {
   id: string;
@@ -6,9 +8,18 @@ export interface TrackDefinition {
   unit: TrackUnit;
 }
 
-export type AlignmentValue = "start" | "end" | "center" | "stretch";
-export type ContentAlignmentValue =
-  AlignmentValue | "space-between" | "space-around" | "space-evenly";
+/** Values for justify-items / align-items and the per-item self alignment. */
+export const ALIGNMENT_VALUES = ["start", "end", "center", "stretch"] as const;
+export type AlignmentValue = (typeof ALIGNMENT_VALUES)[number];
+
+/** Values for justify-content / align-content: the alignments plus spacing. */
+export const CONTENT_ALIGNMENT_VALUES = [
+  ...ALIGNMENT_VALUES,
+  "space-between",
+  "space-around",
+  "space-evenly",
+] as const;
+export type ContentAlignmentValue = (typeof CONTENT_ALIGNMENT_VALUES)[number];
 
 export interface GridItem {
   id: string;

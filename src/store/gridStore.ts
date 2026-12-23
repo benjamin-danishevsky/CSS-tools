@@ -2,6 +2,11 @@ import { create } from "zustand";
 import { temporal } from "zundo";
 import { persist } from "zustand/middleware";
 import { shallow } from "zustand/shallow";
+import {
+  ALIGNMENT_VALUES,
+  CONTENT_ALIGNMENT_VALUES,
+  TRACK_UNITS,
+} from "../types/grid";
 import type {
   GridState,
   GridStore,
@@ -552,14 +557,10 @@ function pickLayout(state: GridState) {
 
 type GridLayout = ReturnType<typeof pickLayout>;
 
-const TRACK_UNITS: readonly unknown[] = ["fr", "px", "%", "auto"];
-const ALIGNMENTS: readonly unknown[] = ["start", "end", "center", "stretch"];
-const CONTENT_ALIGNMENTS: readonly unknown[] = [
-  ...ALIGNMENTS,
-  "space-between",
-  "space-around",
-  "space-evenly",
-];
+// Widened so `includes` accepts unknown saved values.
+const UNITS: readonly unknown[] = TRACK_UNITS;
+const ALIGNMENTS: readonly unknown[] = ALIGNMENT_VALUES;
+const CONTENT_ALIGNMENTS: readonly unknown[] = CONTENT_ALIGNMENT_VALUES;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -577,7 +578,7 @@ function isTrackList(value: unknown): boolean {
         isRecord(t) &&
         typeof t.id === "string" &&
         isSize(t.value) &&
-        TRACK_UNITS.includes(t.unit),
+        UNITS.includes(t.unit),
     )
   );
 }
