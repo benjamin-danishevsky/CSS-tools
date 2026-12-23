@@ -20,7 +20,7 @@ import type {
 } from "../types/flex";
 import { ITEM_COLORS } from "../lib/itemColors";
 import { maxIdNumber } from "../lib/idCounter";
-import { createUndoGrouping, sameIgnoringIds } from "../lib/undoGrouping";
+import { createUndoGrouping } from "../lib/undoGrouping";
 import {
   hasUniqueIds,
   isOneOf,
@@ -28,6 +28,13 @@ import {
   isSize,
   toSize,
 } from "../lib/validate";
+import {
+  finishInit,
+  makeHistoryActions,
+  makeReplaceLayout,
+  temporalOptions,
+} from "./storeHelpers";
+import type { UndoableStore } from "./storeHelpers";
 
 const undoGrouping = createUndoGrouping();
 
@@ -246,38 +253,15 @@ const persistOptions: PersistOptions<FlexStore, FlexLayout> = {
   },
 };
 
-// zundo's undo/redo bypass `persist`, so write the result out explicitly.
-// Tracking is paused so that the write is not itself an undo step.
-function saveLayout(): void {
-  const { pause, resume } = useFlexStore.temporal.getState();
-  pause();
-  useFlexStore.setState({});
-  resume();
-}
-
-// Explicitly typed holder, as in gridStore.ts: lets `undo`/`redo` reference the
-// temporal store without a circular inference on the store's own type.
-let temporalStore: {
-  getState: () => { undo: () => void; redo: () => void };
-};
-
 export const useFlexStore = create<FlexStore>()(
   temporal(
     persist((set, get) => {
-      /**
-       * Reset / load a preset: always its own undo step, and no step at all
-       * (just clear the selection) when the layout already matches.
-       */
-      const replaceLayout = (next: FlexState) => {
-        if (sameIgnoringIds(toLayout(get()), toLayout(next))) {
-          set({ selectedItemId: null });
-          undoGrouping.breakGroup();
-          return;
-        }
-        undoGrouping.breakGroup();
-        set(next);
-        undoGrouping.breakGroup();
-      };
+      const replaceLayout = makeReplaceLayout<FlexState>(
+        set,
+        get,
+        toLayout,
+        undoGrouping,
+      );
 
       return {
         ...makeInitialState(),
@@ -338,35 +322,13 @@ export const useFlexStore = create<FlexStore>()(
         loadPreset: (preset) =>
           replaceLayout({ ...makeInitialState(), ...PRESETS[preset]() }),
 
-        undo: () => {
-          temporalStore.getState().undo();
-          undoGrouping.breakGroup();
-          saveLayout();
-        },
-        redo: () => {
-          temporalStore.getState().redo();
-          undoGrouping.breakGroup();
-          saveLayout();
-        },
+        // Looked up lazily, and annotated to avoid a circular inference:
+        // the store does not exist yet while it is built.
+        ...makeHistoryActions((): UndoableStore => useFlexStore, undoGrouping),
       };
     }, persistOptions),
-    {
-      limit: 50,
-      // Selection is transient, so it is left out of history. The guard is for
-      // hydration: persist restores while the store is still being created, when
-      // zundo sees no state yet. Without it persist swallows a TypeError.
-      partialize: (state) => state && toLayout(state),
-      // zundo records every set() unless told nothing changed. `toLayout`
-      // keeps `items` and `gap` by reference, so shallow comparison is enough.
-      equality: shallow,
-      handleSet: (record) => undoGrouping.handleSet(record),
-    },
+    temporalOptions<FlexStore, FlexLayout>(toLayout, undoGrouping),
   ),
 );
 
-temporalStore = useFlexStore.temporal;
-
-// Restoring a saved layout must not be an undo step.
-useFlexStore.temporal.getState().clear();
-// Nor does it start an undo group: the first real edit is always recorded.
-undoGrouping.breakGroup();
+finishInit(useFlexStore, undoGrouping);
