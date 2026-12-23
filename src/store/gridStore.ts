@@ -568,7 +568,6 @@ function isSize(value: unknown): boolean {
 function isTrackList(value: unknown): boolean {
   return (
     Array.isArray(value) &&
-    value.length > 0 &&
     value.every(
       (t: unknown) =>
         isRecord(t) &&
@@ -646,7 +645,10 @@ function repairTracks(value: unknown): unknown {
 
 function repairLines(start: unknown, end: unknown): [unknown, unknown] {
   if (!Number.isInteger(start) || !Number.isInteger(end)) return [start, end];
-  const [low, high] = [start as number, end as number].sort((a, b) => a - b);
+  // The inputs declare min=1; line 0 is invalid CSS.
+  const [low, high] = [start, end]
+    .map((line) => Math.max(line as number, 1))
+    .sort((a, b) => a - b);
   return [low, low === high ? low + 1 : high];
 }
 

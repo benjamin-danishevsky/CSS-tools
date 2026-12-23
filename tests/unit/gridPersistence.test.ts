@@ -120,6 +120,8 @@ describe("grid layout persistence", () => {
   it.each([
     ["reversed", 3, 1, 1, 3],
     ["equal", 2, 2, 2, 3],
+    ["negative", -1, -1, 1, 2],
+    ["zero-based", 0, 3, 1, 3],
   ])(
     "repairs %s item lines and keeps the rest",
     async (_name, start, end, wantStart, wantEnd) => {
@@ -174,6 +176,18 @@ describe("grid layout persistence", () => {
     },
   );
 
+  it.each(["columns", "rows"] as const)(
+    "keeps a layout with all %s removed",
+    async (axis) => {
+      const layout = validLayout();
+      const items = [layout.items[0], { ...layout.items[0], id: "item-8" }];
+      seed({ ...layout, [axis]: [], items });
+      const { useGridStore } = await loadStore();
+      expect(useGridStore.getState()[axis]).toEqual([]);
+      expect(useGridStore.getState().items).toEqual(items);
+    },
+  );
+
   it("does not let saved data overwrite store actions", async () => {
     seed({ ...validLayout(), addColumn: "nope" });
     const { useGridStore } = await loadStore();
@@ -225,8 +239,6 @@ describe("isGridLayout", () => {
   it.each<[string, unknown]>([
     ["null", null],
     ["a string", "layout"],
-    ["empty columns", { ...base, columns: [] }],
-    ["empty rows", { ...base, rows: [] }],
     ["numeric track id", { ...base, columns: [{ ...track, id: 1 }] }],
     ["negative track value", { ...base, rows: [{ ...track, value: -1 }] }],
     ["non-finite value", { ...base, rows: [{ ...track, value: null }] }],
