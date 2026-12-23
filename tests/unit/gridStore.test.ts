@@ -449,6 +449,49 @@ describe("gridStore", () => {
       expect(getState().gridTemplateAreas![0][1]).toBe("nav");
       expect(getState().gridTemplateAreas![0][0]).toBe("header");
     });
+
+    // Requirement: updateAreaName only ever writes a cell that exists, with a
+    // name a saved layout accepts on reload (a CSS identifier, or "." for an
+    // empty cell). Anything else is ignored and leaves the areas as they were.
+    describe("updateAreaName ignores bad input", () => {
+      const areas = () => [
+        ["header", "header"],
+        ["sidebar", "main"],
+      ];
+      beforeEach(() => {
+        act(() => getState().setGridTemplateAreas(areas()));
+      });
+
+      it.each([
+        ["a row past the end", 2, 0],
+        ["a negative row", -1, 0],
+        ["a column past the end", 0, 2],
+        ["a negative column", 0, -1],
+        ["a fractional row", 0.5, 0],
+      ])("ignores %s", (_case, row, col) => {
+        const before = getState().gridTemplateAreas;
+        expect(() => getState().updateAreaName(row, col, "nav")).not.toThrow();
+        expect(getState().gridTemplateAreas).toBe(before);
+        expect(getState().gridTemplateAreas).toEqual(areas());
+      });
+
+      it.each([
+        ["an empty name", ""],
+        ["a name starting with a digit", "2col"],
+        ["a name with a space", "side bar"],
+        ["a quoted name", '"main"'],
+        ["two dots", ".."],
+      ])("ignores %s", (_case, name) => {
+        const before = getState().gridTemplateAreas;
+        act(() => getState().updateAreaName(0, 1, name));
+        expect(getState().gridTemplateAreas).toBe(before);
+      });
+
+      it.each([".", "main-2", "_aside", "-x"])("accepts %j", (name) => {
+        act(() => getState().updateAreaName(1, 0, name));
+        expect(getState().gridTemplateAreas![1][0]).toBe(name);
+      });
+    });
   });
 
   describe("reset", () => {

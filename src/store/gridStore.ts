@@ -508,12 +508,17 @@ export const useGridStore = create<GridStore>()(
 
           setGridTemplateAreas: (areas) => set({ gridTemplateAreas: areas }),
 
+          // Only an existing cell, and only a name `isTemplateAreas` accepts,
+          // so a bad edit can never make the saved layout fail to load.
           updateAreaName: (row, col, name) =>
             set((state) => {
-              if (!state.gridTemplateAreas) return state;
-              const newAreas = state.gridTemplateAreas.map((r) => [...r]);
-              newAreas[row][col] = name;
-              return { gridTemplateAreas: newAreas };
+              const areas = state.gridTemplateAreas;
+              const cells = areas && Object.hasOwn(areas, row) && areas[row];
+              if (!cells || !Object.hasOwn(cells, col)) return state;
+              if (!AREA_NAME.test(name) || cells[col] === name) return state;
+              return {
+                gridTemplateAreas: areas.with(row, cells.with(col, name)),
+              };
             }),
 
           reset: () => replaceLayout(makeInitialState()),
