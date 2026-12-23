@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useGridStore } from "../../store/gridStore";
 import type { TrackDefinition, TrackUnit } from "../../types/grid";
 import InfoTip from "../InfoTip";
@@ -20,6 +21,17 @@ export default function TrackList({ type }: TrackListProps) {
 
   const label = type === "columns" ? "Columns" : "Rows";
   const singular = type === "columns" ? "Column" : "Row";
+  const addRef = useRef<HTMLButtonElement>(null);
+  const removeRefs = useRef(new Map<string, HTMLButtonElement>());
+
+  /** Remove a track and keep keyboard focus in the list instead of on <body>. */
+  function removeAndKeepFocus(id: string) {
+    const index = tracks.findIndex((t) => t.id === id);
+    const neighbour = tracks[index + 1] ?? tracks[index - 1];
+    removeTrack(id);
+    const target = neighbour ? removeRefs.current.get(neighbour.id) : null;
+    (target ?? addRef.current)?.focus();
+  }
 
   return (
     <div data-testid={`${type}-section`}>
@@ -35,6 +47,7 @@ export default function TrackList({ type }: TrackListProps) {
         </div>
         <button
           type="button"
+          ref={addRef}
           data-testid={`add-${type === "columns" ? "column" : "row"}-btn`}
           onClick={() => addTrack()}
           className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
@@ -95,8 +108,12 @@ export default function TrackList({ type }: TrackListProps) {
             </select>
             <button
               type="button"
+              ref={(el) => {
+                if (el) removeRefs.current.set(track.id, el);
+                else removeRefs.current.delete(track.id);
+              }}
               data-testid={`remove-track-${track.id}`}
-              onClick={() => removeTrack(track.id)}
+              onClick={() => removeAndKeepFocus(track.id)}
               className="ml-auto rounded-md px-1.5 py-0.5 text-xs transition-colors"
               style={{ color: "var(--color-danger)" }}
               aria-label={`Remove ${singular.toLowerCase()} ${index + 1}`}

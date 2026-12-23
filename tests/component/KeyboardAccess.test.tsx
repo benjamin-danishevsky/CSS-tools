@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import ItemList from "../../src/components/Sidebar/ItemList";
+import TrackList from "../../src/components/Sidebar/TrackList";
 import PresetMenu from "../../src/components/Toolbar/PresetMenu";
 import { useGridStore } from "../../src/store/gridStore";
 import { useModeStore } from "../../src/store/modeStore";
@@ -92,6 +93,39 @@ describe("Removing a grid item with the keyboard", () => {
     screen.getByTestId(`remove-item-${second.id}`).focus();
     await user.keyboard("{Enter}");
     expect(screen.getByTestId("add-item-btn")).toHaveFocus();
+  });
+});
+
+describe("Removing a track with the keyboard", () => {
+  it("moves focus to the next track's remove button", async () => {
+    const user = userEvent.setup();
+    render(<TrackList type="columns" />);
+    const [first, second] = useGridStore.getState().columns;
+    screen.getByTestId(`remove-track-${first.id}`).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByTestId(`remove-track-${second.id}`)).toHaveFocus();
+  });
+
+  it("moves focus to the previous remove button when the last track is removed", async () => {
+    const user = userEvent.setup();
+    render(<TrackList type="rows" />);
+    const rows = useGridStore.getState().rows;
+    const last = rows[rows.length - 1];
+    const previous = rows[rows.length - 2];
+    screen.getByTestId(`remove-track-${last.id}`).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByTestId(`remove-track-${previous.id}`)).toHaveFocus();
+  });
+
+  it("moves focus to + Add when no tracks are left", async () => {
+    const user = userEvent.setup();
+    render(<TrackList type="columns" />);
+    for (const column of useGridStore.getState().columns) {
+      screen.getByTestId(`remove-track-${column.id}`).focus();
+      await user.keyboard("{Enter}");
+    }
+    expect(useGridStore.getState().columns).toHaveLength(0);
+    expect(screen.getByTestId("add-column-btn")).toHaveFocus();
   });
 });
 
