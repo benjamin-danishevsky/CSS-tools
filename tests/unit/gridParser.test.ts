@@ -63,6 +63,46 @@ describe("gridParser", () => {
       ]);
     });
 
+    it.each([
+      ["a word", "abc"],
+      ["a negative px size", "-5px"],
+      ["a negative fr size", "-1fr"],
+      ["an unsupported unit", "10em"],
+      ["a number without a unit", "100"],
+      ["a unit without a number", "px"],
+      ["a non-finite number", "Infinityfr"],
+      ["NaN", "NaNpx"],
+      ["two decimal points", "1..5fr"],
+      ["a trailing decimal point", "5.fr"],
+      ["a trailing comma", "1fr,"],
+      ["minmax(), which is out of scope", "minmax(100px,1fr)"],
+      ["a CSS injection attempt", "1fr;}"],
+    ])("falls back to 1fr for %s", (_case, token) => {
+      expect(parseTrackString(token)).toEqual([
+        { id: "t-1", value: 1, unit: "fr" },
+      ]);
+    });
+
+    it("replaces only the bad token and keeps its neighbours", () => {
+      const result = parseTrackString("200px -5px auto");
+      expect(result.map(trackToString)).toEqual(["200px", "1fr", "auto"]);
+    });
+
+    // Zero is a valid size in CSS (`<flex [0,∞]>`, `<length [0,∞]>`), so it
+    // is kept rather than replaced.
+    it.each(["0fr", "0px", "0%"])("keeps the zero size %s", (token) => {
+      expect(parseTrackString(token).map(trackToString)).toEqual([token]);
+    });
+
+    it("returns an empty array for tabs and newlines only", () => {
+      expect(parseTrackString("\t\n ")).toEqual([]);
+    });
+
+    it("splits on tabs and newlines", () => {
+      const result = parseTrackString("1fr\t200px\nauto");
+      expect(result.map(trackToString)).toEqual(["1fr", "200px", "auto"]);
+    });
+
     it("takes each track's id from the factory, in order", () => {
       const result = parseWithIds("1fr 200px auto", counter("col-"));
       expect(result.map((t) => t.id)).toEqual(["col-1", "col-2", "col-3"]);
