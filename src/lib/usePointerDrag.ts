@@ -72,12 +72,12 @@ export function usePointerDrag<T>(
   });
 
   /** Clear the active drag, release its capture, and return it. */
-  const finish = useCallback((): Active<T> | null => {
+  const finish = useCallback((unmounting = false): Active<T> | null => {
     const current = active.current;
     if (!current) return null;
     active.current = null;
     release(current.element, current.pointerId);
-    setIsDragging(false);
+    if (!unmounting) setIsDragging(false);
     return current;
   }, []);
 
@@ -99,7 +99,13 @@ export function usePointerDrag<T>(
 
   // Unmounting mid-drag abandons it, so a paused undo history or a preview
   // is never left behind.
-  useEffect(() => cancel, [cancel]);
+  useEffect(
+    () => () => {
+      const ended = finish(true);
+      if (ended) latest.current.onCancel?.(ended.data);
+    },
+    [finish],
+  );
 
   const onPointerDown = useCallback(
     (data: T | ((e: React.PointerEvent) => T | null)) =>
