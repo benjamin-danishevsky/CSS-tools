@@ -60,7 +60,7 @@ export type PresetKey =
 /** Which track list an action works on. */
 export type TrackType = "columns" | "rows";
 
-export interface GridActions {
+interface GridActions {
   /** Appends a track (default `1fr`) to `type`. */
   addTrack: (type: TrackType, track?: Partial<TrackDefinition>) => void;
   /** Removes the track with `id` from `type`. */

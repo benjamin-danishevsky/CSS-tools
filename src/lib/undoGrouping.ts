@@ -1,5 +1,5 @@
 /** Changes closer together than this become one undo step (e.g. typing "250"). */
-export const UNDO_GROUP_MS = 500;
+const UNDO_GROUP_MS = 500;
 
 /**
  * Groups quick successive changes into one undo step, for zundo's `handleSet`

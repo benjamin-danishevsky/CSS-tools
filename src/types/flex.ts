@@ -81,7 +81,7 @@ export type FlexPresetKey =
   | "flex-sidebar"
   | "flex-equal-columns";
 
-export interface FlexActions {
+interface FlexActions {
   setContainer: <K extends FlexContainerProperty>(
     property: K,
     value: FlexState[K],

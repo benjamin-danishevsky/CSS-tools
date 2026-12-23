@@ -19,7 +19,7 @@ export type TermKey =
   | "flex-gap"
   | "flex-align-self";
 
-export interface GlossaryEntry {
+interface GlossaryEntry {
   /** Display name shown as the tooltip heading. */
   term: string;
   /** One-line, jargon-free definition. */
