@@ -30,6 +30,10 @@ const PAIRS: [text: string, background: string][] = [
   ["text-muted", "bg-tertiary"],
   ["danger", "bg"],
   ["danger", "bg-secondary"],
+  ["danger", "bg-tertiary"],
+  // Remove buttons on a selected row, and on hover.
+  ["danger", "accent-bg"],
+  ["danger", "border"],
   ["accent", "bg"],
   ["accent", "bg-secondary"],
   ["accent", "bg-tertiary"],
@@ -49,6 +53,8 @@ describe.each([
   it.each(PAIRS)("%s on %s is at least 4.5:1", (text, background) => {
     expect(theme[text], `--color-${text} is missing`).toBeDefined();
     expect(theme[background], `--color-${background} is missing`).toBeDefined();
-    expect(contrastRatio(theme[text], theme[background])).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(theme[text], theme[background]),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 });
