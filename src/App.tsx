@@ -20,14 +20,14 @@ function App() {
         {mode === "grid" ? (
           <>
             <Sidebar />
-            <ErrorBoundary name="canvas">
+            <ErrorBoundary key="grid-canvas" name="canvas">
               <Canvas />
             </ErrorBoundary>
           </>
         ) : (
           <>
             <FlexSidebar />
-            <ErrorBoundary name="canvas">
+            <ErrorBoundary key="flex-canvas" name="canvas">
               <FlexCanvas />
             </ErrorBoundary>
           </>
