@@ -38,11 +38,6 @@ const savedLayout = {
   items: [savedItem],
 };
 
-beforeEach(() => {
-  state().reset();
-  history().clear();
-});
-
 describe("flexStore initial state", () => {
   it("initial state has 3 items with flex 0 1 auto", () => {
     expect(state()).toMatchObject({
@@ -510,8 +505,6 @@ describe("flexStore saving", () => {
 
 describe("flexStore isolation", () => {
   it("flex store is independent of grid store", () => {
-    useGridStore.getState().reset();
-    useGridStore.temporal.getState().clear();
     useGridStore.getState().addItem();
     state().undo();
     expect(useGridStore.getState().items).toHaveLength(1);

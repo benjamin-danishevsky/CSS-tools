@@ -17,11 +17,6 @@ function stepsOf(store: typeof useGridStore | typeof useFlexStore): number {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-12-23T12:00:00Z"));
-  localStorage.clear();
-  useGridStore.getState().reset();
-  useGridStore.temporal.getState().clear();
-  useFlexStore.getState().reset();
-  useFlexStore.temporal.getState().clear();
   vi.advanceTimersByTime(GROUP_MS * 2);
 });
 

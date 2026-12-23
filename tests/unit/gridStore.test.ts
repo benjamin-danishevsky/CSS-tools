@@ -10,10 +10,6 @@ function act(fn: () => void) {
 }
 
 describe("gridStore", () => {
-  beforeEach(() => {
-    act(() => getState().reset());
-  });
-
   describe("initial state", () => {
     it("starts with 3 columns of 1fr", () => {
       const { columns } = getState();
