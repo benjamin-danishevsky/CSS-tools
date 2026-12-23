@@ -203,6 +203,128 @@ describe("gridStore", () => {
     });
   });
 
+  // Requirement: grid actions sanitise their input the same way a saved layout
+  // is repaired on reload, so the CSS output is always valid.
+  describe("sanitising input", () => {
+    describe("setGap", () => {
+      it("turns a negative gap into 0", () => {
+        act(() => getState().setGap({ row: -5 }));
+        expect(getState().gap).toEqual({ row: 0, column: 8 });
+      });
+
+      it("turns a non-finite gap into 0", () => {
+        act(() => getState().setGap({ row: NaN, column: Infinity }));
+        expect(getState().gap).toEqual({ row: 0, column: 0 });
+      });
+
+      it("keeps a valid gap of 0 or more", () => {
+        act(() => getState().setGap({ row: 0, column: 12.5 }));
+        expect(getState().gap).toEqual({ row: 0, column: 12.5 });
+      });
+    });
+
+    describe("updateTrack", () => {
+      it("turns a negative track value into 0", () => {
+        const id = getState().columns[0].id;
+        act(() =>
+          getState().updateTrack("columns", id, { value: -3, unit: "px" }),
+        );
+        expect(getState().columns[0]).toEqual({ id, value: 0, unit: "px" });
+      });
+
+      it("turns a NaN track value into 0", () => {
+        const id = getState().rows[1].id;
+        act(() => getState().updateTrack("rows", id, { value: NaN }));
+        expect(getState().rows[1]).toEqual({ id, value: 0, unit: "fr" });
+      });
+
+      it("keeps a valid fractional value", () => {
+        const id = getState().columns[2].id;
+        act(() => getState().updateTrack("columns", id, { value: 2.5 }));
+        expect(getState().columns[2].value).toBe(2.5);
+      });
+
+      it("leaves an auto track's unit alone when only the unit changes", () => {
+        const id = getState().columns[0].id;
+        act(() => getState().updateTrack("columns", id, { unit: "auto" }));
+        expect(getState().columns[0]).toEqual({ id, value: 1, unit: "auto" });
+      });
+    });
+
+    describe("updateItem line numbers", () => {
+      // Rule (same as the reload repair): lines are at least 1, a reversed
+      // span is swapped, and an empty span is widened to one track.
+      const addItem = () => {
+        act(() => getState().addItem());
+        return getState().items[0].id;
+      };
+      const spanOf = (id: string) => {
+        const i = getState().items.find((item) => item.id === id)!;
+        return [
+          i.gridColumnStart,
+          i.gridColumnEnd,
+          i.gridRowStart,
+          i.gridRowEnd,
+        ];
+      };
+
+      it("widens an empty column span (end equal to start) to one track", () => {
+        const id = addItem(); // 1 / 2
+        act(() => getState().updateItem(id, { gridColumnEnd: 1 }));
+        expect(spanOf(id)).toEqual([1, 2, 1, 2]);
+      });
+
+      it("swaps a reversed row span", () => {
+        const id = addItem();
+        act(() =>
+          getState().updateItem(id, { gridRowStart: 4, gridRowEnd: 2 }),
+        );
+        expect(spanOf(id)).toEqual([1, 2, 2, 4]);
+      });
+
+      it("raises line 0 or a negative line to 1", () => {
+        const id = addItem();
+        act(() =>
+          getState().updateItem(id, { gridColumnStart: 0, gridColumnEnd: 3 }),
+        );
+        act(() =>
+          getState().updateItem(id, { gridRowStart: -2, gridRowEnd: -1 }),
+        );
+        expect(spanOf(id)).toEqual([1, 3, 1, 2]);
+      });
+
+      it("rounds a fractional line to an integer", () => {
+        const id = addItem();
+        act(() => getState().updateItem(id, { gridColumnEnd: 2.6 }));
+        expect(spanOf(id)).toEqual([1, 3, 1, 2]);
+      });
+
+      it("ignores a non-finite line and keeps the current one", () => {
+        const id = addItem();
+        act(() =>
+          getState().updateItem(id, {
+            gridColumnEnd: NaN,
+            gridRowEnd: Infinity,
+          }),
+        );
+        expect(spanOf(id)).toEqual([1, 2, 1, 2]);
+      });
+
+      it("keeps a valid span unchanged", () => {
+        const id = addItem();
+        act(() =>
+          getState().updateItem(id, {
+            gridColumnStart: 2,
+            gridColumnEnd: 4,
+            gridRowStart: 3,
+            gridRowEnd: 5,
+          }),
+        );
+        expect(spanOf(id)).toEqual([2, 4, 3, 5]);
+      });
+    });
+  });
+
   describe("selectItem", () => {
     it("selects an item by id", () => {
       act(() => getState().addItem());

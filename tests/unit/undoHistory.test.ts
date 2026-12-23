@@ -241,6 +241,16 @@ describe("grid store no-op updates", () => {
     expect(get().items).toBe(items);
   });
 
+  it("adds no step when a sanitised value equals the current one", () => {
+    get().setGap({ row: 0 });
+    vi.advanceTimersByTime(GROUP_MS * 2);
+    const before = stepsOf(useGridStore);
+    const gap = get().gap;
+    get().setGap({ row: -5 }); // sanitised to 0, which it already is
+    expect(stepsOf(useGridStore)).toBe(before);
+    expect(get().gap).toBe(gap);
+  });
+
   it("still records a real change from each action", () => {
     const before = stepsOf(useGridStore);
     get().updateTrack("columns", get().columns[0].id, { value: 3 });

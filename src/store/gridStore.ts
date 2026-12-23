@@ -631,13 +631,36 @@ function hasUniqueIds(entries: unknown[]): boolean {
   return new Set(ids).size === ids.length;
 }
 
-// The sidebar inputs do not sanitise, so a saved layout can hold negative or
+/** Negative and non-finite sizes would produce invalid CSS; use 0. */
+function toSize(value: number): number {
+  return isSize(value) ? value : 0;
+}
+
+/**
+ * Make a line span valid: lines are at least 1 (the inputs declare min=1;
+ * line 0 is invalid CSS), a reversed span is swapped, and an empty span is
+ * widened to one track. Shared by the actions and the reload repair so a
+ * session and a reload agree.
+ */
+function toLineSpan(start: number, end: number): [number, number] {
+  const [low, high] = [start, end]
+    .map((line) => Math.max(line, 1))
+    .sort((a, b) => a - b);
+  return [low, low === high ? low + 1 : high];
+}
+
+/** An integer line from user input, or `fallback` when it is not finite. */
+function toLine(value: number, fallback: number): number {
+  return Number.isFinite(value) ? Math.round(value) : fallback;
+}
+
+// Older saved layouts (from before the actions sanitised) can hold negative or
 // non-finite (null in JSON) sizes and empty or reversed line spans. Repair those
 // rather than discard the user's layout; anything else is left for
 // `isGridLayout` to reject.
 function repairSize(value: unknown): unknown {
   if (value === null) return 0;
-  return typeof value === "number" && !isSize(value) ? 0 : value;
+  return typeof value === "number" ? toSize(value) : value;
 }
 
 function repairTracks(value: unknown): unknown {
@@ -649,11 +672,7 @@ function repairTracks(value: unknown): unknown {
 
 function repairLines(start: unknown, end: unknown): [unknown, unknown] {
   if (!Number.isInteger(start) || !Number.isInteger(end)) return [start, end];
-  // The inputs declare min=1; line 0 is invalid CSS.
-  const [low, high] = [start, end]
-    .map((line) => Math.max(line as number, 1))
-    .sort((a, b) => a - b);
-  return [low, low === high ? low + 1 : high];
+  return toLineSpan(start as number, end as number);
 }
 
 function repairItem(item: unknown): unknown {
@@ -823,12 +842,18 @@ export const useGridStore = create<GridStore>()(
 
           updateTrack: (type, id, update) =>
             set((state) => ({
-              [type]: updateById(state[type], id, (t) => ({ ...t, ...update })),
+              [type]: updateById(state[type], id, (t) => {
+                const next = { ...t, ...update };
+                return { ...next, value: toSize(next.value) };
+              }),
             })),
 
           setGap: (gap) =>
             set((state) => ({
-              gap: keepIfSame(state.gap, { ...state.gap, ...gap }),
+              gap: keepIfSame(state.gap, {
+                row: toSize(gap.row ?? state.gap.row),
+                column: toSize(gap.column ?? state.gap.column),
+              }),
             })),
 
           addItem: () =>
@@ -850,6 +875,14 @@ export const useGridStore = create<GridStore>()(
             set((state) => ({
               items: updateById(state.items, id, (item) => {
                 const next = { ...item, ...update };
+                [next.gridColumnStart, next.gridColumnEnd] = toLineSpan(
+                  toLine(next.gridColumnStart, item.gridColumnStart),
+                  toLine(next.gridColumnEnd, item.gridColumnEnd),
+                );
+                [next.gridRowStart, next.gridRowEnd] = toLineSpan(
+                  toLine(next.gridRowStart, item.gridRowStart),
+                  toLine(next.gridRowEnd, item.gridRowEnd),
+                );
                 // "No self-alignment" is an absent key, so clearing an unset
                 // one changes nothing.
                 if (next.justifySelf === undefined) delete next.justifySelf;
