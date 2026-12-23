@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { GridState } from "../../src/types/grid";
 
 const KEY = "css-tools-grid-layout";
@@ -49,6 +49,10 @@ describe("grid layout persistence", () => {
     localStorage.clear();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("writes layout to localStorage", async () => {
     const { useGridStore } = await loadStore();
     useGridStore.getState().addColumn();
@@ -85,7 +89,6 @@ describe("grid layout persistence", () => {
     expect(useGridStore.persist.hasHydrated()).toBe(true);
     expect(error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
-    vi.restoreAllMocks();
   });
 
   it("re-seeds track and item ids after restore", async () => {
@@ -113,6 +116,63 @@ describe("grid layout persistence", () => {
     expect(gap).toEqual({ row: 8, column: 8 });
     expect(items).toEqual([]);
   });
+
+  it.each([
+    ["reversed", 3, 1, 1, 3],
+    ["equal", 2, 2, 2, 3],
+  ])(
+    "repairs %s item lines and keeps the rest",
+    async (_name, start, end, wantStart, wantEnd) => {
+      const layout = validLayout();
+      seed({
+        ...layout,
+        items: [
+          {
+            ...layout.items[0],
+            gridColumnStart: start,
+            gridColumnEnd: end,
+            gridRowStart: start,
+            gridRowEnd: end,
+          },
+        ],
+      });
+      const { useGridStore } = await loadStore();
+      const { items, gap } = useGridStore.getState();
+      expect(items).toEqual([
+        {
+          ...layout.items[0],
+          gridColumnStart: wantStart,
+          gridColumnEnd: wantEnd,
+          gridRowStart: wantStart,
+          gridRowEnd: wantEnd,
+        },
+      ]);
+      expect(gap).toEqual(layout.gap);
+    },
+  );
+
+  // JSON saves NaN and Infinity as null.
+  it.each([
+    ["negative", -4, -10],
+    ["non-finite", null, null],
+  ])(
+    "clamps %s gaps and track values to 0",
+    async (_name, gapRow, trackValue) => {
+      const layout = validLayout();
+      const [first, ...others] = layout.columns;
+      seed({
+        ...layout,
+        gap: { row: gapRow, column: 4 },
+        columns: [{ ...first, value: trackValue }, ...others],
+      });
+      const { useGridStore } = await loadStore();
+      const { columns, rows, gap, items } = useGridStore.getState();
+      expect(gap).toEqual({ row: 0, column: 4 });
+      expect(columns).toEqual([{ ...first, value: 0 }, ...others]);
+      expect(rows).toEqual(layout.rows);
+      expect(items).toEqual(layout.items);
+    },
+  );
 
   it("does not let saved data overwrite store actions", async () => {
     seed({ ...validLayout(), addColumn: "nope" });
@@ -155,6 +215,13 @@ describe("isGridLayout", () => {
     );
   });
 
+  it("accepts empty area cells written as a dot", async () => {
+    const { isGridLayout } = await loadStore();
+    expect(isGridLayout({ ...base, gridTemplateAreas: [[".", "a-1"]] })).toBe(
+      true,
+    );
+  });
+
   it.each<[string, unknown]>([
     ["null", null],
     ["a string", "layout"],
@@ -176,6 +243,13 @@ describe("isGridLayout", () => {
     ["unknown alignSelf", { ...base, items: [{ ...item, alignSelf: "x" }] }],
     ["flat areas", { ...base, gridTemplateAreas: ["a"] }],
     ["numeric area", { ...base, gridTemplateAreas: [[1]] }],
+    ["no area rows", { ...base, gridTemplateAreas: [] }],
+    ["an empty area row", { ...base, gridTemplateAreas: [[]] }],
+    ["ragged areas", { ...base, gridTemplateAreas: [["a", "b"], ["a"]] }],
+    ["area name with a space", { ...base, gridTemplateAreas: [["a b"]] }],
+    ["area name with a quote", { ...base, gridTemplateAreas: [['a"']] }],
+    ["duplicate track ids", { ...base, rows: base.columns }],
+    ["duplicate item ids", { ...base, items: [item, item] }],
   ])("rejects %s", async (_name, value) => {
     const { isGridLayout } = await loadStore();
     expect(isGridLayout(value)).toBe(false);

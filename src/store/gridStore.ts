@@ -604,16 +604,83 @@ function isItem(value: unknown): boolean {
   );
 }
 
+// A CSS area name, or "." for an empty cell.
+const AREA_NAME = /^[A-Za-z_-][\w-]*$|^\.$/;
+
 function isTemplateAreas(value: unknown): boolean {
-  return (
-    value === null ||
-    (Array.isArray(value) &&
-      value.every(
-        (row: unknown) =>
-          Array.isArray(row) &&
-          row.every((name: unknown) => typeof name === "string"),
-      ))
+  if (value === null) return true;
+  if (!Array.isArray(value) || value.length === 0) return false;
+  const rows: unknown[] = value;
+  const [first] = rows;
+  if (!Array.isArray(first) || first.length === 0) return false;
+  return rows.every(
+    (row) =>
+      Array.isArray(row) &&
+      row.length === first.length &&
+      row.every(
+        (name: unknown) => typeof name === "string" && AREA_NAME.test(name),
+      ),
   );
+}
+
+function hasUniqueIds(entries: unknown[]): boolean {
+  const ids = entries.map((entry) => (entry as { id: string }).id);
+  return new Set(ids).size === ids.length;
+}
+
+// The sidebar inputs do not sanitise, so a saved layout can hold negative or
+// non-finite (null in JSON) sizes and empty or reversed line spans. Repair those
+// rather than discard the user's layout; anything else is left for
+// `isGridLayout` to reject.
+function repairSize(value: unknown): unknown {
+  if (value === null) return 0;
+  return typeof value === "number" && !isSize(value) ? 0 : value;
+}
+
+function repairTracks(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  return value.map((t: unknown) =>
+    isRecord(t) ? { ...t, value: repairSize(t.value) } : t,
+  );
+}
+
+function repairLines(start: unknown, end: unknown): [unknown, unknown] {
+  if (!Number.isInteger(start) || !Number.isInteger(end)) return [start, end];
+  const [low, high] = [start as number, end as number].sort((a, b) => a - b);
+  return [low, low === high ? low + 1 : high];
+}
+
+function repairItem(item: unknown): unknown {
+  if (!isRecord(item)) return item;
+  const [gridColumnStart, gridColumnEnd] = repairLines(
+    item.gridColumnStart,
+    item.gridColumnEnd,
+  );
+  const [gridRowStart, gridRowEnd] = repairLines(
+    item.gridRowStart,
+    item.gridRowEnd,
+  );
+  return {
+    ...item,
+    gridColumnStart,
+    gridColumnEnd,
+    gridRowStart,
+    gridRowEnd,
+  };
+}
+
+function repairLayout(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  const { gap, items } = value;
+  return {
+    ...value,
+    columns: repairTracks(value.columns),
+    rows: repairTracks(value.rows),
+    gap: isRecord(gap)
+      ? { row: repairSize(gap.row), column: repairSize(gap.column) }
+      : gap,
+    items: Array.isArray(items) ? items.map(repairItem) : items,
+  };
 }
 
 /** Whether saved data is a grid layout that is safe to restore. */
@@ -622,6 +689,10 @@ export function isGridLayout(value: unknown): boolean {
     isRecord(value) &&
     isTrackList(value.columns) &&
     isTrackList(value.rows) &&
+    hasUniqueIds([
+      ...(value.columns as unknown[]),
+      ...(value.rows as unknown[]),
+    ]) &&
     isRecord(value.gap) &&
     isSize(value.gap.row) &&
     isSize(value.gap.column) &&
@@ -631,6 +702,7 @@ export function isGridLayout(value: unknown): boolean {
     CONTENT_ALIGNMENTS.includes(value.alignContent) &&
     Array.isArray(value.items) &&
     value.items.every(isItem) &&
+    hasUniqueIds(value.items) &&
     isTemplateAreas(value.gridTemplateAreas)
   );
 }
@@ -779,8 +851,9 @@ export const useGridStore = create<GridStore>()(
         version: 1,
         partialize: pickLayout,
         merge: (persisted, current) => {
-          if (!isGridLayout(persisted)) return current;
-          const layout = pickLayout(persisted as GridState);
+          const repaired = repairLayout(persisted);
+          if (!isGridLayout(repaired)) return current;
+          const layout = pickLayout(repaired as GridState);
           seedIdCounters(layout);
           return { ...current, ...layout };
         },
