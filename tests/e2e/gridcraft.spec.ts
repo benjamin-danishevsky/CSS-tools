@@ -1,7 +1,20 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 // End-to-end coverage of the core user journeys. Run with `npm run test:e2e`
 // (Playwright starts the dev server automatically via playwright.config.ts).
+
+// Columns and Rows both have a button named "+ Add", and their section has no
+// role or name, so the test id is needed to tell them apart.
+const addColumnButton = (page: Page) =>
+  page
+    .getByTestId("columns-section")
+    .getByRole("button", { name: "+ Add", exact: true });
+
+const addItemButton = (page: Page) =>
+  page.getByRole("button", { name: "+ Add Item", exact: true });
+
+// The code output (<pre>) and the grid canvas have no role or accessible name,
+// so they are still found by test id.
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -17,12 +30,12 @@ test("builds a layout from the UI and reflects it in the code panel", async ({
   await expect(code).toContainText("grid-template-columns: 1fr 1fr 1fr;");
 
   // Add a column via the sidebar.
-  await page.getByTestId("add-column-btn").click();
+  await addColumnButton(page).click();
   await expect(code).toContainText("grid-template-columns: 1fr 1fr 1fr 1fr;");
   await expect(grid).toHaveCSS("grid-template-columns", /.+/);
 
   // Add an item and confirm it appears in both the canvas and the CSS.
-  await page.getByTestId("add-item-btn").click();
+  await addItemButton(page).click();
   await expect(
     page.getByTestId("grid-container").getByText("Item 1"),
   ).toBeVisible();
@@ -30,16 +43,18 @@ test("builds a layout from the UI and reflects it in the code panel", async ({
 });
 
 test("loads a preset and shows named areas", async ({ page }) => {
-  await page.getByTestId("presets-btn").click();
-  await page.getByTestId("preset-holy-grail").click();
+  await page.getByRole("button", { name: "Presets", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Holy Grail", exact: true }).click();
   const code = page.getByTestId("code-output");
   await expect(code).toContainText("grid-template-columns: 200px 1fr 200px;");
   await expect(code).toContainText("grid-template-areas:");
 });
 
 test("loads a newly added preset (Kanban board)", async ({ page }) => {
-  await page.getByTestId("presets-btn").click();
-  await page.getByTestId("preset-kanban").click();
+  await page.getByRole("button", { name: "Presets", exact: true }).click();
+  await page
+    .getByRole("menuitem", { name: "Kanban Board", exact: true })
+    .click();
   const code = page.getByTestId("code-output");
   await expect(code).toContainText("grid-template-columns: 1fr 1fr 1fr;");
   await expect(
@@ -49,8 +64,11 @@ test("loads a newly added preset (Kanban board)", async ({ page }) => {
 
 test("copies the CSS to the clipboard", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByTestId("copy-btn").click();
-  await expect(page.getByTestId("copy-btn")).toContainText("Copied!");
+  await page.getByRole("button", { name: "Copy CSS", exact: true }).click();
+  // The same button is renamed once the copy succeeds.
+  await expect(
+    page.getByRole("button", { name: "Copied!", exact: true }),
+  ).toBeVisible();
 
   const clipboard = await page.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("display: grid;");
@@ -59,8 +77,8 @@ test("copies the CSS to the clipboard", async ({ page, context }) => {
 test("switches to the HTML tab and exports matching markup", async ({
   page,
 }) => {
-  await page.getByTestId("add-item-btn").click();
-  await page.getByTestId("tab-html").click();
+  await addItemButton(page).click();
+  await page.getByRole("tab", { name: /^html$/i }).click();
   await expect(page.getByTestId("code-output")).toContainText(
     '<div class="container">',
   );
@@ -70,7 +88,7 @@ test("switches to the HTML tab and exports matching markup", async ({
 });
 
 test("toggles dark mode and persists it", async ({ page }) => {
-  await page.getByTestId("theme-toggle").click();
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
 
   await page.reload();
@@ -79,13 +97,13 @@ test("toggles dark mode and persists it", async ({ page }) => {
 
 test("undo and redo from the toolbar", async ({ page }) => {
   const code = page.getByTestId("code-output");
-  await page.getByTestId("add-column-btn").click();
+  await addColumnButton(page).click();
   await expect(code).toContainText("grid-template-columns: 1fr 1fr 1fr 1fr;");
 
-  await page.getByTestId("undo-btn").click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(code).toContainText("grid-template-columns: 1fr 1fr 1fr;");
 
-  await page.getByTestId("redo-btn").click();
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
   await expect(code).toContainText("grid-template-columns: 1fr 1fr 1fr 1fr;");
 });
 
