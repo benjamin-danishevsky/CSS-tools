@@ -58,7 +58,8 @@ export default function ItemList() {
         }
       />
 
-      <ul className="flex flex-col gap-1">
+      {/* role="list": Tailwind's list-style: none makes Safari drop list semantics */}
+      <ul role="list" className="flex flex-col gap-1">
         {items.map((item) => (
           <ItemRow
             key={item.id}
@@ -78,7 +79,7 @@ export default function ItemList() {
                 onClick={() => removeAndKeepFocus(item.id)}
                 className="flex h-6 w-6 items-center justify-center rounded text-xs transition-colors hover:bg-[var(--color-bg-tertiary)]"
                 style={{ color: "var(--color-danger)" }}
-                aria-label={`Remove ${item.label}`}
+                aria-label={`Remove ${item.label || "Untitled item"}`}
               >
                 ×
               </button>

@@ -100,6 +100,11 @@ describe("FlexSidebar", () => {
   });
 
   describe("items", () => {
+    it("marks the item list role=list so Safari keeps list semantics", () => {
+      setup();
+      expect(screen.getByRole("list")).toHaveAttribute("role", "list");
+    });
+
     it("adds an item", async () => {
       const user = setup();
       await user.click(byId("flex-add-item-btn"));

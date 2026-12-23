@@ -34,7 +34,8 @@ export default function FlexItemList() {
         }
       />
 
-      <ul className="flex flex-col gap-1">
+      {/* role="list": Tailwind's list-style: none makes Safari drop list semantics */}
+      <ul role="list" className="flex flex-col gap-1">
         {items.map((item) => (
           <ItemRow
             key={item.id}

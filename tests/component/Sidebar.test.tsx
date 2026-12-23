@@ -310,6 +310,24 @@ describe("Sidebar", () => {
     });
   });
 
+  describe("item list semantics", () => {
+    it("marks the item list role=list so Safari keeps list semantics", () => {
+      useGridStore.getState().addItem();
+      render(<Sidebar />);
+      expect(screen.getByRole("list")).toHaveAttribute("role", "list");
+    });
+
+    it("names the remove button 'Remove Untitled item' for an empty label", () => {
+      useGridStore.getState().addItem();
+      const item = useGridStore.getState().items[0];
+      useGridStore.getState().updateItem(item.id, { label: "" });
+      render(<Sidebar />);
+      expect(
+        screen.getByRole("button", { name: "Remove Untitled item" }),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe("clearing a number field and retyping", () => {
     function selectItemSpanningColumns(start: number, end: number) {
       useGridStore.getState().addItem();
