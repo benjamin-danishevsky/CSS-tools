@@ -182,4 +182,10 @@ describe("explainLayout", () => {
     );
     expect(text.toLowerCase()).not.toContain("named areas");
   });
+
+  it("describes a grid with no columns or rows without crashing", () => {
+    const text = joined(makeState({ columns: [], rows: [] }));
+    expect(text).toContain("No columns are defined");
+    expect(text).toContain("No rows are defined");
+  });
 });

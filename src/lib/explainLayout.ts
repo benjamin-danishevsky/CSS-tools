@@ -24,6 +24,8 @@ function describeTracks(
   tracks: TrackDefinition[],
 ): string {
   const n = tracks.length;
+  if (n === 0)
+    return `No ${noun}s are defined, so the browser adds them as needed.`;
   const plural = n === 1 ? noun : `${noun}s`;
   const allSame = tracks.every(
     (t) => t.unit === tracks[0].unit && t.value === tracks[0].value,

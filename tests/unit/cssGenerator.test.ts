@@ -209,4 +209,11 @@ describe("cssGenerator", () => {
       ].join("\n"),
     );
   });
+
+  it("leaves out an empty track list instead of writing invalid CSS", () => {
+    const css = generateCSS(makeState({ columns: [], rows: [] }));
+    expect(css).not.toContain("grid-template-columns");
+    expect(css).not.toContain("grid-template-rows");
+    expect(css).not.toMatch(/:\s*;/);
+  });
 });

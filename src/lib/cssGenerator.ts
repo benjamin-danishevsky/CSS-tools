@@ -6,10 +6,16 @@ export function generateCSS(state: GridState): string {
 
   lines.push(".container {");
   lines.push("  display: grid;");
-  lines.push(
-    `  grid-template-columns: ${state.columns.map(sizeToCSS).join(" ")};`,
-  );
-  lines.push(`  grid-template-rows: ${state.rows.map(sizeToCSS).join(" ")};`);
+  // An empty track list has no valid value; leaving the line out gives an
+  // implicit grid, which is valid CSS.
+  if (state.columns.length > 0) {
+    lines.push(
+      `  grid-template-columns: ${state.columns.map(sizeToCSS).join(" ")};`,
+    );
+  }
+  if (state.rows.length > 0) {
+    lines.push(`  grid-template-rows: ${state.rows.map(sizeToCSS).join(" ")};`);
+  }
 
   const areas = state.gridTemplateAreas;
   if (areas) {
