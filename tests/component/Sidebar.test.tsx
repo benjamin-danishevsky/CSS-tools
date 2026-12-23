@@ -263,10 +263,10 @@ describe("Sidebar", () => {
       const rows = within(screen.getByRole("list")).getAllByRole("listitem");
       expect(rows).toHaveLength(2);
       expect(screen.getByTestId(`sidebar-item-${first.id}`)).toHaveClass(
-        "hover:brightness-95",
+        "group-hover:brightness-95",
       );
       expect(screen.getByTestId(`sidebar-item-${second.id}`)).toHaveClass(
-        "hover:bg-[var(--color-bg-tertiary)]",
+        "group-hover:bg-[var(--color-bg-tertiary)]",
       );
     });
 
@@ -295,6 +295,18 @@ describe("Sidebar", () => {
       const removeBtn = screen.getByTestId(`remove-item-${item.id}`);
       await userEvent.click(removeBtn);
       expect(useGridStore.getState().items).toHaveLength(0);
+    });
+
+    it("gives the remove button a 24px target with its own hover style", () => {
+      useGridStore.getState().addItem();
+      const item = useGridStore.getState().items[0];
+      render(<Sidebar />);
+      const removeBtn = screen.getByRole("button", {
+        name: `Remove ${item.label}`,
+      });
+      // WCAG 2.2 target size (minimum) asks for 24x24 CSS px
+      expect(removeBtn).toHaveClass("h-6", "w-6");
+      expect(removeBtn.className).toMatch(/(^|\s)hover:/);
     });
   });
 

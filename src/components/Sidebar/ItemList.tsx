@@ -76,7 +76,7 @@ export default function ItemList() {
                 type="button"
                 data-testid={`remove-item-${item.id}`}
                 onClick={() => removeAndKeepFocus(item.id)}
-                className="rounded px-1 text-xs transition-colors"
+                className="flex h-6 w-6 items-center justify-center rounded text-xs transition-colors hover:bg-[var(--color-bg-tertiary)]"
                 style={{ color: "var(--color-danger)" }}
                 aria-label={`Remove ${item.label}`}
               >

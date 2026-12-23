@@ -14,7 +14,8 @@ interface ItemRowProps {
 /**
  * One row of an item list: a colour swatch and label inside a toggle button.
  * Render it inside a `<ul>`. Backgrounds are classes, not inline styles, so
- * the `hover:` classes can apply.
+ * the hover classes can apply. Hover comes from the `<li>` (`group-hover:`) so
+ * the row stays highlighted while the pointer is on the remove control.
  */
 export function ItemRow({
   label,
@@ -26,7 +27,7 @@ export function ItemRow({
   remove,
 }: ItemRowProps) {
   return (
-    <li className="relative">
+    <li className="group relative">
       <button
         ref={buttonRef}
         type="button"
@@ -35,9 +36,9 @@ export function ItemRow({
         onClick={onSelect}
         className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition ${
           selected
-            ? "bg-[var(--color-accent-bg)] hover:brightness-95"
-            : "bg-transparent hover:bg-[var(--color-bg-tertiary)]"
-        } ${remove ? "pr-7" : ""}`}
+            ? "bg-[var(--color-accent-bg)] group-hover:brightness-95"
+            : "bg-transparent group-hover:bg-[var(--color-bg-tertiary)]"
+        } ${remove ? "pr-8" : ""}`}
         style={{ color: "var(--color-text)" }}
       >
         <span

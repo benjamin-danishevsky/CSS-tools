@@ -211,15 +211,22 @@ describe("ItemRow", () => {
   it("has hover styles for both states that no inline background overrides", () => {
     renderRow({ selected: true, testId: "on" });
     const on = screen.getByTestId("on");
-    expect(on).toHaveClass("hover:brightness-95");
+    expect(on).toHaveClass("group-hover:brightness-95");
     expect(on.style.backgroundColor).toBe("");
   });
 
   it("has a hover background when not selected", () => {
     renderRow();
     expect(screen.getByTestId("row")).toHaveClass(
-      "hover:bg-[var(--color-bg-tertiary)]",
+      "group-hover:bg-[var(--color-bg-tertiary)]",
     );
+  });
+
+  it("keeps the row hover state while the pointer is on the remove control", () => {
+    // The remove control is a sibling of the row button, so the hover has to
+    // come from the list item (Tailwind group-hover), not the button itself.
+    renderRow();
+    expect(screen.getByRole("listitem")).toHaveClass("group");
   });
 
   it("renders the remove slot inside the row but outside the select button", () => {
