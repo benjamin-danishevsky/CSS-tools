@@ -11,39 +11,33 @@ import { useGridStore } from "../../src/store/gridStore";
 
 describe("Canvas — track resize", () => {
   it("renders a column resize handle per column", () => {
-    const { container } = render(<Canvas />);
-    const handles = container.querySelectorAll('[data-testid^="col-resize-"]');
+    render(<Canvas />);
+    const handles = screen.getAllByTestId(/^col-resize-/);
     expect(handles).toHaveLength(3);
   });
 
   it("renders a row resize handle per row", () => {
-    const { container } = render(<Canvas />);
-    const handles = container.querySelectorAll('[data-testid^="row-resize-"]');
+    render(<Canvas />);
+    const handles = screen.getAllByTestId(/^row-resize-/);
     expect(handles).toHaveLength(3);
   });
 
   it("uses a col-resize cursor on column handles", () => {
-    const { container } = render(<Canvas />);
-    const handle = container.querySelector(
-      '[data-testid^="col-resize-"]',
-    ) as HTMLElement;
+    render(<Canvas />);
+    const [handle] = screen.getAllByTestId(/^col-resize-/);
     expect(handle.style.cursor).toBe("col-resize");
   });
 
   it("uses a row-resize cursor on row handles", () => {
-    const { container } = render(<Canvas />);
-    const handle = container.querySelector(
-      '[data-testid^="row-resize-"]',
-    ) as HTMLElement;
+    render(<Canvas />);
+    const [handle] = screen.getAllByTestId(/^row-resize-/);
     expect(handle.style.cursor).toBe("row-resize");
   });
 
   it("resizes an fr column by dragging its boundary", () => {
     const colId = useGridStore.getState().columns[0].id;
-    const { container } = render(<Canvas />);
-    const handle = container.querySelector(
-      `[data-testid="col-resize-${colId}"]`,
-    ) as HTMLElement;
+    render(<Canvas />);
+    const handle = screen.getByTestId(`col-resize-${colId}`);
 
     fireEvent.pointerDown(handle, { clientX: 100, clientY: 0, pointerId: 1 });
     fireEvent.pointerMove(handle, { clientX: 150, clientY: 0, pointerId: 1 });
@@ -55,10 +49,8 @@ describe("Canvas — track resize", () => {
 
   it("resizes a row by dragging its boundary", () => {
     const rowId = useGridStore.getState().rows[0].id;
-    const { container } = render(<Canvas />);
-    const handle = container.querySelector(
-      `[data-testid="row-resize-${rowId}"]`,
-    ) as HTMLElement;
+    render(<Canvas />);
+    const handle = screen.getByTestId(`row-resize-${rowId}`);
 
     fireEvent.pointerDown(handle, { clientX: 0, clientY: 100, pointerId: 1 });
     fireEvent.pointerMove(handle, { clientX: 0, clientY: 200, pointerId: 1 });
@@ -71,8 +63,8 @@ describe("Canvas — track resize", () => {
 
 describe("Canvas — item drag-to-place", () => {
   // Give each mocked cell a 100x100 rect based on its data-row/data-col.
-  function mockCellRects(container: HTMLElement) {
-    container.querySelectorAll('[data-testid="grid-cell"]').forEach((cell) => {
+  function mockCellRects() {
+    screen.getAllByTestId("grid-cell").forEach((cell) => {
       const el = cell as HTMLElement;
       const row = Number(el.dataset.row);
       const col = Number(el.dataset.col);
@@ -94,8 +86,8 @@ describe("Canvas — item drag-to-place", () => {
   it("moves an item to the cell it is dropped on", () => {
     useGridStore.getState().addItem();
     const item = useGridStore.getState().items[0];
-    const { container } = render(<Canvas />);
-    mockCellRects(container);
+    render(<Canvas />);
+    mockCellRects();
 
     const itemEl = screen.getByTestId(`grid-item-${item.id}`);
     // Drag from cell (1,1) to cell (2,2): drop point (150,150).
@@ -113,8 +105,8 @@ describe("Canvas — item drag-to-place", () => {
   it("shows a drag preview while dragging", () => {
     useGridStore.getState().addItem();
     const item = useGridStore.getState().items[0];
-    const { container } = render(<Canvas />);
-    mockCellRects(container);
+    render(<Canvas />);
+    mockCellRects();
 
     const itemEl = screen.getByTestId(`grid-item-${item.id}`);
     fireEvent.pointerDown(itemEl, { clientX: 50, clientY: 50, pointerId: 1 });
@@ -125,8 +117,8 @@ describe("Canvas — item drag-to-place", () => {
 });
 
 describe("Canvas — drag cancel and guards", () => {
-  function mockCellRects(container: HTMLElement) {
-    container.querySelectorAll('[data-testid="grid-cell"]').forEach((cell) => {
+  function mockCellRects() {
+    screen.getAllByTestId("grid-cell").forEach((cell) => {
       const el = cell as HTMLElement;
       const row = Number(el.dataset.row);
       const col = Number(el.dataset.col);
@@ -148,8 +140,8 @@ describe("Canvas — drag cancel and guards", () => {
   function setupItem() {
     useGridStore.getState().addItem();
     const item = useGridStore.getState().items[0];
-    const { container } = render(<Canvas />);
-    mockCellRects(container);
+    render(<Canvas />);
+    mockCellRects();
     const itemEl = screen.getByTestId(`grid-item-${item.id}`);
     return { item, itemEl };
   }
@@ -185,10 +177,8 @@ describe("Canvas — drag cancel and guards", () => {
 
   it("pointercancel on a column handle restores the original width", () => {
     const colId = useGridStore.getState().columns[0].id;
-    const { container } = render(<Canvas />);
-    const handle = container.querySelector(
-      `[data-testid="col-resize-${colId}"]`,
-    ) as HTMLElement;
+    render(<Canvas />);
+    const handle = screen.getByTestId(`col-resize-${colId}`);
 
     fireEvent.pointerDown(handle, {
       clientX: 100,
@@ -226,10 +216,8 @@ describe("Canvas — drag cancel and guards", () => {
 
   it("Escape during a row resize restores the original height", () => {
     const rowId = useGridStore.getState().rows[0].id;
-    const { container } = render(<Canvas />);
-    const handle = container.querySelector(
-      `[data-testid="row-resize-${rowId}"]`,
-    ) as HTMLElement;
+    render(<Canvas />);
+    const handle = screen.getByTestId(`row-resize-${rowId}`);
 
     fireEvent.pointerDown(handle, {
       clientX: 0,
@@ -263,10 +251,8 @@ describe("Canvas — drag cancel and guards", () => {
 
   it("a right-button press on a resize handle does not resize", () => {
     const colId = useGridStore.getState().columns[0].id;
-    const { container } = render(<Canvas />);
-    const handle = container.querySelector(
-      `[data-testid="col-resize-${colId}"]`,
-    ) as HTMLElement;
+    render(<Canvas />);
+    const handle = screen.getByTestId(`col-resize-${colId}`);
 
     fireEvent.pointerDown(handle, {
       clientX: 100,
@@ -322,10 +308,8 @@ describe("Canvas — track resize undo history", () => {
 
   function columnHandle() {
     const colId = useGridStore.getState().columns[0].id;
-    const { container } = render(<Canvas />);
-    const handle = container.querySelector(
-      `[data-testid="col-resize-${colId}"]`,
-    ) as HTMLElement;
+    render(<Canvas />);
+    const handle = screen.getByTestId(`col-resize-${colId}`);
     return handle;
   }
 
@@ -451,13 +435,9 @@ describe("Canvas — track resize undo history", () => {
 
   it("a second pointer on another handle cannot start a resize mid-drag", () => {
     const [a, b] = useGridStore.getState().columns;
-    const { container } = render(<Canvas />);
-    const handleA = container.querySelector(
-      `[data-testid="col-resize-${a.id}"]`,
-    ) as HTMLElement;
-    const handleB = container.querySelector(
-      `[data-testid="col-resize-${b.id}"]`,
-    ) as HTMLElement;
+    render(<Canvas />);
+    const handleA = screen.getByTestId(`col-resize-${a.id}`);
+    const handleB = screen.getByTestId(`col-resize-${b.id}`);
     const before = steps();
 
     fireEvent.pointerDown(handleA, {

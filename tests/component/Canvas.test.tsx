@@ -7,32 +7,26 @@ import { useGridStore } from "../../src/store/gridStore";
 
 describe("Canvas", () => {
   it("renders a grid container element", () => {
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector("[data-testid='grid-container']");
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl).toBeInTheDocument();
   });
 
   it("applies grid-template-columns from store as inline style", () => {
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector(
-      "[data-testid='grid-container']",
-    ) as HTMLElement;
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl.style.gridTemplateColumns).toBe("1fr 1fr 1fr");
   });
 
   it("applies grid-template-rows from store as inline style", () => {
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector(
-      "[data-testid='grid-container']",
-    ) as HTMLElement;
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl.style.gridTemplateRows).toBe("1fr 1fr 1fr");
   });
 
   it("applies gap from store as inline style", () => {
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector(
-      "[data-testid='grid-container']",
-    ) as HTMLElement;
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl.style.gap).toBe("8px");
   });
 
@@ -81,8 +75,8 @@ describe("Canvas", () => {
   });
 
   it("renders empty cell placeholders for the grid", () => {
-    const { container } = render(<Canvas />);
-    const cells = container.querySelectorAll("[data-testid='grid-cell']");
+    render(<Canvas />);
+    const cells = screen.getAllByTestId("grid-cell");
     // 3x3 grid = 9 cells
     expect(cells.length).toBe(9);
   });
@@ -102,18 +96,14 @@ describe("Canvas", () => {
       value: 200,
       unit: "px",
     });
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector(
-      "[data-testid='grid-container']",
-    ) as HTMLElement;
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl.style.gridTemplateColumns).toBe("200px 1fr 1fr");
   });
 
   it("displays with display:grid style", () => {
-    const { container } = render(<Canvas />);
-    const gridEl = container.querySelector(
-      "[data-testid='grid-container']",
-    ) as HTMLElement;
+    render(<Canvas />);
+    const gridEl = screen.getByTestId("grid-container");
     expect(gridEl.style.display).toBe("grid");
   });
 });
