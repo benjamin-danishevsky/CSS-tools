@@ -122,9 +122,10 @@ describe("Sidebar", () => {
       render(<Sidebar />);
       for (const type of ["columns", "rows"] as const) {
         const buttons = section(type).getAllByRole("button", {
-          name: /^(\+ Add|Remove )/,
+          name: /^(Add (column|row)|Remove (column|row) )/,
         });
-        expect(buttons.length).toBeGreaterThan(0);
+        // One Add button plus one Remove button per track
+        expect(buttons).toHaveLength(useGridStore.getState()[type].length + 1);
         for (const b of buttons) expect(b).toHaveAttribute("type", "button");
       }
     });

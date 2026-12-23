@@ -84,7 +84,9 @@ test("switches to the HTML tab and exports matching markup", async ({
 });
 
 test("toggles dark mode and persists it", async ({ page }) => {
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await page
+    .getByRole("button", { name: "Switch to dark mode", exact: true })
+    .click();
   await expect(page.locator("html")).toHaveClass(/dark/);
 
   await page.reload();

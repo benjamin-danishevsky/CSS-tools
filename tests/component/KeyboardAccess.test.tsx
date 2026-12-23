@@ -115,7 +115,7 @@ describe("Removing a track with the keyboard", () => {
     expect(previous).toHaveAccessibleName("Remove row 2");
   });
 
-  it("moves focus to + Add when no tracks are left", async () => {
+  it("moves focus to Add column when no tracks are left", async () => {
     const user = userEvent.setup();
     render(<TrackList type="columns" />);
     for (let left = useGridStore.getState().columns.length; left > 0; left--) {

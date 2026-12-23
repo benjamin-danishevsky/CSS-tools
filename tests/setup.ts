@@ -7,7 +7,8 @@ import { useModeStore } from "../src/store/modeStore";
 /**
  * Puts every store back to its default state: default grid and flex layouts
  * (with fresh ids), grid mode, empty undo histories with tracking on, and an
- * empty localStorage. Runs before every test.
+ * empty localStorage. Runs before every test. It resets store state only: DOM
+ * state such as the `dark` class on <html> is left to the tests that set it.
  *
  * It acts on the store instances imported here, not on copies loaded after
  * `vi.resetModules()`. Wrap a mid-test call in `act` if components are mounted.
