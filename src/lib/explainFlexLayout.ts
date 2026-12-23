@@ -83,9 +83,9 @@ function describeAlignment(state: FlexState): string[] {
 }
 
 function describeItem({ label, grow }: FlexItem): string {
-  return grow > 0
-    ? `"${label}" grows to take ${grow} share(s) of the spare space.`
-    : `"${label}" keeps its starting size and does not grow.`;
+  if (grow <= 0) return `"${label}" keeps its starting size and does not grow.`;
+  const shares = grow === 1 ? "share" : "shares";
+  return `"${label}" grows to take ${grow} ${shares} of the spare space.`;
 }
 
 /**

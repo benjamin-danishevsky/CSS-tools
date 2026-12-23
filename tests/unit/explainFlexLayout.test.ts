@@ -122,9 +122,18 @@ describe("explainFlexLayout", () => {
       makeItem({ id: "item-2", label: "B" }),
     ];
     expect(explainFlexLayout(makeState({ items })).slice(3)).toEqual([
-      '"A" grows to take 2 share(s) of the spare space.',
+      '"A" grows to take 2 shares of the spare space.',
       '"B" keeps its starting size and does not grow.',
     ]);
+  });
+
+  it.each([
+    [1, "1 share"],
+    [0.5, "0.5 shares"],
+    [3, "3 shares"],
+  ])("pluralises the shares for grow %s", (grow, shares) => {
+    const out = explainFlexLayout(makeState({ items: [makeItem({ grow })] }));
+    expect(out.at(-1)).toBe(`"A" grows to take ${shares} of the spare space.`);
   });
 
   it("ends with the empty message when there are no items", () => {
