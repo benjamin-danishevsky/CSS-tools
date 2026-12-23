@@ -725,6 +725,30 @@ function seedIdCounters({ columns, rows, items }: GridLayout): void {
   );
 }
 
+/** `next` when it differs from `current` (shallowly), otherwise `current`. */
+function keepIfSame<T extends object>(current: T, next: T): T {
+  return shallow(current, next) ? current : next;
+}
+
+/**
+ * Apply `update` to the entry with `id`. Returns the original array when
+ * nothing changed, so zundo's shallow `equality` records no undo step for a
+ * no-op (dropping an item on its own cell, a resize that rounds to the same
+ * value).
+ */
+function updateById<T extends { id: string }>(
+  list: T[],
+  id: string,
+  update: (entry: T) => T,
+): T[] {
+  const index = list.findIndex((entry) => entry.id === id);
+  if (index === -1) return list;
+  const current = list[index];
+  const next = keepIfSame(current, update(current));
+  if (next === current) return list;
+  return list.with(index, next);
+}
+
 // zundo's undo/redo bypass `persist`, so write the result out explicitly.
 // Tracking is paused so that the write is not itself an undo step.
 function saveLayout(): void {
@@ -799,14 +823,12 @@ export const useGridStore = create<GridStore>()(
 
           updateTrack: (type, id, update) =>
             set((state) => ({
-              [type]: state[type].map((t: TrackDefinition) =>
-                t.id === id ? { ...t, ...update } : t,
-              ),
+              [type]: updateById(state[type], id, (t) => ({ ...t, ...update })),
             })),
 
           setGap: (gap) =>
             set((state) => ({
-              gap: { ...state.gap, ...gap },
+              gap: keepIfSame(state.gap, { ...state.gap, ...gap }),
             })),
 
           addItem: () =>
@@ -826,9 +848,14 @@ export const useGridStore = create<GridStore>()(
 
           updateItem: (id, update) =>
             set((state) => ({
-              items: state.items.map((item) =>
-                item.id === id ? { ...item, ...update } : item,
-              ),
+              items: updateById(state.items, id, (item) => {
+                const next = { ...item, ...update };
+                // "No self-alignment" is an absent key, so clearing an unset
+                // one changes nothing.
+                if (next.justifySelf === undefined) delete next.justifySelf;
+                if (next.alignSelf === undefined) delete next.alignSelf;
+                return next;
+              }),
             })),
 
           removeItem: (id) =>
