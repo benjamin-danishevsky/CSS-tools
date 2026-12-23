@@ -57,13 +57,20 @@ export type PresetKey =
   | "kanban"
   | "gallery";
 
+/** Which track list an action works on. */
+export type TrackType = "columns" | "rows";
+
 export interface GridActions {
+  /** Appends a track (default `1fr`) to `type`. */
+  addTrack: (type: TrackType, track?: Partial<TrackDefinition>) => void;
+  /** Removes the track with `id` from `type`. */
+  removeTrack: (type: TrackType, id: string) => void;
   addColumn: (track?: Partial<TrackDefinition>) => void;
   removeColumn: (id: string) => void;
   addRow: (track?: Partial<TrackDefinition>) => void;
   removeRow: (id: string) => void;
   updateTrack: (
-    type: "columns" | "rows",
+    type: TrackType,
     id: string,
     update: Partial<TrackDefinition>,
   ) => void;

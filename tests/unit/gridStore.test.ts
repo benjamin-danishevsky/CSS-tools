@@ -108,6 +108,39 @@ describe("gridStore", () => {
     });
   });
 
+  describe("addTrack / removeTrack", () => {
+    it.each(["columns", "rows"] as const)(
+      "addTrack adds a 1fr track to %s by default",
+      (type) => {
+        act(() => getState().addTrack(type));
+        expect(getState()[type]).toHaveLength(4);
+        expect(getState()[type][3]).toMatchObject({ value: 1, unit: "fr" });
+      },
+    );
+
+    it("addTrack uses the given value and unit", () => {
+      act(() => getState().addTrack("rows", { value: 50, unit: "%" }));
+      expect(getState().rows[3]).toMatchObject({ value: 50, unit: "%" });
+      expect(getState().columns).toHaveLength(3);
+    });
+
+    it("addTrack gives the new track a fresh id", () => {
+      act(() => getState().addTrack("columns"));
+      const ids = [...getState().columns, ...getState().rows].map((t) => t.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("removeTrack removes only from the given list", () => {
+      const columnId = getState().columns[0].id;
+      act(() => getState().removeTrack("rows", columnId));
+      expect(getState().columns).toHaveLength(3);
+      expect(getState().rows).toHaveLength(3);
+      act(() => getState().removeTrack("columns", columnId));
+      expect(getState().columns.map((c) => c.id)).not.toContain(columnId);
+      expect(getState().columns).toHaveLength(2);
+    });
+  });
+
   describe("updateTrack", () => {
     it("updates a column track value and unit", () => {
       const id = getState().columns[0].id;

@@ -421,10 +421,10 @@ export const useGridStore = create<GridStore>()(
         return {
           ...makeInitialState(),
 
-          addColumn: (track) =>
+          addTrack: (type, track) =>
             set((state) => ({
-              columns: [
-                ...state.columns,
+              [type]: [
+                ...state[type],
                 {
                   id: makeTrackId(),
                   value: track?.value ?? 1,
@@ -433,27 +433,16 @@ export const useGridStore = create<GridStore>()(
               ],
             })),
 
-          removeColumn: (id) =>
+          removeTrack: (type, id) =>
             set((state) => ({
-              columns: state.columns.filter((c) => c.id !== id),
+              [type]: state[type].filter((t) => t.id !== id),
             })),
 
-          addRow: (track) =>
-            set((state) => ({
-              rows: [
-                ...state.rows,
-                {
-                  id: makeTrackId(),
-                  value: track?.value ?? 1,
-                  unit: track?.unit ?? "fr",
-                },
-              ],
-            })),
-
-          removeRow: (id) =>
-            set((state) => ({
-              rows: state.rows.filter((r) => r.id !== id),
-            })),
+          // Per-axis shorthands, kept for the components that use them.
+          addColumn: (track) => get().addTrack("columns", track),
+          removeColumn: (id) => get().removeTrack("columns", id),
+          addRow: (track) => get().addTrack("rows", track),
+          removeRow: (id) => get().removeTrack("rows", id),
 
           updateTrack: (type, id, update) =>
             set((state) => ({
