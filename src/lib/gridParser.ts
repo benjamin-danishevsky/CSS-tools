@@ -1,3 +1,4 @@
+import { TRACK_UNITS } from "../types/grid";
 import type { TrackDefinition, TrackUnit } from "../types/grid";
 import { sizeToCSS } from "./formatSize";
 
@@ -7,7 +8,16 @@ function generateId(): string {
   return `track-${nextId++}`;
 }
 
-const UNIT_PATTERN = /^(\d+(?:\.\d+)?)(fr|px|%)$/;
+/** Units written after a number; "auto" stands alone, so it is not one. */
+const NUMBER_UNITS = TRACK_UNITS.filter((unit) => unit !== "auto");
+
+const escapeRegExp = (text: string): string =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// A number followed by one of NUMBER_UNITS, e.g. "1.5fr" or "200px".
+const UNIT_PATTERN = new RegExp(
+  `^(\\d+(?:\\.\\d+)?)(${NUMBER_UNITS.map(escapeRegExp).join("|")})$`,
+);
 
 export function parseTrackString(input: string): TrackDefinition[] {
   const trimmed = input.trim();
