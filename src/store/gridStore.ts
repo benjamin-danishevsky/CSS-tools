@@ -6,6 +6,7 @@ import type {
   TrackDefinition,
   GridItem,
 } from "../types/grid";
+import { ITEM_COLORS } from "../lib/itemColors";
 
 let trackCounter = 0;
 let itemCounter = 0;
@@ -17,19 +18,6 @@ function makeTrackId(): string {
 function makeItemId(): string {
   return `item-${++itemCounter}`;
 }
-
-const ITEM_COLORS = [
-  "#6c5ce7",
-  "#00b894",
-  "#e17055",
-  "#0984e3",
-  "#fdcb6e",
-  "#e84393",
-  "#00cec9",
-  "#d63031",
-  "#a29bfe",
-  "#55efc4",
-];
 
 function makeDefaultColumns(): TrackDefinition[] {
   return [
