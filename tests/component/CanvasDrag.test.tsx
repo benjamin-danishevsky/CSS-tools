@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Canvas from "../../src/components/Canvas/Canvas";
 import { useGridStore } from "../../src/store/gridStore";
@@ -124,6 +124,7 @@ describe("Canvas — item drag-to-place", () => {
 
 
 
+
 describe("Canvas — drag cancel and guards", () => {
   function mockCellRects(container: HTMLElement) {
     container.querySelectorAll('[data-testid="grid-cell"]').forEach((cell) => {
@@ -246,5 +247,22 @@ describe("Canvas — drag cancel and guards", () => {
     fireEvent.pointerDown(handle, { clientX: 100, clientY: 0, pointerId: 1, button: 2 });
     fireEvent.pointerMove(handle, { clientX: 150, clientY: 0, pointerId: 1 });
     expect(useGridStore.getState().columns[0].value).toBe(1);
+  });
+
+  it("clicking an item selects it exactly once", () => {
+    const original = useGridStore.getState().selectItem;
+    const spy = vi.fn(original);
+    useGridStore.setState({ selectItem: spy });
+    try {
+      const { item, itemEl } = setupItem();
+      fireEvent.pointerDown(itemEl, { clientX: 50, clientY: 50, pointerId: 1, button: 0 });
+      fireEvent.pointerUp(itemEl, { clientX: 50, clientY: 50, pointerId: 1 });
+      fireEvent.click(itemEl);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith(item.id);
+      expect(useGridStore.getState().selectedItemId).toBe(item.id);
+    } finally {
+      useGridStore.setState({ selectItem: original });
+    }
   });
 });

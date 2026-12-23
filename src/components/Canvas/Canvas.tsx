@@ -101,7 +101,7 @@ export default function Canvas() {
     // Only the primary button drags; right-click opens the context menu.
     if (e.button !== 0) return;
     e.stopPropagation();
-    selectItem(item.id);
+    // Selection happens once, in onClick, which follows pointerup.
     itemDrag.current = {
       id: item.id,
       colSpan: item.gridColumnEnd - item.gridColumnStart,
