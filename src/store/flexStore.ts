@@ -21,6 +21,13 @@ import type {
 import { ITEM_COLORS } from "../lib/itemColors";
 import { maxIdNumber } from "../lib/idCounter";
 import { createUndoGrouping, sameIgnoringIds } from "../lib/undoGrouping";
+import {
+  hasUniqueIds,
+  isOneOf,
+  isRecord,
+  isSize,
+  toSize,
+} from "../lib/validate";
 
 const undoGrouping = createUndoGrouping();
 
@@ -115,11 +122,6 @@ const PRESETS: Record<FlexPresetKey, () => Partial<FlexState>> = {
   }),
 };
 
-/** Non-finite and negative numbers would produce invalid CSS; use 0. */
-function toSize(value: number): number {
-  return Number.isFinite(value) && value > 0 ? value : 0;
-}
-
 /** `order` is an integer and may be negative. `|| 0` also normalises `-0`. */
 function toOrder(value: number): number {
   return Number.isFinite(value) ? Math.trunc(value) || 0 : 0;
@@ -148,26 +150,6 @@ function applyUpdate(
   return unchanged ? item : next;
 }
 
-// Widened so `isOneOf` accepts unknown saved values.
-const DIRECTIONS: readonly string[] = FLEX_DIRECTIONS;
-const WRAPS: readonly string[] = FLEX_WRAPS;
-const JUSTIFY_CONTENT: readonly string[] = FLEX_JUSTIFY_CONTENT_VALUES;
-const ALIGN_ITEMS: readonly string[] = FLEX_ALIGN_ITEMS_VALUES;
-const ALIGN_CONTENT: readonly string[] = FLEX_ALIGN_CONTENT_VALUES;
-const BASIS_UNITS: readonly string[] = FLEX_BASIS_UNITS;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function isOneOf(value: unknown, allowed: readonly string[]): boolean {
-  return typeof value === "string" && allowed.includes(value);
-}
-
-function isSize(value: unknown): boolean {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
-}
-
 function isFlexItem(value: unknown): boolean {
   return (
     isRecord(value) &&
@@ -178,9 +160,10 @@ function isFlexItem(value: unknown): boolean {
     isSize(value.shrink) &&
     isRecord(value.basis) &&
     isSize(value.basis.value) &&
-    isOneOf(value.basis.unit, BASIS_UNITS) &&
+    isOneOf(value.basis.unit, FLEX_BASIS_UNITS) &&
     Number.isInteger(value.order) &&
-    (value.alignSelf === undefined || isOneOf(value.alignSelf, ALIGN_ITEMS))
+    (value.alignSelf === undefined ||
+      isOneOf(value.alignSelf, FLEX_ALIGN_ITEMS_VALUES))
   );
 }
 
@@ -188,11 +171,11 @@ function isFlexItem(value: unknown): boolean {
 export function isFlexLayout(value: unknown): value is FlexLayout {
   return (
     isRecord(value) &&
-    isOneOf(value.direction, DIRECTIONS) &&
-    isOneOf(value.wrap, WRAPS) &&
-    isOneOf(value.justifyContent, JUSTIFY_CONTENT) &&
-    isOneOf(value.alignItems, ALIGN_ITEMS) &&
-    isOneOf(value.alignContent, ALIGN_CONTENT) &&
+    isOneOf(value.direction, FLEX_DIRECTIONS) &&
+    isOneOf(value.wrap, FLEX_WRAPS) &&
+    isOneOf(value.justifyContent, FLEX_JUSTIFY_CONTENT_VALUES) &&
+    isOneOf(value.alignItems, FLEX_ALIGN_ITEMS_VALUES) &&
+    isOneOf(value.alignContent, FLEX_ALIGN_CONTENT_VALUES) &&
     isRecord(value.gap) &&
     isSize(value.gap.row) &&
     isSize(value.gap.column) &&
@@ -200,12 +183,6 @@ export function isFlexLayout(value: unknown): value is FlexLayout {
     value.items.every(isFlexItem) &&
     hasUniqueIds(value.items)
   );
-}
-
-/** Repeated ids would give duplicate React keys and double updates. */
-function hasUniqueIds(items: readonly unknown[]): boolean {
-  const ids = items.map((item) => (isRecord(item) ? item.id : item));
-  return new Set(ids).size === ids.length;
 }
 
 /**

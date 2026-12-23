@@ -16,6 +16,7 @@ import type {
 import { ITEM_COLORS } from "../lib/itemColors";
 import { maxIdNumber } from "../lib/idCounter";
 import { createUndoGrouping, sameIgnoringIds } from "../lib/undoGrouping";
+import { hasUniqueIds, isOneOf, isRecord, isSize } from "../lib/validate";
 
 const undoGrouping = createUndoGrouping();
 
@@ -557,19 +558,6 @@ function pickLayout(state: GridState) {
 
 type GridLayout = ReturnType<typeof pickLayout>;
 
-// Widened so `includes` accepts unknown saved values.
-const UNITS: readonly unknown[] = TRACK_UNITS;
-const ALIGNMENTS: readonly unknown[] = ALIGNMENT_VALUES;
-const CONTENT_ALIGNMENTS: readonly unknown[] = CONTENT_ALIGNMENT_VALUES;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function isSize(value: unknown): boolean {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
-}
-
 function isTrackList(value: unknown): boolean {
   return (
     Array.isArray(value) &&
@@ -578,7 +566,7 @@ function isTrackList(value: unknown): boolean {
         isRecord(t) &&
         typeof t.id === "string" &&
         isSize(t.value) &&
-        UNITS.includes(t.unit),
+        isOneOf(t.unit, TRACK_UNITS),
     )
   );
 }
@@ -592,7 +580,7 @@ function isLinePair(start: unknown, end: unknown): boolean {
 }
 
 function isSelfAlignment(value: unknown): boolean {
-  return value === undefined || ALIGNMENTS.includes(value);
+  return value === undefined || isOneOf(value, ALIGNMENT_VALUES);
 }
 
 function isItem(value: unknown): boolean {
@@ -627,12 +615,11 @@ function isTemplateAreas(value: unknown): boolean {
   );
 }
 
-function hasUniqueIds(entries: unknown[]): boolean {
-  const ids = entries.map((entry) => (entry as { id: string }).id);
-  return new Set(ids).size === ids.length;
-}
-
-/** Negative and non-finite sizes would produce invalid CSS; use 0. */
+/**
+ * Negative and non-finite sizes would produce invalid CSS; use 0. Unlike the
+ * shared `toSize`, this keeps `-0` as `-0` (the grid store's existing
+ * behaviour).
+ */
 function toSize(value: number): number {
   return isSize(value) ? value : 0;
 }
@@ -722,10 +709,10 @@ export function isGridLayout(value: unknown): boolean {
     isRecord(value.gap) &&
     isSize(value.gap.row) &&
     isSize(value.gap.column) &&
-    ALIGNMENTS.includes(value.justifyItems) &&
-    ALIGNMENTS.includes(value.alignItems) &&
-    CONTENT_ALIGNMENTS.includes(value.justifyContent) &&
-    CONTENT_ALIGNMENTS.includes(value.alignContent) &&
+    isOneOf(value.justifyItems, ALIGNMENT_VALUES) &&
+    isOneOf(value.alignItems, ALIGNMENT_VALUES) &&
+    isOneOf(value.justifyContent, CONTENT_ALIGNMENT_VALUES) &&
+    isOneOf(value.alignContent, CONTENT_ALIGNMENT_VALUES) &&
     Array.isArray(value.items) &&
     value.items.every(isItem) &&
     hasUniqueIds(value.items) &&
