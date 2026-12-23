@@ -1,36 +1,15 @@
 import { describe, it, expect } from "vitest";
 import { generateHTML } from "../../src/lib/htmlGenerator";
 import type { GridState, GridItem } from "../../src/types/grid";
+import { makeGridItem, makeGridState, makeTrack } from "../fixtures/grid";
 
+/** Two 1fr columns, one row, holding `items`. */
 function makeState(items: GridItem[] = []): GridState {
-  return {
-    columns: [
-      { id: "c1", value: 1, unit: "fr" },
-      { id: "c2", value: 1, unit: "fr" },
-    ],
-    rows: [{ id: "r1", value: 1, unit: "fr" }],
-    gap: { row: 8, column: 8 },
-    justifyItems: "stretch",
-    alignItems: "stretch",
-    justifyContent: "stretch",
-    alignContent: "stretch",
+  return makeGridState({
+    columns: [makeTrack({ id: "c1" }), makeTrack({ id: "c2" })],
+    rows: [makeTrack({ id: "r1" })],
     items,
-    selectedItemId: null,
-    gridTemplateAreas: null,
-  };
-}
-
-function makeItem(overrides: Partial<GridItem> = {}): GridItem {
-  return {
-    id: "i1",
-    label: "Item 1",
-    color: "#6c5ce7",
-    gridColumnStart: 1,
-    gridColumnEnd: 2,
-    gridRowStart: 1,
-    gridRowEnd: 2,
-    ...overrides,
-  };
+  });
 }
 
 describe("htmlGenerator", () => {
@@ -43,8 +22,8 @@ describe("htmlGenerator", () => {
   it("renders one div per item", () => {
     const html = generateHTML(
       makeState([
-        makeItem({ id: "a", label: "Header" }),
-        makeItem({ id: "b", label: "Main" }),
+        makeGridItem({ id: "a", label: "Header" }),
+        makeGridItem({ id: "b", label: "Main" }),
       ]),
     );
     expect(html).toContain('<div class="item-1">Header</div>');
@@ -54,9 +33,9 @@ describe("htmlGenerator", () => {
   it("numbers item classes sequentially matching the CSS", () => {
     const html = generateHTML(
       makeState([
-        makeItem({ id: "a", label: "A" }),
-        makeItem({ id: "b", label: "B" }),
-        makeItem({ id: "c", label: "C" }),
+        makeGridItem({ id: "a", label: "A" }),
+        makeGridItem({ id: "b", label: "B" }),
+        makeGridItem({ id: "c", label: "C" }),
       ]),
     );
     expect(html).toContain('class="item-1"');
@@ -65,12 +44,12 @@ describe("htmlGenerator", () => {
   });
 
   it("uses the item label as text content", () => {
-    const html = generateHTML(makeState([makeItem({ label: "Sidebar" })]));
+    const html = generateHTML(makeState([makeGridItem({ label: "Sidebar" })]));
     expect(html).toContain(">Sidebar</div>");
   });
 
   it("indents item divs by two spaces", () => {
-    const html = generateHTML(makeState([makeItem({ label: "Item 1" })]));
+    const html = generateHTML(makeState([makeGridItem({ label: "Item 1" })]));
     expect(html).toContain('\n  <div class="item-1">Item 1</div>');
   });
 
@@ -82,22 +61,24 @@ describe("htmlGenerator", () => {
 
   it("escapes HTML special characters in labels", () => {
     const html = generateHTML(
-      makeState([makeItem({ label: "<script>alert(1)</script>" })]),
+      makeState([makeGridItem({ label: "<script>alert(1)</script>" })]),
     );
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("&lt;script&gt;");
   });
 
   it("escapes ampersands in labels", () => {
-    const html = generateHTML(makeState([makeItem({ label: "Tom & Jerry" })]));
+    const html = generateHTML(
+      makeState([makeGridItem({ label: "Tom & Jerry" })]),
+    );
     expect(html).toContain("Tom &amp; Jerry");
   });
 
   it("matches the CLAUDE.md HTML export format exactly", () => {
     const html = generateHTML(
       makeState([
-        makeItem({ id: "i1", label: "Item 1" }),
-        makeItem({ id: "i2", label: "Item 2" }),
+        makeGridItem({ id: "i1", label: "Item 1" }),
+        makeGridItem({ id: "i2", label: "Item 2" }),
       ]),
     );
     expect(html).toBe(

@@ -1,42 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { explainLayout } from "../../src/lib/explainLayout";
 import type { GridState, GridItem } from "../../src/types/grid";
-
-function makeState(overrides: Partial<GridState> = {}): GridState {
-  return {
-    columns: [
-      { id: "c1", value: 1, unit: "fr" },
-      { id: "c2", value: 1, unit: "fr" },
-      { id: "c3", value: 1, unit: "fr" },
-    ],
-    rows: [
-      { id: "r1", value: 1, unit: "fr" },
-      { id: "r2", value: 1, unit: "fr" },
-      { id: "r3", value: 1, unit: "fr" },
-    ],
-    gap: { row: 8, column: 8 },
-    justifyItems: "stretch",
-    alignItems: "stretch",
-    justifyContent: "stretch",
-    alignContent: "stretch",
-    items: [],
-    selectedItemId: null,
-    gridTemplateAreas: null,
-    ...overrides,
-  };
-}
+import { makeGridItem, makeGridState } from "../fixtures/grid";
 
 function item(overrides: Partial<GridItem> = {}): GridItem {
-  return {
-    id: "i1",
-    label: "Box",
-    color: "#000",
-    gridColumnStart: 1,
-    gridColumnEnd: 2,
-    gridRowStart: 1,
-    gridRowEnd: 2,
-    ...overrides,
-  };
+  return makeGridItem({ label: "Box", color: "#000", ...overrides });
 }
 
 function joined(state: GridState): string {
@@ -45,20 +13,20 @@ function joined(state: GridState): string {
 
 describe("explainLayout", () => {
   it("returns an array of sentences", () => {
-    const result = explainLayout(makeState());
+    const result = explainLayout(makeGridState());
     expect(Array.isArray(result)).toBe(true);
     expect(result.length).toBeGreaterThan(0);
   });
 
   it("summarizes equal columns and rows", () => {
-    const text = joined(makeState());
+    const text = joined(makeGridState());
     expect(text).toContain("3 equal columns");
     expect(text).toContain("3 equal rows");
   });
 
   it("describes mixed column sizes in plain language", () => {
     const text = joined(
-      makeState({
+      makeGridState({
         columns: [
           { id: "a", value: 200, unit: "px" },
           { id: "b", value: 1, unit: "fr" },
@@ -73,39 +41,39 @@ describe("explainLayout", () => {
   });
 
   it("describes a uniform gap", () => {
-    expect(joined(makeState({ gap: { row: 16, column: 16 } }))).toContain(
+    expect(joined(makeGridState({ gap: { row: 16, column: 16 } }))).toContain(
       "16px gap between cells",
     );
   });
 
   it("describes an asymmetric gap", () => {
-    const text = joined(makeState({ gap: { row: 8, column: 20 } }));
+    const text = joined(makeGridState({ gap: { row: 8, column: 20 } }));
     expect(text).toContain("between rows");
     expect(text).toContain("between columns");
   });
 
   it("omits alignment sentences when everything is the default stretch", () => {
-    const text = joined(makeState());
+    const text = joined(makeGridState());
     expect(text.toLowerCase()).not.toContain("aligned");
   });
 
   it("explains non-default item alignment", () => {
-    const text = joined(makeState({ justifyItems: "center" }));
+    const text = joined(makeGridState({ justifyItems: "center" }));
     expect(text.toLowerCase()).toContain("centered");
   });
 
   it("explains container content alignment", () => {
-    const text = joined(makeState({ justifyContent: "space-between" }));
+    const text = joined(makeGridState({ justifyContent: "space-between" }));
     expect(text.toLowerCase()).toContain("horizontally");
   });
 
   it("notes when there are no items yet", () => {
-    expect(joined(makeState()).toLowerCase()).toContain("no items");
+    expect(joined(makeGridState()).toLowerCase()).toContain("no items");
   });
 
   it("describes a spanning item using cell numbers, not line numbers", () => {
     const text = joined(
-      makeState({
+      makeGridState({
         items: [
           item({
             label: "Header",
@@ -124,7 +92,7 @@ describe("explainLayout", () => {
   });
 
   it("describes a single-cell item without a range", () => {
-    const text = joined(makeState({ items: [item({ label: "Cell" })] }));
+    const text = joined(makeGridState({ items: [item({ label: "Cell" })] }));
     expect(text).toContain("column 1");
     expect(text).toContain("row 1");
     expect(text).not.toContain("columns 1–1");
@@ -132,7 +100,7 @@ describe("explainLayout", () => {
 
   it("mentions named areas when present", () => {
     const text = joined(
-      makeState({
+      makeGridState({
         gridTemplateAreas: [
           ["header", "header"],
           ["main", "main"],
@@ -145,7 +113,7 @@ describe("explainLayout", () => {
 
   it("does not list empty cells (.) as a named area", () => {
     const text = joined(
-      makeState({
+      makeGridState({
         gridTemplateAreas: [
           ["header", "header"],
           [".", "main"],
@@ -159,7 +127,7 @@ describe("explainLayout", () => {
 
   it("treats any run of dots (..) as an empty cell, like CSS does", () => {
     const text = joined(
-      makeState({
+      makeGridState({
         gridTemplateAreas: [
           ["header", ".."],
           ["...", "main"],
@@ -173,7 +141,7 @@ describe("explainLayout", () => {
 
   it("leaves out the named-areas sentence when every cell is empty", () => {
     const text = joined(
-      makeState({
+      makeGridState({
         gridTemplateAreas: [
           [".", "."],
           ["..", "."],
@@ -184,7 +152,7 @@ describe("explainLayout", () => {
   });
 
   it("describes a grid with no columns or rows without crashing", () => {
-    const text = joined(makeState({ columns: [], rows: [] }));
+    const text = joined(makeGridState({ columns: [], rows: [] }));
     expect(text).toContain("No columns are defined");
     expect(text).toContain("No rows are defined");
   });

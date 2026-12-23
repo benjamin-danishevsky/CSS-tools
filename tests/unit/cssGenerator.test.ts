@@ -1,29 +1,21 @@
 import { describe, it, expect } from "vitest";
 import { generateCSS } from "../../src/lib/cssGenerator";
 import type { GridState } from "../../src/types/grid";
+import { makeGridItem, makeGridState, makeTrack } from "../fixtures/grid";
 
+/** The layout most tests here use: 1fr 2fr 1fr by auto 1fr auto, 16px gaps. */
 function makeState(overrides: Partial<GridState> = {}): GridState {
-  return {
+  const auto = (id: string) => makeTrack({ id, value: 0, unit: "auto" });
+  return makeGridState({
     columns: [
-      { id: "c1", value: 1, unit: "fr" },
-      { id: "c2", value: 2, unit: "fr" },
-      { id: "c3", value: 1, unit: "fr" },
+      makeTrack({ id: "c1" }),
+      makeTrack({ id: "c2", value: 2 }),
+      makeTrack({ id: "c3" }),
     ],
-    rows: [
-      { id: "r1", value: 0, unit: "auto" },
-      { id: "r2", value: 1, unit: "fr" },
-      { id: "r3", value: 0, unit: "auto" },
-    ],
+    rows: [auto("r1"), makeTrack({ id: "r2" }), auto("r3")],
     gap: { row: 16, column: 16 },
-    justifyItems: "stretch",
-    alignItems: "stretch",
-    justifyContent: "stretch",
-    alignContent: "stretch",
-    items: [],
-    selectedItemId: null,
-    gridTemplateAreas: null,
     ...overrides,
-  };
+  });
 }
 
 describe("cssGenerator", () => {
@@ -62,15 +54,12 @@ describe("cssGenerator", () => {
     const css = generateCSS(
       makeState({
         items: [
-          {
+          makeGridItem({
             id: "1",
             label: "Header",
             color: "#ff0000",
-            gridColumnStart: 1,
             gridColumnEnd: 4,
-            gridRowStart: 1,
-            gridRowEnd: 2,
-          },
+          }),
         ],
       }),
     );
@@ -83,17 +72,13 @@ describe("cssGenerator", () => {
     const css = generateCSS(
       makeState({
         items: [
-          {
+          makeGridItem({
             id: "1",
             label: "Box",
             color: "#ff0000",
-            gridColumnStart: 1,
-            gridColumnEnd: 2,
-            gridRowStart: 1,
-            gridRowEnd: 2,
             justifySelf: "center",
             alignSelf: "end",
-          },
+          }),
         ],
       }),
     );
@@ -104,17 +89,7 @@ describe("cssGenerator", () => {
   it("omits item self-alignment when not set", () => {
     const css = generateCSS(
       makeState({
-        items: [
-          {
-            id: "1",
-            label: "Box",
-            color: "#ff0000",
-            gridColumnStart: 1,
-            gridColumnEnd: 2,
-            gridRowStart: 1,
-            gridRowEnd: 2,
-          },
-        ],
+        items: [makeGridItem({ id: "1", label: "Box", color: "#ff0000" })],
       }),
     );
     expect(css).not.toContain("justify-self:");
@@ -125,24 +100,14 @@ describe("cssGenerator", () => {
     const css = generateCSS(
       makeState({
         items: [
-          {
-            id: "a",
-            label: "A",
-            color: "#ff0000",
-            gridColumnStart: 1,
-            gridColumnEnd: 2,
-            gridRowStart: 1,
-            gridRowEnd: 2,
-          },
-          {
+          makeGridItem({ id: "a", label: "A", color: "#ff0000" }),
+          makeGridItem({
             id: "b",
             label: "B",
             color: "#00ff00",
             gridColumnStart: 2,
             gridColumnEnd: 3,
-            gridRowStart: 1,
-            gridRowEnd: 2,
-          },
+          }),
         ],
       }),
     );
