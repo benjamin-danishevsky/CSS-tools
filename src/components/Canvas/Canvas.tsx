@@ -98,6 +98,8 @@ export default function Canvas() {
     e: React.PointerEvent,
     item: (typeof items)[number],
   ) {
+    // Only the primary button drags; right-click opens the context menu.
+    if (e.button !== 0) return;
     e.stopPropagation();
     selectItem(item.id);
     itemDrag.current = {
@@ -185,6 +187,7 @@ export default function Canvas() {
     type: "columns" | "rows",
     track: TrackDefinition,
   ) {
+    if (e.button !== 0) return;
     e.stopPropagation();
     const grid = gridRef.current;
     const rect = grid?.getBoundingClientRect();
