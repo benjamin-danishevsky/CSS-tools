@@ -13,7 +13,7 @@ import type {
   TrackDefinition,
   GridItem,
 } from "../types/grid";
-import { ITEM_COLORS } from "../lib/itemColors";
+import { paletteColor } from "../lib/itemColors";
 import { maxIdNumber } from "../lib/idCounter";
 import { createUndoGrouping } from "../lib/undoGrouping";
 import {
@@ -92,7 +92,7 @@ function makeHolyGrailPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Header",
-        color: ITEM_COLORS[0],
+        color: paletteColor(0),
         gridColumnStart: 1,
         gridColumnEnd: 4,
         gridRowStart: 1,
@@ -101,7 +101,7 @@ function makeHolyGrailPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Nav",
-        color: ITEM_COLORS[1],
+        color: paletteColor(1),
         gridColumnStart: 1,
         gridColumnEnd: 2,
         gridRowStart: 2,
@@ -110,7 +110,7 @@ function makeHolyGrailPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Main",
-        color: ITEM_COLORS[2],
+        color: paletteColor(2),
         gridColumnStart: 2,
         gridColumnEnd: 3,
         gridRowStart: 2,
@@ -119,7 +119,7 @@ function makeHolyGrailPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Aside",
-        color: ITEM_COLORS[3],
+        color: paletteColor(3),
         gridColumnStart: 3,
         gridColumnEnd: 4,
         gridRowStart: 2,
@@ -128,7 +128,7 @@ function makeHolyGrailPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Footer",
-        color: ITEM_COLORS[4],
+        color: paletteColor(4),
         gridColumnStart: 1,
         gridColumnEnd: 4,
         gridRowStart: 3,
@@ -162,7 +162,7 @@ function makeDashboardPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Stats",
-        color: ITEM_COLORS[0],
+        color: paletteColor(0),
         gridColumnStart: 1,
         gridColumnEnd: 5,
         gridRowStart: 1,
@@ -171,7 +171,7 @@ function makeDashboardPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Chart",
-        color: ITEM_COLORS[1],
+        color: paletteColor(1),
         gridColumnStart: 1,
         gridColumnEnd: 3,
         gridRowStart: 2,
@@ -180,7 +180,7 @@ function makeDashboardPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Table",
-        color: ITEM_COLORS[2],
+        color: paletteColor(2),
         gridColumnStart: 3,
         gridColumnEnd: 5,
         gridRowStart: 2,
@@ -189,7 +189,7 @@ function makeDashboardPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Activity",
-        color: ITEM_COLORS[3],
+        color: paletteColor(3),
         gridColumnStart: 1,
         gridColumnEnd: 3,
         gridRowStart: 3,
@@ -198,7 +198,7 @@ function makeDashboardPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Sidebar",
-        color: ITEM_COLORS[4],
+        color: paletteColor(4),
         gridColumnStart: 3,
         gridColumnEnd: 5,
         gridRowStart: 3,
@@ -227,7 +227,7 @@ function makeGalleryPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Featured",
-        color: ITEM_COLORS[0],
+        color: paletteColor(0),
         gridColumnStart: 1,
         gridColumnEnd: 3,
         gridRowStart: 1,
@@ -236,7 +236,7 @@ function makeGalleryPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Thumb 1",
-        color: ITEM_COLORS[1],
+        color: paletteColor(1),
         gridColumnStart: 3,
         gridColumnEnd: 4,
         gridRowStart: 1,
@@ -245,7 +245,7 @@ function makeGalleryPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Thumb 2",
-        color: ITEM_COLORS[2],
+        color: paletteColor(2),
         gridColumnStart: 3,
         gridColumnEnd: 4,
         gridRowStart: 2,
@@ -254,7 +254,7 @@ function makeGalleryPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Thumb 3",
-        color: ITEM_COLORS[3],
+        color: paletteColor(3),
         gridColumnStart: 1,
         gridColumnEnd: 2,
         gridRowStart: 3,
@@ -263,7 +263,7 @@ function makeGalleryPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Thumb 4",
-        color: ITEM_COLORS[4],
+        color: paletteColor(4),
         gridColumnStart: 2,
         gridColumnEnd: 3,
         gridRowStart: 3,
@@ -272,7 +272,7 @@ function makeGalleryPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Thumb 5",
-        color: ITEM_COLORS[5],
+        color: paletteColor(5),
         gridColumnStart: 3,
         gridColumnEnd: 4,
         gridRowStart: 3,
@@ -299,7 +299,7 @@ function makeAppShellPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Header",
-        color: ITEM_COLORS[0],
+        color: paletteColor(0),
         gridColumnStart: 1,
         gridColumnEnd: 3,
         gridRowStart: 1,
@@ -308,7 +308,7 @@ function makeAppShellPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Sidebar",
-        color: ITEM_COLORS[1],
+        color: paletteColor(1),
         gridColumnStart: 1,
         gridColumnEnd: 2,
         gridRowStart: 2,
@@ -317,7 +317,7 @@ function makeAppShellPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Main",
-        color: ITEM_COLORS[2],
+        color: paletteColor(2),
         gridColumnStart: 2,
         gridColumnEnd: 3,
         gridRowStart: 2,
@@ -348,7 +348,7 @@ function makeBlogPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Header",
-        color: ITEM_COLORS[0],
+        color: paletteColor(0),
         gridColumnStart: 1,
         gridColumnEnd: 3,
         gridRowStart: 1,
@@ -357,7 +357,7 @@ function makeBlogPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Article",
-        color: ITEM_COLORS[1],
+        color: paletteColor(1),
         gridColumnStart: 1,
         gridColumnEnd: 2,
         gridRowStart: 2,
@@ -366,7 +366,7 @@ function makeBlogPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Sidebar",
-        color: ITEM_COLORS[2],
+        color: paletteColor(2),
         gridColumnStart: 2,
         gridColumnEnd: 3,
         gridRowStart: 2,
@@ -375,7 +375,7 @@ function makeBlogPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Footer",
-        color: ITEM_COLORS[3],
+        color: paletteColor(3),
         gridColumnStart: 1,
         gridColumnEnd: 3,
         gridRowStart: 3,
@@ -403,7 +403,7 @@ function makeSplitScreenPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Left",
-        color: ITEM_COLORS[0],
+        color: paletteColor(0),
         gridColumnStart: 1,
         gridColumnEnd: 2,
         gridRowStart: 1,
@@ -412,7 +412,7 @@ function makeSplitScreenPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Right",
-        color: ITEM_COLORS[1],
+        color: paletteColor(1),
         gridColumnStart: 2,
         gridColumnEnd: 3,
         gridRowStart: 1,
@@ -441,7 +441,7 @@ function makeHeroLandingPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Hero",
-        color: ITEM_COLORS[0],
+        color: paletteColor(0),
         gridColumnStart: 1,
         gridColumnEnd: 4,
         gridRowStart: 1,
@@ -450,7 +450,7 @@ function makeHeroLandingPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Feature 1",
-        color: ITEM_COLORS[1],
+        color: paletteColor(1),
         gridColumnStart: 1,
         gridColumnEnd: 2,
         gridRowStart: 2,
@@ -459,7 +459,7 @@ function makeHeroLandingPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Feature 2",
-        color: ITEM_COLORS[2],
+        color: paletteColor(2),
         gridColumnStart: 2,
         gridColumnEnd: 3,
         gridRowStart: 2,
@@ -468,7 +468,7 @@ function makeHeroLandingPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Feature 3",
-        color: ITEM_COLORS[3],
+        color: paletteColor(3),
         gridColumnStart: 3,
         gridColumnEnd: 4,
         gridRowStart: 2,
@@ -477,7 +477,7 @@ function makeHeroLandingPreset(): Partial<GridState> {
       {
         id: makeItemId(),
         label: "Footer",
-        color: ITEM_COLORS[4],
+        color: paletteColor(4),
         gridColumnStart: 1,
         gridColumnEnd: 4,
         gridRowStart: 3,
@@ -506,7 +506,7 @@ function makePricingPreset(): Partial<GridState> {
     items: tiers.map((label, i) => ({
       id: makeItemId(),
       label,
-      color: ITEM_COLORS[i],
+      color: paletteColor(i),
       gridColumnStart: i + 1,
       gridColumnEnd: i + 2,
       gridRowStart: 1,
@@ -530,7 +530,7 @@ function makeKanbanPreset(): Partial<GridState> {
     items: columnsLabels.map((label, i) => ({
       id: makeItemId(),
       label,
-      color: ITEM_COLORS[i],
+      color: paletteColor(i),
       gridColumnStart: i + 1,
       gridColumnEnd: i + 2,
       gridRowStart: 1,
@@ -827,7 +827,7 @@ export const useGridStore = create<GridStore>()(
               const newItem: GridItem = {
                 id: makeItemId(),
                 label: `Item ${num}`,
-                color: ITEM_COLORS[(num - 1) % ITEM_COLORS.length],
+                color: paletteColor(num - 1),
                 gridColumnStart: 1,
                 gridColumnEnd: 2,
                 gridRowStart: 1,

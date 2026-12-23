@@ -18,7 +18,7 @@ import type {
   FlexState,
   FlexStore,
 } from "../types/flex";
-import { ITEM_COLORS } from "../lib/itemColors";
+import { paletteColor } from "../lib/itemColors";
 import { maxIdNumber } from "../lib/idCounter";
 import { createUndoGrouping } from "../lib/undoGrouping";
 import {
@@ -61,7 +61,7 @@ function makeItem(
   return {
     id: makeItemId(),
     label,
-    color: ITEM_COLORS[index % ITEM_COLORS.length],
+    color: paletteColor(index),
     grow,
     shrink,
     basis,
