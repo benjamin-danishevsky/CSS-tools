@@ -15,13 +15,12 @@ export function generateCSS(state: GridState): string {
   );
   lines.push(`  grid-template-rows: ${state.rows.map(trackToCSS).join(" ")};`);
 
-  if (state.gridTemplateAreas) {
+  const areas = state.gridTemplateAreas;
+  if (areas) {
     lines.push("  grid-template-areas:");
-    state.gridTemplateAreas.forEach((row, i) => {
+    areas.forEach((row, i) => {
       const rowStr = `    "${row.join(" ")}"`;
-      lines.push(
-        i < state.gridTemplateAreas!.length - 1 ? rowStr : `${rowStr};`,
-      );
+      lines.push(i < areas.length - 1 ? rowStr : `${rowStr};`);
     });
   }
 
