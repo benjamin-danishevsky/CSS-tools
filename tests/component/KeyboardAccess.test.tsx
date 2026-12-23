@@ -57,8 +57,41 @@ describe("Grid sidebar item rows", () => {
     const remove = screen.getByTestId(`remove-item-${first.id}`);
     expect(row.contains(remove)).toBe(false);
     await user.click(remove);
-    expect(useGridStore.getState().items.map((i) => i.id)).not.toContain(first.id);
+    expect(useGridStore.getState().items.map((i) => i.id)).not.toContain(
+      first.id,
+    );
     expect(useGridStore.getState().selectedItemId).toBeNull();
+  });
+});
+
+describe("Removing a grid item with the keyboard", () => {
+  it("moves focus to the next item's row", async () => {
+    const user = userEvent.setup();
+    render(<ItemList />);
+    const [first, second] = useGridStore.getState().items;
+    screen.getByTestId(`remove-item-${first.id}`).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByTestId(`sidebar-item-${second.id}`)).toHaveFocus();
+  });
+
+  it("moves focus to the previous row when the last row is removed", async () => {
+    const user = userEvent.setup();
+    render(<ItemList />);
+    const [first, second] = useGridStore.getState().items;
+    screen.getByTestId(`remove-item-${second.id}`).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByTestId(`sidebar-item-${first.id}`)).toHaveFocus();
+  });
+
+  it("moves focus to + Add Item when no rows are left", async () => {
+    const user = userEvent.setup();
+    render(<ItemList />);
+    const [first, second] = useGridStore.getState().items;
+    screen.getByTestId(`remove-item-${first.id}`).focus();
+    await user.keyboard("{Enter}");
+    screen.getByTestId(`remove-item-${second.id}`).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByTestId("add-item-btn")).toHaveFocus();
   });
 });
 
@@ -96,7 +129,9 @@ describe("Presets menu keyboard", () => {
   it("loads the focused preset with Enter and returns focus to the button", async () => {
     const user = await openMenu();
     await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
-    expect(useGridStore.getState().items.map((i) => i.label)).toContain("Stats");
+    expect(useGridStore.getState().items.map((i) => i.label)).toContain(
+      "Stats",
+    );
     expect(screen.queryByTestId("presets-menu")).toBeNull();
     expect(screen.getByTestId("presets-btn")).toHaveFocus();
   });

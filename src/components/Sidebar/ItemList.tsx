@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useGridStore } from "../../store/gridStore";
 import type { AlignmentValue } from "../../types/grid";
 import InfoTip from "../InfoTip";
@@ -19,6 +20,17 @@ export default function ItemList() {
   const removeItem = useGridStore((s) => s.removeItem);
 
   const selectedItem = items.find((i) => i.id === selectedItemId);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const rowRefs = useRef(new Map<string, HTMLButtonElement>());
+
+  /** Remove an item and keep keyboard focus nearby instead of on <body>. */
+  function removeAndKeepFocus(id: string) {
+    const index = items.findIndex((i) => i.id === id);
+    const neighbour = items[index + 1] ?? items[index - 1];
+    removeItem(id);
+    const target = neighbour ? rowRefs.current.get(neighbour.id) : null;
+    (target ?? addRef.current)?.focus();
+  }
 
   return (
     <div>
@@ -30,6 +42,7 @@ export default function ItemList() {
           Items
         </h3>
         <button
+          ref={addRef}
           data-testid="add-item-btn"
           onClick={() => addItem()}
           className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
@@ -57,6 +70,10 @@ export default function ItemList() {
             >
               <button
                 type="button"
+                ref={(el) => {
+                  if (el) rowRefs.current.set(item.id, el);
+                  else rowRefs.current.delete(item.id);
+                }}
                 data-testid={`sidebar-item-${item.id}`}
                 aria-pressed={isSelected}
                 onClick={() => selectItem(item.id)}
@@ -73,7 +90,7 @@ export default function ItemList() {
               <button
                 type="button"
                 data-testid={`remove-item-${item.id}`}
-                onClick={() => removeItem(item.id)}
+                onClick={() => removeAndKeepFocus(item.id)}
                 className="mr-1 rounded px-1 text-xs transition-colors"
                 style={{ color: "var(--color-danger)" }}
                 aria-label={`Remove ${item.label}`}

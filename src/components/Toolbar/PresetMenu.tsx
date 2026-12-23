@@ -57,7 +57,9 @@ export default function PresetMenu() {
     else if (e.key === "Home") focusItem(0);
     else if (e.key === "End") focusItem(-1);
     else if (e.key === "Tab") {
-      // Let focus move on as usual; the menu should not stay open behind it.
+      // Move focus to the trigger first, so the browser's own Tab continues
+      // from there once the menu (and the focused item) is gone.
+      triggerRef.current?.focus();
       setOpen(false);
       return;
     } else return;
