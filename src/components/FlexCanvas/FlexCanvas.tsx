@@ -145,6 +145,15 @@ export default function FlexCanvas() {
         backgroundSize: "20px 20px",
       }}
     >
+      {!draggable && (
+        <p
+          data-testid="flex-reorder-off"
+          className="mb-2 text-xs"
+          style={{ color: "var(--color-text-secondary)" }}
+        >
+          Drag to reorder is off while an item has an order value.
+        </p>
+      )}
       <div
         ref={containerRef}
         data-testid="flex-container"
@@ -183,13 +192,14 @@ export default function FlexCanvas() {
               data-index={index}
               data-drop-target={isTarget || undefined}
               aria-pressed={isSelected}
+              aria-label={item.label ? undefined : "Untitled item"}
               onClick={() => selectItem(item.id)}
               onPointerDown={(e) => onPointerDown(e, item.id)}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={endDrag}
               // Offset keeps the keyboard focus ring clear of the selected ring.
-              className="text-[13px] font-semibold transition-shadow focus-visible:outline-offset-4"
+              className="text-[13px] font-semibold transition-[box-shadow,filter] hover:brightness-110 focus-visible:outline-offset-4"
               style={{
                 flex: `${item.grow} ${item.shrink} ${basisToCSS(item.basis)}`,
                 order: item.order,

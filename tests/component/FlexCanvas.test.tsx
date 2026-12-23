@@ -234,3 +234,32 @@ describe("FlexCanvas — drag to reorder", () => {
     expect(first.style.cursor).toBe("default");
   });
 });
+
+describe("FlexCanvas accessible names and hints", () => {
+  it('names an item with an empty label "Untitled item"', () => {
+    act(() => state().updateItem(state().items[0].id, { label: "" }));
+    render(<FlexCanvas />);
+    expect(
+      screen.getByRole("button", { name: "Untitled item" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says drag to reorder is off only while an item has an order value", () => {
+    render(<FlexCanvas />);
+    expect(screen.queryByTestId("flex-reorder-off")).toBeNull();
+
+    const id = state().items[0].id;
+    act(() => state().updateItem(id, { order: 1 }));
+    expect(screen.getByTestId("flex-reorder-off")).toHaveTextContent(
+      "Drag to reorder is off while an item has an order value.",
+    );
+
+    act(() => state().updateItem(id, { order: 0 }));
+    expect(screen.queryByTestId("flex-reorder-off")).toBeNull();
+  });
+
+  it("gives items a hover state", () => {
+    render(<FlexCanvas />);
+    expect(items()[0]).toHaveClass("hover:brightness-110");
+  });
+});
