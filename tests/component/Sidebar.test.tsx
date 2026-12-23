@@ -77,6 +77,54 @@ describe("Sidebar", () => {
     });
   });
 
+  describe("track control names", () => {
+    it("names each column's size input and unit dropdown by position", () => {
+      render(<Sidebar />);
+      const [, second] = useGridStore.getState().columns;
+      expect(screen.getByRole("spinbutton", { name: "Column 2 size" })).toBe(
+        screen.getByTestId(`track-value-${second.id}`),
+      );
+      expect(screen.getByRole("combobox", { name: "Column 2 unit" })).toBe(
+        screen.getByTestId(`track-unit-${second.id}`),
+      );
+    });
+
+    it("names each row's size input and unit dropdown by position", () => {
+      render(<Sidebar />);
+      const [first] = useGridStore.getState().rows;
+      expect(screen.getByRole("spinbutton", { name: "Row 1 size" })).toBe(
+        screen.getByTestId(`track-value-${first.id}`),
+      );
+      expect(screen.getByRole("combobox", { name: "Row 1 unit" })).toBe(
+        screen.getByTestId(`track-unit-${first.id}`),
+      );
+    });
+
+    it("gives every remove button a distinct name", () => {
+      render(<Sidebar />);
+      const columns = useGridStore.getState().columns;
+      const rows = useGridStore.getState().rows;
+      expect(screen.getByRole("button", { name: "Remove column 2" })).toBe(
+        screen.getByTestId(`remove-track-${columns[1].id}`),
+      );
+      expect(screen.getByRole("button", { name: "Remove row 3" })).toBe(
+        screen.getByTestId(`remove-track-${rows[2].id}`),
+      );
+    });
+
+    it("marks the add and remove buttons as type=button", () => {
+      render(<Sidebar />);
+      for (const section of ["columns-section", "rows-section"]) {
+        const buttons = within(screen.getByTestId(section)).getAllByRole(
+          "button",
+          { name: /^(\+ Add|Remove )/ },
+        );
+        expect(buttons.length).toBeGreaterThan(0);
+        for (const b of buttons) expect(b).toHaveAttribute("type", "button");
+      }
+    });
+  });
+
   describe("gap section", () => {
     it("renders row gap input with current value", () => {
       render(<Sidebar />);

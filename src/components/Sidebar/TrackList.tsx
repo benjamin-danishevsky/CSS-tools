@@ -19,6 +19,7 @@ export default function TrackList({ type }: TrackListProps) {
   );
 
   const label = type === "columns" ? "Columns" : "Rows";
+  const singular = type === "columns" ? "Column" : "Row";
 
   return (
     <div data-testid={`${type}-section`}>
@@ -33,6 +34,7 @@ export default function TrackList({ type }: TrackListProps) {
           {type === "columns" && <InfoTip termKey="units" />}
         </div>
         <button
+          type="button"
           data-testid={`add-${type === "columns" ? "column" : "row"}-btn`}
           onClick={() => addTrack()}
           className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
@@ -46,10 +48,11 @@ export default function TrackList({ type }: TrackListProps) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        {tracks.map((track: TrackDefinition) => (
+        {tracks.map((track: TrackDefinition, index) => (
           <div key={track.id} className="flex items-center gap-1.5">
             <input
               data-testid={`track-value-${track.id}`}
+              aria-label={`${singular} ${index + 1} size`}
               type="number"
               value={track.unit === "auto" ? "" : track.value}
               disabled={track.unit === "auto"}
@@ -69,6 +72,7 @@ export default function TrackList({ type }: TrackListProps) {
             />
             <select
               data-testid={`track-unit-${track.id}`}
+              aria-label={`${singular} ${index + 1} unit`}
               value={track.unit}
               onChange={(e) =>
                 updateTrack(type, track.id, {
@@ -90,11 +94,12 @@ export default function TrackList({ type }: TrackListProps) {
               ))}
             </select>
             <button
+              type="button"
               data-testid={`remove-track-${track.id}`}
               onClick={() => removeTrack(track.id)}
               className="ml-auto rounded-md px-1.5 py-0.5 text-xs transition-colors"
               style={{ color: "var(--color-danger)" }}
-              aria-label={`Remove ${type === "columns" ? "column" : "row"}`}
+              aria-label={`Remove ${singular.toLowerCase()} ${index + 1}`}
             >
               ×
             </button>
