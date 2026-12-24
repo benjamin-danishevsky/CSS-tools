@@ -122,6 +122,8 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
             gridColumn: `${i + 1} / ${i + 2}`,
             gridRow: "1 / -1",
             justifySelf: "end",
+            // Full height even when the container's alignment is not stretch.
+            alignSelf: "stretch",
             width: 8,
             marginRight: -4,
             cursor: "col-resize",
@@ -146,6 +148,7 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
             gridRow: `${i + 1} / ${i + 2}`,
             gridColumn: "1 / -1",
             alignSelf: "end",
+            justifySelf: "stretch",
             height: 8,
             marginBottom: -4,
             cursor: "row-resize",

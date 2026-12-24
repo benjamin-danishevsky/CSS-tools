@@ -1,9 +1,15 @@
 import { useRef, useState } from "react";
 import { useEditor, useGridContainer } from "../../store/editor";
-import { trackToString } from "../../lib/gridParser";
+import {
+  containerItemChrome,
+  containerStyle,
+  gridContainerStyle,
+  gridItemPlacement,
+  plainItemChrome,
+} from "../../lib/canvasStyles";
 import { findCellAtPoint, clampStart, type CellRect } from "../../lib/dragMath";
-import { textColorOn } from "../../lib/textColor";
 import { usePointerDrag } from "../../lib/usePointerDrag";
+import ContainerContent from "../ContainerContent";
 import TrackLabels from "./TrackLabels";
 import ResizeHandles from "./ResizeHandles";
 
@@ -22,21 +28,14 @@ interface ItemDrag {
 }
 
 export default function Canvas() {
-  const columns = useGridContainer((c) => c.columns);
-  const rows = useGridContainer((c) => c.rows);
-  const gap = useGridContainer((c) => c.gap);
-  const items = useGridContainer((c) => c.items);
+  const container = useGridContainer((c) => c);
+  const { columns, rows, items } = container;
   const selectedItemId = useEditor((s) => s.selectedItemId);
   const selectItem = useEditor((s) => s.selectItem);
   const updateGridItem = useEditor((s) => s.updateGridItem);
 
   const gridRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
-
-  const gridTemplateColumns = columns.map(trackToString).join(" ");
-  const gridTemplateRows = rows.map(trackToString).join(" ");
-  const gapValue =
-    gap.row === gap.column ? `${gap.row}px` : `${gap.row}px ${gap.column}px`;
 
   function cellUnderPointer(x: number, y: number) {
     const grid = gridRef.current;
@@ -115,6 +114,9 @@ export default function Canvas() {
           style={{
             gridColumn: `${c + 1} / ${c + 2}`,
             gridRow: `${r + 1} / ${r + 2}`,
+            // Cells outline the tracks, whatever the container's alignment.
+            justifySelf: "stretch",
+            alignSelf: "stretch",
             border: "1px dashed var(--color-canvas-grid)",
             minHeight: 40,
             minWidth: 40,
@@ -146,10 +148,7 @@ export default function Canvas() {
           data-testid="grid-container"
           className="h-full w-full"
           style={{
-            display: "grid",
-            gridTemplateColumns,
-            gridTemplateRows,
-            gap: gapValue,
+            ...gridContainerStyle(container),
             minHeight: 300,
             position: "relative",
           }}
@@ -158,6 +157,7 @@ export default function Canvas() {
 
           {items.map((item) => {
             const isSelected = item.id === selectedItemId;
+            const { inner } = item;
             return (
               <div
                 key={item.id}
@@ -170,39 +170,44 @@ export default function Canvas() {
                 onPointerUp={itemDrag.onPointerUp}
                 onPointerCancel={itemDrag.onPointerCancel}
                 onLostPointerCapture={itemDrag.onLostPointerCapture}
-                className="flex flex-col items-center justify-center transition-shadow"
+                // A container item gets no layout classes: they would align
+                // its inner items differently from the exported CSS.
+                className={
+                  inner
+                    ? "transition-shadow"
+                    : "flex flex-col items-center justify-center transition-shadow"
+                }
                 style={{
-                  gridColumn: `${item.gridColumnStart} / ${item.gridColumnEnd}`,
-                  gridRow: `${item.gridRowStart} / ${item.gridRowEnd}`,
-                  backgroundColor: item.color,
-                  borderRadius: "var(--radius-md)",
-                  padding: "8px 12px",
-                  color: textColorOn(item.color),
-                  fontWeight: 600,
-                  fontSize: 13,
+                  ...gridItemPlacement(item),
+                  ...(inner
+                    ? {
+                        ...containerStyle(inner),
+                        ...containerItemChrome(isSelected),
+                      }
+                    : plainItemChrome(item.color, isSelected, "grid")),
                   zIndex: 1,
                   cursor: "grab",
                   touchAction: "none",
-                  boxShadow: isSelected
-                    ? "0 0 0 3px var(--color-accent), var(--shadow-md)"
-                    : "var(--shadow-sm)",
-                  outline: isSelected
-                    ? "2px solid var(--color-accent-light)"
-                    : "none",
                 }}
               >
-                <span>{item.label}</span>
-                <span
-                  style={{
-                    fontSize: 11,
-                    opacity: 0.8,
-                    fontWeight: 400,
-                    marginTop: 2,
-                  }}
-                >
-                  col {item.gridColumnStart}/{item.gridColumnEnd}, row{" "}
-                  {item.gridRowStart}/{item.gridRowEnd}
-                </span>
+                {inner ? (
+                  <ContainerContent item={item} inner={inner} />
+                ) : (
+                  <>
+                    <span>{item.label}</span>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        opacity: 0.8,
+                        fontWeight: 400,
+                        marginTop: 2,
+                      }}
+                    >
+                      col {item.gridColumnStart}/{item.gridColumnEnd}, row{" "}
+                      {item.gridRowStart}/{item.gridRowEnd}
+                    </span>
+                  </>
+                )}
               </div>
             );
           })}

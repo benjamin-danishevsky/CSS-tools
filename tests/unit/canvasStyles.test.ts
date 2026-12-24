@@ -190,7 +190,7 @@ describe("plainItemChrome", () => {
 
 describe("containerItemChrome", () => {
   it("takes no layout space and leaves the colour to the overlay", () => {
-    const style = containerItemChrome("#ff0000", false);
+    const style = containerItemChrome(false);
     expect(style).toEqual({
       padding: 0,
       position: "relative",
@@ -202,7 +202,7 @@ describe("containerItemChrome", () => {
   });
 
   it("adds the selected ring as an outer shadow", () => {
-    expect(containerItemChrome("#ff0000", true).boxShadow).toBe(RING);
+    expect(containerItemChrome(true).boxShadow).toBe(RING);
   });
 });
 

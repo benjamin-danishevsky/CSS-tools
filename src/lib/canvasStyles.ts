@@ -91,10 +91,7 @@ export function plainItemChrome(
  * so the inner layout gets the item's full box, as in the exported CSS. The
  * item's colour is drawn by an overlay: see `containerOutlineStyle`.
  */
-export function containerItemChrome(
-  _color: string,
-  selected: boolean,
-): CSSProperties {
+export function containerItemChrome(selected: boolean): CSSProperties {
   const style: CSSProperties = {
     padding: 0,
     position: "relative",

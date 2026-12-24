@@ -1,0 +1,50 @@
+import { containerOutlineStyle } from "../lib/canvasStyles";
+import { itemDisplayLabel } from "../lib/pageOutput";
+import { textColorOn } from "../lib/textColor";
+import type { Container, ItemNode } from "../types/layout";
+import NestedPreview from "./NestedPreview";
+
+/**
+ * What a canvas item with an inner container holds: the inner items, plus the
+ * colour edge and label badge, which are positioned so they take no layout
+ * space. The parent element is the inner container itself.
+ */
+export default function ContainerContent({
+  item,
+  inner,
+}: {
+  item: ItemNode;
+  inner: Container;
+}) {
+  return (
+    <>
+      <NestedPreview items={inner.items} kind={inner.kind} />
+      <span
+        aria-hidden="true"
+        data-testid={`container-outline-${item.id}`}
+        style={containerOutlineStyle(item.color)}
+      />
+      <span
+        data-testid={`container-badge-${item.id}`}
+        className="truncate"
+        style={{
+          position: "absolute",
+          top: 4,
+          left: 4,
+          maxWidth: "calc(100% - 8px)",
+          zIndex: 2,
+          pointerEvents: "none",
+          padding: "1px 6px",
+          borderRadius: "var(--radius-sm)",
+          backgroundColor: item.color,
+          color: textColorOn(item.color),
+          fontSize: 11,
+          fontWeight: 600,
+          lineHeight: "16px",
+        }}
+      >
+        {itemDisplayLabel(item.label)}
+      </span>
+    </>
+  );
+}
