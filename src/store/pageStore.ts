@@ -291,7 +291,9 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
               commit(setInner(root, itemId, undefined), null);
             },
 
+            // Nothing to undo or redo: no step, no view move, no selection change.
             undo: () => {
+              if (store.temporal.getState().pastStates.length === 0) return;
               const level = get().editLevel;
               store.temporal.getState().undo();
               undoGrouping.breakGroup();
@@ -299,6 +301,7 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
               saveLayout(store);
             },
             redo: () => {
+              if (store.temporal.getState().futureStates.length === 0) return;
               store.temporal.getState().redo();
               undoGrouping.breakGroup();
               moveViewTo(get().editLevel);

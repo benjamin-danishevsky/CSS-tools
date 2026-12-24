@@ -12,6 +12,9 @@ import {
 import { usePointerDrag } from "../../lib/usePointerDrag";
 import ContainerContent from "../ContainerContent";
 
+/** A double-click this soon after a drop that moved the item is ignored. */
+const DROP_DOUBLE_CLICK_GUARD_MS = 400;
+
 interface ItemDrag {
   id: string;
   target: number | null;
@@ -23,6 +26,10 @@ export default function FlexCanvas() {
   const selectedItemId = useEditor((s) => s.selectedItemId);
   const selectItem = useEditor((s) => s.selectItem);
   const moveItem = useEditor((s) => s.moveItem);
+  const enterItem = useEditor((s) => s.enterItem);
+  // Only page-level (root) items can be entered.
+  const atPageLevel = useEditor((s) => s.editingItemId === null);
+  const lastMoveDrop = useRef(0);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [dropTarget, setDropTarget] = useState<number | null>(null);
@@ -50,12 +57,36 @@ export default function FlexCanvas() {
         // Looked up by id: the list may have changed (undo) during the drag.
         const from = items.findIndex((item) => item.id === data.id);
         // moveItem ignores a drop on itself and out-of-range indexes.
+        if (from !== -1 && from !== data.target && data.target < items.length) {
+          lastMoveDrop.current = Date.now();
+        }
         moveItem(from, data.target);
       }
       clearDrag();
     },
     onCancel: clearDrag,
   });
+
+  function onItemDoubleClick(id: string) {
+    if (Date.now() - lastMoveDrop.current < DROP_DOUBLE_CLICK_GUARD_MS) return;
+    enterItem(id);
+  }
+
+  /**
+   * Root items only. Enter enters the item; `preventDefault` stops a
+   * <button> from also clicking. A `div role="button"` selects on Space, as a
+   * button would.
+   */
+  function onRootItemKeyDown(e: React.KeyboardEvent, id: string) {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      enterItem(id);
+    } else if (e.key === " " && e.currentTarget.tagName !== "BUTTON") {
+      e.preventDefault();
+      selectItem(id);
+    }
+  }
 
   function itemUnderPointer(x: number, y: number) {
     const rects: ItemRect[] = [];
@@ -113,6 +144,7 @@ export default function FlexCanvas() {
           const props = {
             "data-testid": "flex-item",
             "data-index": index,
+            "data-item-id": item.id,
             "data-drop-target": isTarget || undefined,
             "aria-pressed": isSelected,
             onClick: () => selectItem(item.id),
@@ -123,6 +155,12 @@ export default function FlexCanvas() {
             onPointerUp: drag.onPointerUp,
             onPointerCancel: drag.onPointerCancel,
             onLostPointerCapture: drag.onLostPointerCapture,
+            // Inner items (drilled in) cannot be entered.
+            ...(atPageLevel && {
+              onDoubleClick: () => onItemDoubleClick(item.id),
+              onKeyDown: (e: React.KeyboardEvent) =>
+                onRootItemKeyDown(e, item.id),
+            }),
           };
           const style: CSSProperties = {
             ...flexItemPlacement(item),

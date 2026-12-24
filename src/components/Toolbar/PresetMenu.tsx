@@ -3,7 +3,10 @@ import { FLEX_PRESET_OPTIONS, GRID_PRESET_OPTIONS } from "../../lib/presets";
 import { useActiveContainer, useEditor } from "../../store/editor";
 
 export default function PresetMenu() {
-  const isFlex = useActiveContainer()?.kind === "flex";
+  const container = useActiveContainer();
+  const isFlex = container?.kind === "flex";
+  // In an entered item with no inner layout there is nothing to load into.
+  const disabled = container === null;
   const loadPreset = useEditor((s) => s.loadPreset);
   const presets = (isFlex ? FLEX_PRESET_OPTIONS : GRID_PRESET_OPTIONS).map(
     (p) => ({ ...p, load: () => loadPreset(p.key) }),
@@ -79,11 +82,13 @@ export default function PresetMenu() {
         data-testid="presets-btn"
         aria-haspopup="menu"
         aria-expanded={open}
+        disabled={disabled}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+        className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-40"
         style={{
           backgroundColor: "var(--color-accent-bg)",
           color: "var(--color-accent)",
+          cursor: disabled ? "not-allowed" : undefined,
         }}
       >
         Presets
@@ -92,7 +97,7 @@ export default function PresetMenu() {
         </span>
       </button>
 
-      {open && (
+      {open && !disabled && (
         <div
           role="menu"
           data-testid="presets-menu"

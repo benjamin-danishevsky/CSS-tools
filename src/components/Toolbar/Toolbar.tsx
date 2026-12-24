@@ -1,5 +1,9 @@
 import { useStore } from "zustand";
-import { useActivePageStore, useEditor } from "../../store/editor";
+import {
+  useActiveContainer,
+  useActivePageStore,
+  useEditor,
+} from "../../store/editor";
 import { useTheme } from "../../lib/useTheme";
 import ModeSwitch from "./ModeSwitch";
 import PresetMenu from "./PresetMenu";
@@ -13,6 +17,8 @@ export default function Toolbar() {
   const canUndo = useStore(store.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(store.temporal, (s) => s.futureStates.length > 0);
   const { isDark, toggle } = useTheme();
+  // Nothing to reset in an entered item that has no inner layout yet.
+  const canReset = useActiveContainer() !== null;
 
   return (
     <header
@@ -78,10 +84,12 @@ export default function Toolbar() {
         <button
           data-testid="reset-btn"
           onClick={() => reset()}
-          className="rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
+          disabled={!canReset}
+          className="rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-40"
           style={{
             backgroundColor: "var(--color-bg-tertiary)",
             color: "var(--color-danger)",
+            cursor: canReset ? "pointer" : "not-allowed",
           }}
         >
           Reset

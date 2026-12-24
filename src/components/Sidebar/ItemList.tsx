@@ -3,6 +3,7 @@ import { useEditor, useGridContainer } from "../../store/editor";
 import { ALIGNMENT_VALUES } from "../../types/grid";
 import InfoTip from "../InfoTip";
 import { Field } from "../ui/Field";
+import { InnerLayoutControls } from "../ui/InnerLayoutControls";
 import { ItemRow } from "../ui/ItemRow";
 import { NumberField } from "../ui/NumberField";
 import { SectionHeader } from "../ui/SectionHeader";
@@ -157,6 +158,8 @@ export default function ItemList() {
               inset
             />
           </div>
+
+          <InnerLayoutControls itemId={selectedItem.id} />
         </div>
       )}
     </div>

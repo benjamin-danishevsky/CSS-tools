@@ -21,6 +21,12 @@ interface Preview {
   rowEnd: number;
 }
 
+const FOCUS_RING =
+  "focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-4 focus-visible:!outline-[color:var(--color-accent)]";
+
+/** A double-click this soon after a drop that moved the item is ignored. */
+const DROP_DOUBLE_CLICK_GUARD_MS = 400;
+
 interface ItemDrag {
   id: string;
   colSpan: number;
@@ -34,6 +40,10 @@ export default function Canvas() {
   const selectedItemId = useEditor((s) => s.selectedItemId);
   const selectItem = useEditor((s) => s.selectItem);
   const updateGridItem = useEditor((s) => s.updateGridItem);
+  const enterItem = useEditor((s) => s.enterItem);
+  // Only page-level (root) items can be entered.
+  const atPageLevel = useEditor((s) => s.editingItemId === null);
+  const lastMoveDrop = useRef(0);
 
   const gridRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -76,6 +86,14 @@ export default function Canvas() {
     },
     onDrop: (drag) => {
       if (drag.target) {
+        const item = items.find((i) => i.id === drag.id);
+        if (
+          item &&
+          (item.gridColumnStart !== drag.target.colStart ||
+            item.gridRowStart !== drag.target.rowStart)
+        ) {
+          lastMoveDrop.current = Date.now();
+        }
         updateGridItem(drag.id, {
           gridColumnStart: drag.target.colStart,
           gridColumnEnd: drag.target.colEnd,
@@ -100,6 +118,25 @@ export default function Canvas() {
       rowSpan: item.gridRowEnd - item.gridRowStart,
       target: null,
     };
+  }
+
+  function onItemDoubleClick(id: string) {
+    if (!atPageLevel) return;
+    if (Date.now() - lastMoveDrop.current < DROP_DOUBLE_CLICK_GUARD_MS) return;
+    enterItem(id);
+  }
+
+  /** Items act as buttons: Space selects; Enter enters a root item. */
+  function onItemKeyDown(e: React.KeyboardEvent, id: string) {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === " ") {
+      e.preventDefault();
+      selectItem(id);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (atPageLevel) enterItem(id);
+      else selectItem(id);
+    }
   }
 
   const cells = [];
@@ -163,7 +200,13 @@ export default function Canvas() {
               <div
                 key={item.id}
                 data-testid={`grid-item-${item.id}`}
+                data-item-id={item.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isSelected}
                 onClick={() => selectItem(item.id)}
+                onDoubleClick={() => onItemDoubleClick(item.id)}
+                onKeyDown={(e) => onItemKeyDown(e, item.id)}
                 onPointerDown={itemDrag.onPointerDown((e) =>
                   startItemDrag(e, item),
                 )}
@@ -173,11 +216,13 @@ export default function Canvas() {
                 onLostPointerCapture={itemDrag.onLostPointerCapture}
                 // A container item gets no layout classes: they would align
                 // its inner items differently from the exported CSS.
-                className={
+                // `!` beats the inline `outline` that marks the selection, so
+                // the keyboard focus ring always shows.
+                className={`${
                   inner
                     ? "transition-shadow"
                     : "flex flex-col items-center justify-center transition-shadow"
-                }
+                } ${FOCUS_RING}`}
                 style={{
                   ...gridItemPlacement(item),
                   ...(inner

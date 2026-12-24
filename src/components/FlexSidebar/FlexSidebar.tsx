@@ -1,5 +1,6 @@
 import FlexContainerControls from "./FlexContainerControls";
 import FlexItemList from "./FlexItemList";
+import { InsideHeader } from "../ui/InnerLayoutControls";
 
 export default function FlexSidebar() {
   return (
@@ -11,6 +12,7 @@ export default function FlexSidebar() {
         backgroundColor: "var(--color-bg-secondary)",
       }}
     >
+      <InsideHeader />
       <FlexContainerControls />
       <FlexItemList />
     </aside>

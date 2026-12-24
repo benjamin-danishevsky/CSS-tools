@@ -203,6 +203,27 @@ describe("createPageStore", () => {
     expect(findRootItem(root(), headerId)?.inner).toBeUndefined();
   });
 
+  it("undo and redo with nothing to undo or redo leave the view and selection alone", () => {
+    const { store, s, idOf, pastCount } = holyGrail();
+    const headerId = idOf("Header");
+    s().makeContainer(headerId, "flex");
+    store.temporal.getState().clear();
+    s().breakUndoGroup();
+    s().enterItem(headerId);
+    const innerId = s().root.items.find((i) => i.id === headerId)?.inner
+      ?.items[0].id;
+    s().selectItem(innerId ?? null);
+
+    s().undo();
+    expect(s().editingItemId).toBe(headerId);
+    expect(s().selectedItemId).toBe(innerId);
+    s().redo();
+    expect(s().editingItemId).toBe(headerId);
+    expect(s().selectedItemId).toBe(innerId);
+    expect(pastCount()).toBe(0);
+    expect(store.temporal.getState().futureStates).toHaveLength(0);
+  });
+
   it("keeps the selection only if the item exists at the new level", () => {
     const { s, idOf } = holyGrail();
     const headerId = idOf("Header");

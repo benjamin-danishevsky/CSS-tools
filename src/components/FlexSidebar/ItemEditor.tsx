@@ -4,6 +4,7 @@ import { useEditor, useFlexContainer } from "../../store/editor";
 import { FLEX_ALIGN_ITEMS_VALUES, FLEX_BASIS_UNITS } from "../../types/flex";
 import type { FlexBasisUnit, FlexItem } from "../../types/flex";
 import { Field } from "../ui/Field";
+import { InnerLayoutControls } from "../ui/InnerLayoutControls";
 import { NumberField } from "../ui/NumberField";
 import { Select } from "../ui/Select";
 import { controlStyle } from "../ui/controlStyle";
@@ -184,6 +185,8 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
           {REORDER_HINT}
         </p>
       )}
+
+      <InnerLayoutControls itemId={item.id} />
 
       <button
         type="button"
