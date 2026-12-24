@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { describe, it, expect, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -271,6 +272,22 @@ describe("drill-in editing", () => {
     expect(grid().editingItemId).toBe("h");
     await user.keyboard("{Escape}");
     expect(grid().editingItemId).toBeNull();
+  });
+
+  it("Escape puts focus back on the item, even in StrictMode", async () => {
+    seedHeader(navInner());
+    const user = setup();
+    render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+    act(() => screen.getByTestId("grid-item-h").focus());
+    await user.keyboard("{Enter}");
+    expect(breadcrumb()).not.toBeNull();
+    await user.keyboard("{Escape}");
+    expect(breadcrumb()).toBeNull();
+    expect(screen.getByTestId("grid-item-h")).toHaveFocus();
   });
 
   it("double-click right after a drag does not enter", async () => {

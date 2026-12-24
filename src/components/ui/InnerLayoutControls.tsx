@@ -24,14 +24,13 @@ function RemoveInnerLayout({ itemId }: { itemId: string }) {
   const [confirming, setConfirming] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const firstRender = useRef(true);
+  const shown = useRef(confirming);
 
-  // Keep keyboard focus on the control that replaced the pressed one.
+  // Keep keyboard focus on the control that replaced the pressed one. Only a
+  // real change moves focus (StrictMode runs mount effects twice).
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (shown.current === confirming) return;
+    shown.current = confirming;
     (confirming ? cancelRef : triggerRef).current?.focus();
   }, [confirming]);
 
