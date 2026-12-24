@@ -1,0 +1,342 @@
+/**
+ * One page of the editor (grid or flex): a layout tree whose root items may
+ * hold one inner container. `createPageStore` is instantiated once per page
+ * (see pages.ts), so each page has its own undo history and undo grouping.
+ *
+ * Layout actions apply a pure `containerOps` function to the active container:
+ * the root at page level, or the entered item's `inner` when drilled in.
+ */
+import { create } from "zustand";
+import type { StoreApi, UseBoundStore } from "zustand";
+import { persist } from "zustand/middleware";
+import { temporal } from "zundo";
+import type { TemporalState } from "zundo";
+import type { FlexContainerProperty, FlexItem, FlexState } from "../types/flex";
+import type {
+  GridItem,
+  GridState,
+  TrackDefinition,
+  TrackType,
+} from "../types/grid";
+import type { Container, ContainerKind, Level } from "../types/layout";
+import * as ops from "../lib/containerOps";
+import { createIdSource } from "../lib/idCounter";
+import { loadPage } from "../lib/layoutPersistence";
+import {
+  FLEX_PRESET_OPTIONS,
+  initialContainer,
+  presetContainer,
+} from "../lib/presets";
+import type { AnyPresetKey } from "../lib/presets";
+import {
+  activeContainer,
+  canHaveInner,
+  collectIds,
+  findRootItem,
+  setInner,
+  updateContainerAt,
+} from "../lib/tree";
+import { createUndoGrouping, sameIgnoringIds } from "../lib/undoGrouping";
+import { finishInit, saveLayout, temporalOptions } from "./storeHelpers";
+
+export interface PageState {
+  root: Container;
+  /** Level of the most recent layout change. Undoable (part of history), never saved. */
+  editLevel: Level;
+  /** Container being edited; null = page level. Not undoable, not saved. */
+  editingItemId: Level;
+  selectedItemId: string | null; // not undoable, not saved
+}
+
+type AlignmentProperty =
+  "justifyItems" | "alignItems" | "justifyContent" | "alignContent";
+
+export interface PageActions {
+  // Both kinds — act on the active container
+  setGap(gap: Partial<{ row: number; column: number }>): void;
+  addItem(): void;
+  removeItem(id: string): void;
+  selectItem(id: string | null): void;
+  // Grid only — no-op unless the active container is a grid
+  addTrack(type: TrackType, track?: Partial<TrackDefinition>): void;
+  removeTrack(type: TrackType, id: string): void;
+  addColumn(track?: Partial<TrackDefinition>): void;
+  removeColumn(id: string): void;
+  addRow(track?: Partial<TrackDefinition>): void;
+  removeRow(id: string): void;
+  updateTrack(
+    type: TrackType,
+    id: string,
+    update: Partial<TrackDefinition>,
+  ): void;
+  updateGridItem(id: string, update: Partial<Omit<GridItem, "id">>): void;
+  setAlignment<K extends AlignmentProperty>(
+    property: K,
+    value: GridState[K],
+  ): void;
+  setGridTemplateAreas(areas: string[][] | null): void;
+  updateAreaName(row: number, col: number, name: string): void;
+  // Flex only — no-op unless the active container is flex
+  setContainer<K extends FlexContainerProperty>(
+    property: K,
+    value: FlexState[K],
+  ): void;
+  updateFlexItem(id: string, update: Partial<Omit<FlexItem, "id">>): void;
+  moveItem(from: number, to: number): void;
+  // Level-aware
+  reset(): void;
+  loadPreset(key: AnyPresetKey): void;
+  // Nesting
+  enterItem(id: string): void;
+  exitItem(): void;
+  makeContainer(itemId: string, kind: ContainerKind): void;
+  removeContainer(itemId: string): void;
+  // History
+  undo(): void;
+  redo(): void;
+  /** End the current undo group: the next change becomes its own step. */
+  breakUndoGroup(): void;
+}
+
+export type PageStore = PageState & PageActions;
+
+export interface PageStoreConfig {
+  kind: ContainerKind;
+  storageKey: string;
+  legacyKey: string;
+  idPrefix: { item: string; track: string };
+}
+
+/** The undoable part of the state. */
+type PageHistory = Pick<PageState, "root" | "editLevel">;
+
+/** The saved part of the state. */
+type SavedPage = Pick<PageState, "root">;
+
+/** The bound store: a zustand hook with getState/setState plus zundo's `.temporal`. */
+export type PageStoreApi = UseBoundStore<StoreApi<PageStore>> & {
+  temporal: StoreApi<TemporalState<PageHistory>>;
+};
+
+const pickHistory = (state: PageState): PageHistory => ({
+  root: state.root,
+  editLevel: state.editLevel,
+});
+
+const isFlexPreset = (key: AnyPresetKey) =>
+  FLEX_PRESET_OPTIONS.some((option) => option.key === key);
+
+function readLegacy(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function createPageStore(config: PageStoreConfig): PageStoreApi {
+  const { kind, storageKey, legacyKey, idPrefix } = config;
+  const ids = createIdSource(idPrefix);
+  const undoGrouping = createUndoGrouping();
+  const makeDefault = () => initialContainer(kind, ids);
+
+  const store: PageStoreApi = create<PageStore>()(
+    temporal(
+      persist<PageStore, [["temporal", unknown]], [], SavedPage>(
+        (set, get) => {
+          /**
+           * Record a real layout change made at `level`. An undo group never
+           * spans two levels, so a level switch starts a new group.
+           */
+          const commit = (
+            root: Container,
+            level: Level,
+            extra?: Partial<PageState>,
+          ) => {
+            if (get().editLevel !== level) undoGrouping.breakGroup();
+            set({ root, editLevel: level, ...extra });
+          };
+
+          /** Apply `fn` to the active container; set nothing on a no-op. */
+          const apply = (
+            fn: (c: Container) => Container,
+            extra?: (state: PageState) => Partial<PageState>,
+          ) => {
+            const state = get();
+            const next = updateContainerAt(state.root, state.editingItemId, fn);
+            if (next === state.root) return;
+            commit(next, state.editingItemId, extra?.(state));
+          };
+
+          /** Reset / preset: always its own undo step, at the current level. */
+          const replaceActive = (next: Container) => {
+            const { root, editingItemId } = get();
+            const current = activeContainer(root, editingItemId);
+            if (!current) return;
+            if (sameIgnoringIds(current, next)) {
+              set({ selectedItemId: null });
+              undoGrouping.breakGroup();
+              return;
+            }
+            undoGrouping.breakGroup();
+            commit(
+              updateContainerAt(root, editingItemId, () => next),
+              editingItemId,
+              {
+                selectedItemId: null,
+              },
+            );
+            undoGrouping.breakGroup();
+          };
+
+          /**
+           * After undo/redo: show the level that changed, if that container
+           * still exists, and keep the selection only if it is there.
+           */
+          const moveViewTo = (level: Level) => {
+            const { root, selectedItemId } = get();
+            const editingItemId =
+              level !== null && findRootItem(root, level)?.inner ? level : null;
+            const container = activeContainer(root, editingItemId);
+            const keep =
+              selectedItemId !== null &&
+              container !== null &&
+              container.items.some((item) => item.id === selectedItemId);
+            set({
+              editingItemId,
+              selectedItemId: keep ? selectedItemId : null,
+            });
+          };
+
+          return {
+            // Placeholder until `merge` loads the page; its ids come from a
+            // throwaway source so the real counters start clean.
+            root: initialContainer(kind, createIdSource(idPrefix)),
+            editLevel: null,
+            editingItemId: null,
+            selectedItemId: null,
+
+            setGap: (gap) => apply((c) => ops.setGap(c, gap)),
+            addItem: () => apply((c) => ops.addItem(c, ids)),
+            removeItem: (id) =>
+              apply(
+                (c) => ops.removeItem(c, id),
+                (state) =>
+                  state.selectedItemId === id ? { selectedItemId: null } : {},
+              ),
+            selectItem: (id) => set({ selectedItemId: id }),
+
+            addTrack: (type, track) =>
+              apply((c) => ops.addTrack(c, type, ids, track)),
+            removeTrack: (type, id) =>
+              apply((c) => ops.removeTrack(c, type, id)),
+            addColumn: (track) => get().addTrack("columns", track),
+            removeColumn: (id) => get().removeTrack("columns", id),
+            addRow: (track) => get().addTrack("rows", track),
+            removeRow: (id) => get().removeTrack("rows", id),
+            updateTrack: (type, id, update) =>
+              apply((c) => ops.updateTrack(c, type, id, update)),
+            updateGridItem: (id, update) =>
+              apply((c) => ops.updateGridItem(c, id, update)),
+            setAlignment: (property, value) =>
+              apply((c) => ops.setAlignment(c, property, value)),
+            setGridTemplateAreas: (areas) =>
+              apply((c) => ops.setGridTemplateAreas(c, areas)),
+            updateAreaName: (row, col, name) =>
+              apply((c) => ops.updateAreaName(c, row, col, name)),
+
+            setContainer: (property, value) =>
+              apply((c) => ops.setFlexProperty(c, property, value)),
+            updateFlexItem: (id, update) =>
+              apply((c) => ops.updateFlexItem(c, id, update)),
+            moveItem: (from, to) => apply((c) => ops.moveItem(c, from, to)),
+
+            reset: () => {
+              const { root, editingItemId } = get();
+              const current = activeContainer(root, editingItemId);
+              if (!current) return;
+              replaceActive(initialContainer(current.kind, ids));
+            },
+            loadPreset: (key) => {
+              const { root, editingItemId } = get();
+              const current = activeContainer(root, editingItemId);
+              const presetKind: ContainerKind = isFlexPreset(key)
+                ? "flex"
+                : "grid";
+              if (!current || current.kind !== presetKind) return;
+              replaceActive(presetContainer(key, ids));
+            },
+
+            enterItem: (id) => {
+              if (!canHaveInner(get().root, id)) return;
+              set({ editingItemId: id, selectedItemId: null });
+            },
+            exitItem: () => {
+              const exited = get().editingItemId;
+              if (exited === null) return;
+              set({ editingItemId: null, selectedItemId: exited });
+            },
+            makeContainer: (itemId, innerKind) => {
+              const { root } = get();
+              if (!canHaveInner(root, itemId)) return;
+              if (findRootItem(root, itemId)?.inner) return;
+              commit(
+                setInner(root, itemId, initialContainer(innerKind, ids)),
+                null,
+              );
+            },
+            removeContainer: (itemId) => {
+              const { root } = get();
+              if (!findRootItem(root, itemId)?.inner) return;
+              commit(setInner(root, itemId, undefined), null);
+            },
+
+            undo: () => {
+              const level = get().editLevel;
+              store.temporal.getState().undo();
+              undoGrouping.breakGroup();
+              moveViewTo(level);
+              saveLayout(store);
+            },
+            redo: () => {
+              store.temporal.getState().redo();
+              undoGrouping.breakGroup();
+              moveViewTo(get().editLevel);
+              saveLayout(store);
+            },
+            breakUndoGroup: () => undoGrouping.breakGroup(),
+          };
+        },
+        {
+          name: storageKey,
+          version: 1,
+          // Without `migrate`, zustand discards saved state whose version
+          // differs. `merge` validates whatever comes back, so passing it
+          // through is safe. A version bump that changes the saved shape
+          // needs a real migration here.
+          migrate: (persisted) => persisted as SavedPage,
+          partialize: (state) => ({ root: state.root }),
+          // zustand 5 also calls `merge(undefined, current)` when the key is
+          // missing, so this covers the legacy migration and the default page.
+          merge: (persisted, current) => {
+            const root = loadPage(
+              kind,
+              persisted,
+              readLegacy(legacyKey),
+              makeDefault,
+            );
+            ids.seed(collectIds(root));
+            return { ...current, root };
+          },
+        },
+      ),
+      temporalOptions<PageStore, PageHistory>(pickHistory, undoGrouping),
+    ),
+  );
+
+  // If storage was unavailable, `merge` never ran and the placeholder stays:
+  // move the counters past its ids so none is handed out twice.
+  ids.seed(collectIds(store.getState().root));
+  finishInit(store, undoGrouping);
+  return store;
+}
