@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import {
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Canvas from "../../src/components/Canvas/Canvas";
 import FlexCanvas from "../../src/components/FlexCanvas/FlexCanvas";
@@ -114,6 +120,57 @@ describe("container items on the grid canvas", () => {
     expect(within(el).queryByText(/col \d/)).toBeNull();
   });
 
+  it("straddles the badge over the top edge so it hides little content", () => {
+    render(<Canvas />);
+    const badge = screen.getByTestId("container-badge-h");
+    expect(badge.style.top).toBe("0px");
+    expect(badge.style.left).toBe("6px");
+    expect(badge.style.transform).toBe("translateY(-50%)");
+    expect(badge.style.fontSize).toBe("10px");
+  });
+
+  it("does not let a drag highlight the preview text", () => {
+    render(<Canvas />);
+    expect(screen.getByTestId("grid-item-h").style.userSelect).toBe("none");
+  });
+
+  it("gives an item with inner items no minimum size", () => {
+    render(<Canvas />);
+    const el = screen.getByTestId("grid-item-h");
+    expect(el.style.minWidth).toBe("");
+    expect(el.style.minHeight).toBe("");
+  });
+
+  it("stretches the drag preview under non-stretch alignment", () => {
+    seedPage(
+      "grid",
+      gridContainer([header], {
+        justifyItems: "center",
+        alignItems: "center",
+      }),
+    );
+    render(<Canvas />);
+    // jsdom has no layout: give the second cell a rect to drag onto.
+    screen.getAllByTestId("grid-cell")[1].getBoundingClientRect = () =>
+      new DOMRect(0, 100, 100, 100);
+    const el = screen.getByTestId("grid-item-h");
+    const pointer = (type: "pointerDown" | "pointerMove", y: number) => {
+      const event = createEvent[type](el, { button: 0 });
+      Object.defineProperties(event, {
+        pointerId: { value: 1 },
+        clientX: { value: 50 },
+        clientY: { value: y },
+      });
+      fireEvent(el, event);
+    };
+    pointer("pointerDown", 50);
+    pointer("pointerMove", 150);
+    expect(screen.getByTestId("drag-preview")).toHaveStyle({
+      justifySelf: "stretch",
+      alignSelf: "stretch",
+    });
+  });
+
   it("shows the label as a badge that ignores the pointer", () => {
     render(<Canvas />);
     const badge = screen.getByTestId("container-badge-h");
@@ -168,11 +225,15 @@ describe("container items on the grid canvas", () => {
     const empty = gridContainer([], { columns: [], rows: [] });
     seedPage("grid", gridContainer([{ ...header, inner: empty }]));
     render(<Canvas />);
-    expect(screen.getByTestId("grid-item-h")).toHaveStyle({ display: "grid" });
+    expect(screen.getByTestId("grid-item-h")).toHaveStyle({
+      display: "grid",
+      minWidth: "40px",
+      minHeight: "40px",
+    });
     expect(screen.getByTestId("container-badge-h")).toBeInTheDocument();
   });
 
-  it("keeps cells, items and resize handles sized under non-stretch alignment", () => {
+  it("keeps cells and resize handles sized under non-stretch alignment", () => {
     seedPage(
       "grid",
       gridContainer([header], {
@@ -235,6 +296,20 @@ describe("container items on the flex canvas", () => {
     await clickThrough().click(screen.getByText("Title"));
     expect(pageStore("flex").getState().selectedItemId).toBe("c");
     expect(items()[0]).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("does not let a drag highlight the preview text", () => {
+    render(<FlexCanvas />);
+    expect(items()[0].style.userSelect).toBe("none");
+  });
+
+  it.each([
+    ["flex", flexContainer([])],
+    ["grid", gridContainer([], { columns: [], rows: [] })],
+  ])("keeps an item with an empty inner %s big enough to click", (_, inner) => {
+    seedPage("flex", flexContainer([{ ...card, inner }]));
+    render(<FlexCanvas />);
+    expect(items()[0]).toHaveStyle({ minWidth: "40px", minHeight: "40px" });
   });
 
   it("leaves plain items as buttons with their padding", () => {

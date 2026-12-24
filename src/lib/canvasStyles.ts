@@ -103,6 +103,14 @@ export function containerItemChrome(selected: boolean): CSSProperties {
 }
 
 /**
+ * Canvas only, not exported: an item whose inner container is empty has no
+ * content or padding, so it could collapse to nothing and be unclickable.
+ */
+export function emptyContainerMinSize(c: Container): CSSProperties {
+  return c.items.length === 0 ? { minWidth: 40, minHeight: 40 } : {};
+}
+
+/**
  * For an empty element inside a container item: its coloured edge, painted
  * above the inner items.
  */

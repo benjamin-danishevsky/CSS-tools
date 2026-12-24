@@ -4,6 +4,7 @@ import { findDropIndex, type ItemRect } from "../../lib/flexDragMath";
 import {
   containerItemChrome,
   containerStyle,
+  emptyContainerMinSize,
   flexContainerStyle,
   flexItemPlacement,
   plainItemChrome,
@@ -129,6 +130,9 @@ export default function FlexCanvas() {
               ? {
                   ...containerStyle(inner),
                   ...containerItemChrome(isSelected),
+                  ...emptyContainerMinSize(inner),
+                  // Dragging must not highlight the preview text.
+                  userSelect: "none",
                 }
               : plainItemChrome(item.color, isSelected, "flex")),
             cursor: isDragged ? "grabbing" : draggable ? "grab" : "default",

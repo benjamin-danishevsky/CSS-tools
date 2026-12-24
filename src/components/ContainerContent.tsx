@@ -29,18 +29,20 @@ export default function ContainerContent({
         className="truncate"
         style={{
           position: "absolute",
-          top: 4,
-          left: 4,
-          maxWidth: "calc(100% - 8px)",
+          // Straddles the top edge, to leave the inner items visible.
+          top: 0,
+          left: 6,
+          transform: "translateY(-50%)",
+          maxWidth: "calc(100% - 12px)",
           zIndex: 2,
           pointerEvents: "none",
-          padding: "1px 6px",
+          padding: "0 4px",
           borderRadius: "var(--radius-sm)",
           backgroundColor: item.color,
           color: textColorOn(item.color),
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: 600,
-          lineHeight: "16px",
+          lineHeight: "14px",
         }}
       >
         {itemDisplayLabel(item.label)}

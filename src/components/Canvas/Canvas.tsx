@@ -3,6 +3,7 @@ import { useEditor, useGridContainer } from "../../store/editor";
 import {
   containerItemChrome,
   containerStyle,
+  emptyContainerMinSize,
   gridContainerStyle,
   gridItemPlacement,
   plainItemChrome,
@@ -183,6 +184,9 @@ export default function Canvas() {
                     ? {
                         ...containerStyle(inner),
                         ...containerItemChrome(isSelected),
+                        ...emptyContainerMinSize(inner),
+                        // Dragging must not highlight the preview text.
+                        userSelect: "none",
                       }
                     : plainItemChrome(item.color, isSelected, "grid")),
                   zIndex: 1,
@@ -220,6 +224,8 @@ export default function Canvas() {
               style={{
                 gridColumn: `${preview.colStart} / ${preview.colEnd}`,
                 gridRow: `${preview.rowStart} / ${preview.rowEnd}`,
+                justifySelf: "stretch",
+                alignSelf: "stretch",
                 border: "2px dashed var(--color-accent)",
                 borderRadius: "var(--radius-md)",
                 backgroundColor: "var(--color-accent-bg)",
