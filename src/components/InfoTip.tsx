@@ -70,7 +70,10 @@ export default function InfoTip({ termKey }: { termKey: TermKey }) {
         onFocus={() => setOpen(true)}
         onBlur={close}
         onKeyDown={(e) => {
-          if (e.key === "Escape") close();
+          if (e.key !== "Escape" || !open) return;
+          // Claim the key, so Escape closes only the tip.
+          e.preventDefault();
+          close();
         }}
         className="flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold leading-none transition-colors"
         style={{

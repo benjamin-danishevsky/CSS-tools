@@ -58,6 +58,8 @@ export default function PresetMenu() {
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        // Claim the key, so Escape closes only the menu.
+        e.preventDefault();
         setOpen(false);
         triggerRef.current?.focus();
       }
