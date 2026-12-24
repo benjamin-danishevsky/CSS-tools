@@ -5,13 +5,15 @@ A single-page React app with two editors, switched from the toolbar (Grid | Flex
 - **Grid** — visually build CSS Grid layouts by dragging, resizing, and placing items on a grid canvas.
 - **Flexbox** — set container and item flex properties and drag items to reorder them on a flex canvas.
 
-The output is copyable CSS and HTML. The chosen mode and both layouts are saved in `localStorage` and restored on reload. No backend. No auth. Ship as static files.
+**Nested layouts** (both editors): an item on the page can hold its own grid or flexbox, in any combination, one level deep. Drill in by double-clicking the item, pressing Enter on it, or using "Edit inside"; leave with Escape, Exit or the breadcrumb. The page canvas previews inner layouts, and an "Actual size" view shows one at the item's on-page size.
+
+The output is copyable CSS and HTML for the whole page. The chosen mode and both layouts are saved in `localStorage` and restored on reload. No backend. No auth. Ship as static files.
 
 ## Stack
 - React 19 + Vite
 - TypeScript (strict mode)
 - Tailwind CSS 3 for app chrome only (NOT for the grid output — output must be plain CSS)
-- zustand for state: one store per editor (`gridStore`, `flexStore`) plus a tiny `modeStore`; no prop drilling
+- zustand for state: one store module (`pageStore`) instantiated per page (grid and flex), plus a tiny `modeStore`; no prop drilling
 - zustand `persist` middleware (inside `temporal`) to save layouts
 - zundo (zustand temporal middleware) for undo/redo
 - Pointer events for drag interactions (no drag library)
@@ -41,19 +43,33 @@ src/
       SectionHeader.tsx # Sidebar section title with optional InfoTip and action button.
       ItemRow.tsx    # Item list row: swatch, label, selected/hover state, optional remove slot.
       controlStyle.ts # Shared input colours (theme CSS variables).
+      InnerLayoutControls.tsx # "Edit inside", "Remove inner layout" and the "Inside <item>" sidebar header.
+    EditorFrame.tsx  # Sidebar + canvas for the active level; breadcrumb, empty state, Escape to exit, Actual size toggle.
+    ContainerContent.tsx # What a container item shows on the canvas: preview, colour edge, label badge.
+    NestedPreview.tsx # Read-only render of an inner container's items.
+    ActualSizeView.tsx # View-only inner container at the item's measured page size.
     ErrorBoundary.tsx # Catches a crash in one panel; App wraps both canvases and the code panel.
     ErrorFallback.tsx # "Something went wrong in the <name>." with a Try again button.
     InfoTip.tsx      # Accessible "info" popover with a plain-language definition (hover/focus).
     GlossaryVisual.tsx # Small static diagram for each glossary term, shown inside InfoTip.
   store/
-    gridStore.ts     # Grid editor state (temporal undo + persist to "css-tools-grid-layout").
-    flexStore.ts     # Flex editor state, presets (temporal undo + persist to "css-tools-flex-layout").
+    pageStore.ts     # createPageStore(): one page's layout tree, level-aware actions, undo (temporal) + persist.
+    pages.ts         # useGridPage ("css-tools-grid-page") and useFlexPage ("css-tools-flex-page").
+    editor.ts        # Hooks for the active page and the container being edited.
     modeStore.ts     # Active editor ("grid" | "flex"), saved to "css-tools-mode". Not undoable.
-    storeHelpers.ts  # Shared persist/undo setup for both stores (history actions, replaceLayout).
+    storeHelpers.ts  # Shared undo/save setup for the page stores (temporalOptions, saveLayout).
   lib/
     cssGenerator.ts  # Pure function: gridState → CSS string. No side effects.
     htmlGenerator.ts # Pure function: gridState → HTML string with matching class names.
     gridParser.ts    # parseTrackString(input, makeId): "1fr 200px auto" → tracks (builds the grid presets).
+    containerOps.ts  # Pure layout operations on one Container, page root or inner.
+    presets.ts       # Default layouts and grid/flex presets.
+    tree.ts          # Pure helpers to find, update and nest containers in the layout tree.
+    layoutPersistence.ts # Validates and repairs saved layouts; reads the old "css-tools-grid-layout" / "css-tools-flex-layout" keys.
+    pageOutput.ts    # Whole-page CSS, HTML and Explain text, nesting included (used by CodePanel).
+    canvasStyles.ts  # Inline styles shared by the canvases and previews.
+    layoutValues.ts  # Line-span/order sanitisers and no-op-preserving list updates.
+    focus.ts         # focusWasLost(): detects focus dropped by an unmounted or disabled control.
     formatSize.ts    # sizeToCSS(): one formatter for track sizes and flex-basis.
     validate.ts      # Shared type guards/sanitisers for saved layouts (isOneOf, toSize, ...).
     usePointerDrag.ts # Pointer drag hook: capture, primary button only, cancel on Escape/pointercancel.
@@ -62,7 +78,7 @@ src/
     explainFlexLayout.ts # Pure function: flexState → plain-English sentences (Explain tab in Flex mode).
     flexDragMath.ts  # Pure hit-testing for flex drag-to-reorder (on-screen rects).
     itemColors.ts    # Item colour palette shared by both editors.
-    idCounter.ts     # maxIdNumber(): re-seeds id counters after a saved layout is restored.
+    idCounter.ts     # createIdSource(): item/track ids, re-seeded after a saved layout is restored.
     dragMath.ts      # Pure hit-testing/geometry helpers for pointer drag and track resize.
     explainLayout.ts # Pure function: gridState → plain-English description (Explain tab).
     glossary.ts      # Glossary terms and definitions used by InfoTip.
@@ -70,6 +86,7 @@ src/
   types/
     grid.ts          # GridState, GridItem, TrackDefinition types; each string union comes from a const array (TRACK_UNITS, ALIGNMENT_VALUES, ...).
     flex.ts          # FlexState, FlexItem, FlexPresetKey types; unions from const arrays (FLEX_DIRECTIONS, ...).
+    layout.ts        # Container / ItemNode tree types and MAX_NESTING_DEPTH.
   App.tsx
   main.tsx
 ```
@@ -83,6 +100,7 @@ type TrackDefinition = { id: string; value: number; unit: TrackUnit };
 interface GridItem {
   id: string;
   label: string;
+  color: string;
   gridColumnStart: number;
   gridColumnEnd: number;
   gridRowStart: number;
@@ -137,6 +155,29 @@ interface FlexState {
   selectedItemId: string | null;
 }
 ```
+
+## Layout tree
+
+Each page is one `Container`; a root item may hold another in `inner`.
+
+```ts
+type ContainerKind = 'grid' | 'flex';
+type GridSettings = Omit<GridState, 'items' | 'selectedItemId'>;
+type FlexSettings = Omit<FlexState, 'items' | 'selectedItemId'>;
+
+interface GridItemNode extends GridItem { inner?: Container }
+interface FlexItemNode extends FlexItem { inner?: Container }
+
+type GridContainer = { kind: 'grid' } & GridSettings & { items: GridItemNode[] };
+type FlexContainer = { kind: 'flex' } & FlexSettings & { items: FlexItemNode[] };
+type Container = GridContainer | FlexContainer;
+type ItemNode = GridItemNode | FlexItemNode;
+
+type Level = string | null; // null = page root, else the root item being edited
+const MAX_NESTING_DEPTH = 1;
+```
+
+Layout actions, presets and reset apply to the container at the current level. Each page has one undo history covering both levels; undo/redo switches the view to the level that changed. Selection and the current level are not saved.
 
 ## Rules
 
@@ -204,6 +245,55 @@ Alignment properties are omitted at their `stretch` default. A `grid-template-*`
 
 Flex HTML export uses the same structure as the grid HTML export.
 
+## Nested output format
+
+A root item with an inner container gets its placement and container properties in one `.item-N` rule, followed by a `.item-N-M` rule per inner item. Here a grid page's header holds a flexbox:
+
+```css
+.container {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 16px;
+}
+
+.item-1 {
+  grid-column: 1 / 2;
+  grid-row: 1 / 2;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.item-1-1 {
+  flex: 0 1 auto;
+}
+
+.item-1-2 {
+  flex: 0 1 auto;
+}
+
+.item-2 {
+  grid-column: 1 / 2;
+  grid-row: 2 / 3;
+}
+```
+
+The HTML nests to match, and a container item holds its inner items instead of its label:
+
+```html
+<div class="container">
+  <div class="item-1">
+    <div class="item-1-1">Logo</div>
+    <div class="item-1-2">Links</div>
+  </div>
+  <div class="item-2">Main</div>
+</div>
+```
+
 ## Commands
 - `npm run dev` — start dev server
 - `npm run build` — production build
@@ -221,7 +311,7 @@ Full TDD with Vitest + React Testing Library + Playwright.
 - `cssGenerator.ts` — gridState → correct CSS string
 - `htmlGenerator.ts` — gridState → correct HTML string
 - `gridParser.ts` — parse track strings into typed arrays
-- `gridStore.ts` — all actions produce correct state transitions, undo/redo works
+- `pageStore.ts` — all actions produce correct state transitions at both levels, undo/redo works
 
 **Component tests** (Vitest + RTL):
 - Sidebar controls update the store
@@ -236,6 +326,7 @@ Full TDD with Vitest + React Testing Library + Playwright.
 - Dark mode toggle works and persists
 - Undo/redo buttons work
 - Flex mode: Card Wrap preset, mode and both layouts survive a reload, drag-to-reorder
+- Nested layouts: build a grid page with a flex navbar header, pasted output matches the canvas, both pages survive a reload, old saved layouts appear after the upgrade, keyboard-only drill-in, Actual size caption matches the item's page size
 
 **Validation criteria** (still applies):
 1. Does the canvas match the CSS output when pasted into a blank HTML file?
