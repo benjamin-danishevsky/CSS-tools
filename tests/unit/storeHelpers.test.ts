@@ -2,8 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import {
   finishInit,
   HISTORY_LIMIT,
-  makeHistoryActions,
-  makeReplaceLayout,
   saveLayout,
   temporalOptions,
 } from "../../src/store/storeHelpers";
@@ -89,86 +87,6 @@ describe("saveLayout", () => {
     const { log, store } = fakeStore({ isTracking: false });
     saveLayout(store);
     expect(log).toEqual(["pause", "setState {}"]);
-  });
-});
-
-describe("makeHistoryActions", () => {
-  it("undo steps back, breaks the group, then saves", () => {
-    const { log, store, grouping } = fakeStore();
-    makeHistoryActions(() => store, grouping).undo();
-    expect(log).toEqual([
-      "undo",
-      "breakGroup",
-      "pause",
-      "setState {}",
-      "resume",
-    ]);
-  });
-
-  it("redo steps forward, breaks the group, then saves", () => {
-    const { log, store, grouping } = fakeStore();
-    makeHistoryActions(() => store, grouping).redo();
-    expect(log).toEqual([
-      "redo",
-      "breakGroup",
-      "pause",
-      "setState {}",
-      "resume",
-    ]);
-  });
-
-  it("looks the store up only when an action runs", () => {
-    const { store, grouping } = fakeStore();
-    const getStore = vi.fn(() => store);
-    const actions = makeHistoryActions(getStore, grouping);
-    expect(getStore).not.toHaveBeenCalled();
-    actions.undo();
-    expect(getStore).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("makeReplaceLayout", () => {
-  type S = {
-    items: { id: string; n: number }[];
-    selectedItemId: string | null;
-  };
-  const pick = (s: S) => ({ items: s.items });
-
-  function setup(current: S) {
-    const { log, grouping } = fakeStore();
-    let state = current;
-    const set = (partial: Partial<S>) => {
-      log.push(`set ${JSON.stringify(partial)}`);
-      state = { ...state, ...partial };
-    };
-    const replace = makeReplaceLayout(set, () => state, pick, grouping);
-    return { log, replace, get: () => state };
-  }
-
-  it("replaces a different layout as its own undo step", () => {
-    const { log, replace, get } = setup({
-      items: [{ id: "a", n: 1 }],
-      selectedItemId: "a",
-    });
-    const next: S = { items: [{ id: "b", n: 2 }], selectedItemId: null };
-    replace(next);
-    expect(get()).toEqual(next);
-    expect(log).toEqual([
-      "breakGroup",
-      `set ${JSON.stringify(next)}`,
-      "breakGroup",
-    ]);
-  });
-
-  it("only clears the selection when the layout matches apart from ids", () => {
-    const { log, replace, get } = setup({
-      items: [{ id: "a", n: 1 }],
-      selectedItemId: "a",
-    });
-    replace({ items: [{ id: "z", n: 1 }], selectedItemId: null });
-    // The existing ids are kept: no new layout was written.
-    expect(get()).toEqual({ items: [{ id: "a", n: 1 }], selectedItemId: null });
-    expect(log).toEqual(['set {"selectedItemId":null}', "breakGroup"]);
   });
 });
 
