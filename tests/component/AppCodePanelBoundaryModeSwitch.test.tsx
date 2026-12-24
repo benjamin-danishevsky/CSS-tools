@@ -5,7 +5,7 @@ import App from "../../src/App";
 import { useModeStore } from "../../src/store/modeStore";
 
 vi.mock("../../src/lib/flexCssGenerator", () => ({
-  generateFlexCSS: () => {
+  flexContainerDeclarations: () => {
     throw new Error("flex code panel crashed");
   },
 }));

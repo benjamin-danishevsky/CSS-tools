@@ -1,15 +1,12 @@
 import { useRef, useState } from "react";
 import { useActiveContainer, useEditor, useRoot } from "../../store/editor";
 import {
-  containerItemChrome,
-  containerStyle,
-  emptyContainerMinSize,
   gridContainerStyle,
   gridItemPlacement,
-  plainItemChrome,
+  itemChrome,
 } from "../../lib/canvasStyles";
 import { findCellAtPoint, clampStart, type CellRect } from "../../lib/dragMath";
-import { usePointerDrag } from "../../lib/usePointerDrag";
+import { useDropClickGuard, usePointerDrag } from "../../lib/usePointerDrag";
 import ContainerContent from "../ContainerContent";
 import TrackLabels from "./TrackLabels";
 import ResizeHandles from "./ResizeHandles";
@@ -25,9 +22,6 @@ const FOCUS_RING =
   "focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-4 focus-visible:!outline-[color:var(--color-accent)]";
 
 const ENTER_HINT = "Double-click to edit inside";
-
-/** A double-click this soon after a drop that moved the item is ignored. */
-const DROP_DOUBLE_CLICK_GUARD_MS = 400;
 
 interface ItemDrag {
   id: string;
@@ -46,6 +40,7 @@ export default function Canvas({
 }: {
   staticRoot?: boolean;
 }) {
+  // The container to draw: the active one, or the page root when static.
   const active = useActiveContainer();
   const root = useRoot();
   const container = staticRoot ? root : active;
@@ -53,17 +48,20 @@ export default function Canvas({
     throw new Error("Canvas: the shown container is not a grid");
   }
   const { columns, rows, items } = container;
+  // Selection, placement and drill-in from the store.
   const selectedItemId = useEditor((s) => s.selectedItemId);
   const selectItem = useEditor((s) => s.selectItem);
   const updateGridItem = useEditor((s) => s.updateGridItem);
   const enterItem = useEditor((s) => s.enterItem);
   // Only page-level (root) items can be entered.
   const atPageLevel = useEditor((s) => s.editingItemId === null);
-  const lastMoveDrop = useRef(0);
+  const dropGuard = useDropClickGuard();
 
+  // The grid element (for hit-testing) and the drop preview while dragging.
   const gridRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
 
+  // The grid cell under a screen point, found from each cell's on-screen box.
   function cellUnderPointer(x: number, y: number) {
     const grid = gridRef.current;
     if (!grid) return null;
@@ -108,7 +106,7 @@ export default function Canvas({
           (item.gridColumnStart !== drag.target.colStart ||
             item.gridRowStart !== drag.target.rowStart)
         ) {
-          lastMoveDrop.current = Date.now();
+          dropGuard.markMoved();
         }
         updateGridItem(drag.id, {
           gridColumnStart: drag.target.colStart,
@@ -136,9 +134,11 @@ export default function Canvas({
     };
   }
 
+  // ----- Double-click and keyboard -----
+  // Double-click enters a root item, unless a drag just moved it.
   function onItemDoubleClick(id: string) {
     if (!atPageLevel) return;
-    if (Date.now() - lastMoveDrop.current < DROP_DOUBLE_CLICK_GUARD_MS) return;
+    if (dropGuard.recentlyMoved()) return;
     enterItem(id);
   }
 
@@ -155,6 +155,7 @@ export default function Canvas({
     }
   }
 
+  // ----- Empty cells that outline every track -----
   const cells = [];
   for (let r = 0; r < rows.length; r++) {
     for (let c = 0; c < columns.length; c++) {
@@ -180,6 +181,7 @@ export default function Canvas({
     }
   }
 
+  // ----- Render: track labels, cells, items, resize handles, drop preview -----
   return (
     <section
       aria-hidden={staticRoot || undefined}
@@ -230,10 +232,7 @@ export default function Canvas({
                   onPointerDown: itemDrag.onPointerDown((e) =>
                     startItemDrag(e, item),
                   ),
-                  onPointerMove: itemDrag.onPointerMove,
-                  onPointerUp: itemDrag.onPointerUp,
-                  onPointerCancel: itemDrag.onPointerCancel,
-                  onLostPointerCapture: itemDrag.onLostPointerCapture,
+                  ...itemDrag.moveHandlers,
                 };
             return (
               <div
@@ -251,15 +250,7 @@ export default function Canvas({
                 } hover:brightness-110 ${FOCUS_RING}`}
                 style={{
                   ...gridItemPlacement(item),
-                  ...(inner
-                    ? {
-                        ...containerStyle(inner),
-                        ...containerItemChrome(isSelected),
-                        ...emptyContainerMinSize(inner),
-                        // Dragging must not highlight the preview text.
-                        userSelect: "none",
-                      }
-                    : plainItemChrome(item.color, isSelected, "grid")),
+                  ...itemChrome(item, isSelected, "grid"),
                   zIndex: 1,
                   cursor: "grab",
                   touchAction: "none",

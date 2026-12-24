@@ -46,11 +46,7 @@ export default function TrackList({ type }: TrackListProps) {
             data-testid={`add-${type === "columns" ? "column" : "row"}-btn`}
             onClick={() => addTrack()}
             aria-label={`Add ${singular.toLowerCase()}`}
-            className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
-            style={{
-              backgroundColor: "var(--color-accent-bg)",
-              color: "var(--color-accent)",
-            }}
+            className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors bg-accent-bg text-accent"
           >
             + Add
           </button>
@@ -91,8 +87,7 @@ export default function TrackList({ type }: TrackListProps) {
               }}
               data-testid={`remove-track-${track.id}`}
               onClick={() => removeAndKeepFocus(track.id)}
-              className="ml-auto rounded-md px-1.5 py-0.5 text-xs transition-colors"
-              style={{ color: "var(--color-danger)" }}
+              className="ml-auto rounded-md px-1.5 py-0.5 text-xs transition-colors text-danger"
               aria-label={`Remove ${singular.toLowerCase()} ${index + 1}`}
             >
               ×

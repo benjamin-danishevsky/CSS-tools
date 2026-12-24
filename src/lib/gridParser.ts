@@ -1,6 +1,5 @@
 import { TRACK_UNITS } from "../types/grid";
 import type { TrackDefinition, TrackUnit } from "../types/grid";
-import { sizeToCSS } from "./formatSize";
 
 /** Units written after a number; "auto" stands alone, so it is not one. */
 const NUMBER_UNITS = TRACK_UNITS.filter((unit) => unit !== "auto");
@@ -43,6 +42,3 @@ export function parseTrackString(
     return { id: makeId(), value: 1, unit: "fr" as TrackUnit };
   });
 }
-
-/** Formats a track as CSS (e.g. `"1fr"`, `"auto"`). Kept for Canvas.tsx. */
-export const trackToString: (track: TrackDefinition) => string = sizeToCSS;

@@ -13,6 +13,7 @@ import type {
   FlexState,
 } from "../types/flex";
 import type {
+  AlignmentProperty,
   GridItem,
   GridState,
   TrackDefinition,
@@ -37,12 +38,10 @@ import {
 } from "./layoutValues";
 import { toSize } from "./validate";
 
-type AlignmentProperty =
-  "justifyItems" | "alignItems" | "justifyContent" | "alignContent";
-
 /** A `[start, end]` pair of grid lines. */
 export type LineSpan = readonly [start: number, end: number];
 
+// Build new items, each with a fresh id and a palette colour.
 /**
  * A new grid item. `index` picks the palette colour; the spans are the column
  * and row lines it occupies. `extras` adds optional fields such as alignment.
@@ -87,6 +86,7 @@ export function newFlexItem(
   };
 }
 
+// Apply a change only to the matching container kind; return others as is.
 function onGrid(
   c: Container,
   change: (grid: GridContainer) => GridContainer,
@@ -103,6 +103,7 @@ function onFlex(
 
 // Both kinds.
 
+// Gap, and adding or removing items.
 export function setGap(
   c: Container,
   gap: Partial<{ row: number; column: number }>,
@@ -132,6 +133,7 @@ export function removeItem(c: Container, id: string): Container {
 
 // Grid only.
 
+// Tracks: add, remove and update a column or row.
 /** Appends a track (default `1fr`) to `type`. */
 export function addTrack(
   c: Container,
@@ -179,6 +181,7 @@ export function updateTrack(
   });
 }
 
+// Item placement and self-alignment.
 export function updateGridItem(
   c: Container,
   id: string,
@@ -205,6 +208,7 @@ export function updateGridItem(
   });
 }
 
+// Container alignment.
 export function setAlignment<K extends AlignmentProperty>(
   c: Container,
   property: K,
@@ -215,6 +219,7 @@ export function setAlignment<K extends AlignmentProperty>(
   );
 }
 
+// Named template areas.
 function sameAreas(a: string[][] | null, b: string[][] | null): boolean {
   if (a === null || b === null) return a === b;
   return a.length === b.length && a.every((row, i) => shallow(row, b[i]));
@@ -255,6 +260,7 @@ export function updateAreaName(
 
 // Flex only.
 
+// Container properties and item edits.
 export function setFlexProperty<K extends FlexContainerProperty>(
   c: Container,
   property: K,
@@ -304,6 +310,7 @@ export function updateFlexItem(
   });
 }
 
+// Reordering.
 /** Moves the item at `from` to index `to`; bad indexes change nothing. */
 export function moveItem(c: Container, from: number, to: number): Container {
   return onFlex(c, (flex) => {

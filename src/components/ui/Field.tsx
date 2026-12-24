@@ -19,8 +19,7 @@ export function Field({ id, label, termKey, children }: FieldProps) {
       <span className="flex items-center gap-1">
         <label
           htmlFor={id}
-          className="text-[10px]"
-          style={{ color: "var(--color-text-secondary)" }}
+          className="text-[10px] text-fg-secondary"
         >
           {label}
         </label>

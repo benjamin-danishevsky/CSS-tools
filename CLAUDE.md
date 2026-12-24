@@ -42,6 +42,7 @@ src/
       Select.tsx     # Labelled select over a const option array; optional "—" (unset) option.
       SectionHeader.tsx # Sidebar section title with optional InfoTip and action button.
       ItemRow.tsx    # Item list row: swatch, label, selected/hover state, optional remove slot.
+      ItemEditorPanel.tsx # Box around the selected item's editor (both sidebars); scrolls into view per selection.
       controlStyle.ts # Shared input colours (theme CSS variables).
       InnerLayoutControls.tsx # "Edit inside", "Remove inner layout" and the "Inside <item>" sidebar header.
     EditorFrame.tsx  # Sidebar + canvas for the active level; breadcrumb, empty state, Escape to exit, Actual size toggle.
@@ -59,8 +60,8 @@ src/
     modeStore.ts     # Active editor ("grid" | "flex"), saved to "css-tools-mode". Not undoable.
     storeHelpers.ts  # Shared undo/save setup for the page stores (temporalOptions, saveLayout).
   lib/
-    cssGenerator.ts  # Grid declaration builders used by pageOutput; generateCSS (one grid, no nesting) is kept as a test reference.
-    htmlGenerator.ts # escapeHtml (used by pageOutput); single-level generateHTML/generateFlexHTML kept as test references.
+    cssGenerator.ts  # Grid declaration builders (and the shared gap line) used by pageOutput.
+    htmlGenerator.ts # escapeHtml (used by pageOutput).
     gridParser.ts    # parseTrackString(input, makeId): "1fr 200px auto" → tracks (builds the grid presets).
     containerOps.ts  # Pure layout operations on one Container, page root or inner.
     presets.ts       # Default layouts and grid/flex presets.
@@ -73,8 +74,7 @@ src/
     formatSize.ts    # sizeToCSS(): one formatter for track sizes and flex-basis.
     validate.ts      # Shared type guards/sanitisers for saved layouts (isOneOf, toSize, ...).
     usePointerDrag.ts # Pointer drag hook: capture, primary button only, cancel on Escape/pointercancel.
-    flexCssGenerator.ts  # Flex declaration builders used by pageOutput; generateFlexCSS (one container) is kept as a test reference.
-    flexHtmlGenerator.ts # Re-exports generateFlexHTML (single level; test reference only).
+    flexCssGenerator.ts  # Flex declaration builders used by pageOutput.
     explainFlexLayout.ts # Pure function: one flex container → plain-English sentences (explainPage calls it per container).
     flexDragMath.ts  # Pure hit-testing for flex drag-to-reorder (on-screen rects).
     itemColors.ts    # Item colour palette shared by both editors.

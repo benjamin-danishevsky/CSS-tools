@@ -1,6 +1,13 @@
-import type { GridItem, GridState } from "../types/grid";
+import type { GridItem } from "../types/grid";
 import type { GridContainer } from "../types/layout";
 import { sizeToCSS } from "./formatSize";
+
+/** `gap` when both gaps match, otherwise `row-gap` and `column-gap`. Shared by grid and flex. */
+export function gapDeclarations(gap: { row: number; column: number }): string[] {
+  return gap.row === gap.column
+    ? [`  gap: ${gap.row}px;`]
+    : [`  row-gap: ${gap.row}px;`, `  column-gap: ${gap.column}px;`];
+}
 
 /** The `.container` declarations of a grid, one `  prop: value;` per line. */
 export function gridContainerDeclarations(
@@ -27,12 +34,7 @@ export function gridContainerDeclarations(
     });
   }
 
-  if (c.gap.row === c.gap.column) {
-    lines.push(`  gap: ${c.gap.row}px;`);
-  } else {
-    lines.push(`  row-gap: ${c.gap.row}px;`);
-    lines.push(`  column-gap: ${c.gap.column}px;`);
-  }
+  lines.push(...gapDeclarations(c.gap));
 
   if (c.justifyItems !== "stretch") {
     lines.push(`  justify-items: ${c.justifyItems};`);
@@ -65,19 +67,4 @@ export function gridItemDeclarations(item: GridItem): string[] {
   }
 
   return lines;
-}
-
-export function generateCSS(state: GridState): string {
-  const lines: string[] = [
-    ".container {",
-    ...gridContainerDeclarations(state),
-    "}",
-  ];
-
-  state.items.forEach((item, index) => {
-    lines.push("");
-    lines.push(`.item-${index + 1} {`, ...gridItemDeclarations(item), "}");
-  });
-
-  return lines.join("\n");
 }

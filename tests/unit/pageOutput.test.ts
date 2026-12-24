@@ -1,7 +1,4 @@
 import { describe, it, expect } from "vitest";
-import { generateCSS } from "../../src/lib/cssGenerator";
-import { generateFlexCSS } from "../../src/lib/flexCssGenerator";
-import { generateFlexHTML, generateHTML } from "../../src/lib/htmlGenerator";
 import { explainLayout } from "../../src/lib/explainLayout";
 import { explainFlexLayout } from "../../src/lib/explainFlexLayout";
 import {
@@ -59,17 +56,13 @@ describe("pages without inner containers", () => {
   });
   const flexState = makeFlexState();
 
-  it("matches today's grid output", () => {
+  it("explains a grid page as the single-container explainer does", () => {
     const root = { kind: "grid" as const, ...gridState };
-    expect(generatePageCSS(root)).toBe(generateCSS(gridState));
-    expect(generatePageHTML(root)).toBe(generateHTML(gridState));
     expect(explainPage(root)).toEqual(explainLayout(gridState));
   });
 
-  it("matches today's flex output", () => {
+  it("explains a flex page as the single-container explainer does", () => {
     const root = { kind: "flex" as const, ...flexState };
-    expect(generatePageCSS(root)).toBe(generateFlexCSS(flexState));
-    expect(generatePageHTML(root)).toBe(generateFlexHTML(flexState));
     expect(explainPage(root)).toEqual(explainFlexLayout(flexState));
   });
 });
@@ -136,7 +129,7 @@ describe("explainPage", () => {
     expect(explainPage(root)).toEqual([
       ...explainLayout({ ...makeGridState(), items: root.items }),
       "Inside Header:",
-      ...explainFlexLayout({ ...navBar(), selectedItemId: null }),
+      ...explainFlexLayout(navBar()),
     ]);
   });
 
@@ -146,7 +139,7 @@ describe("explainPage", () => {
       items: [{ ...makeFlexItem({ label: "Cards" }), inner }],
     });
     expect(explainPage(root)).toEqual([
-      ...explainFlexLayout({ ...root, selectedItemId: null }),
+      ...explainFlexLayout(root),
       "Inside Cards:",
       ...explainLayout(makeGridState()),
     ]);

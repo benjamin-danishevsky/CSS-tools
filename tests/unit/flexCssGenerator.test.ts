@@ -1,6 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { generateFlexCSS } from "../../src/lib/flexCssGenerator";
+import { generatePageCSS } from "../../src/lib/pageOutput";
+import type { FlexState } from "../../src/types/flex";
 import { makeFlexItem, makeFlexState } from "../fixtures/flex";
+
+/** The CSS for a flex page whose items hold no inner containers. */
+const flexPageCSS = (state: FlexState) =>
+  generatePageCSS({ kind: "flex", ...state });
 
 /** The `.container` rule with no items and every optional line omitted. */
 function containerCSS(wrap = "nowrap", extra: string[] = []): string {
@@ -17,13 +22,13 @@ function containerCSS(wrap = "nowrap", extra: string[] = []): string {
 
 describe("flexCssGenerator", () => {
   it("generates the default state", () => {
-    expect(generateFlexCSS(makeFlexState())).toBe(
+    expect(flexPageCSS(makeFlexState())).toBe(
       `${containerCSS()}\n\n.item-1 {\n  flex: 0 1 auto;\n}`,
     );
   });
 
   it("emits the chosen direction and wrap", () => {
-    const css = generateFlexCSS(
+    const css = flexPageCSS(
       makeFlexState({ direction: "column-reverse", wrap: "wrap-reverse" }),
     );
     expect(css).toContain("  flex-direction: column-reverse;\n");
@@ -31,13 +36,13 @@ describe("flexCssGenerator", () => {
   });
 
   it("unequal gap emits row-gap and column-gap", () => {
-    const css = generateFlexCSS(makeFlexState({ gap: { row: 4, column: 12 } }));
+    const css = flexPageCSS(makeFlexState({ gap: { row: 4, column: 12 } }));
     expect(css).toContain("  row-gap: 4px;\n  column-gap: 12px;\n");
     expect(css).not.toMatch(/^ {2}gap:/m);
   });
 
   it("non-default justify/align are emitted", () => {
-    const css = generateFlexCSS(
+    const css = flexPageCSS(
       makeFlexState({
         items: [],
         justifyContent: "space-between",
@@ -54,20 +59,20 @@ describe("flexCssGenerator", () => {
 
   it("align-content omitted when nowrap, emitted when wrap", () => {
     const state = { items: [], alignContent: "center" as const };
-    expect(generateFlexCSS(makeFlexState(state))).toBe(containerCSS());
-    expect(generateFlexCSS(makeFlexState({ ...state, wrap: "wrap" }))).toBe(
+    expect(flexPageCSS(makeFlexState(state))).toBe(containerCSS());
+    expect(flexPageCSS(makeFlexState({ ...state, wrap: "wrap" }))).toBe(
       containerCSS("wrap", ["  align-content: center;"]),
     );
   });
 
   it("omits align-content when it is stretch even if wrapping", () => {
-    expect(generateFlexCSS(makeFlexState({ items: [], wrap: "wrap" }))).toBe(
+    expect(flexPageCSS(makeFlexState({ items: [], wrap: "wrap" }))).toBe(
       containerCSS("wrap"),
     );
   });
 
   it("item basis units", () => {
-    const css = generateFlexCSS(
+    const css = flexPageCSS(
       makeFlexState({
         items: [
           makeFlexItem({ grow: 1, basis: { value: 200, unit: "px" } }),
@@ -80,7 +85,7 @@ describe("flexCssGenerator", () => {
   });
 
   it("order and align-self only when set", () => {
-    const css = generateFlexCSS(
+    const css = flexPageCSS(
       makeFlexState({
         items: [
           makeFlexItem({ order: 2, alignSelf: "flex-end" }),
@@ -106,20 +111,20 @@ describe("flexCssGenerator", () => {
   });
 
   it("emits a negative order", () => {
-    const css = generateFlexCSS(
+    const css = flexPageCSS(
       makeFlexState({ items: [makeFlexItem({ order: -1 })] }),
     );
     expect(css).toContain("  order: -1;\n");
   });
 
   it("no items", () => {
-    const css = generateFlexCSS(makeFlexState({ items: [] }));
+    const css = flexPageCSS(makeFlexState({ items: [] }));
     expect(css).toBe(containerCSS());
     expect(css).not.toContain(".item-");
   });
 
   it("matches the CLAUDE.md flex CSS output format exactly", () => {
-    const css = generateFlexCSS(
+    const css = flexPageCSS(
       makeFlexState({
         wrap: "wrap",
         gap: { row: 16, column: 16 },

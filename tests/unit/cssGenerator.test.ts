@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { generateCSS } from "../../src/lib/cssGenerator";
+import { generatePageCSS } from "../../src/lib/pageOutput";
 import type { GridState } from "../../src/types/grid";
 import { makeGridItem, makeGridState, makeTrack } from "../fixtures/grid";
 
@@ -18,9 +18,13 @@ function makeState(overrides: Partial<GridState> = {}): GridState {
   });
 }
 
+/** The CSS for a grid page whose items hold no inner containers. */
+const gridPageCSS = (state: GridState) =>
+  generatePageCSS({ kind: "grid", ...state });
+
 describe("cssGenerator", () => {
   it("generates basic container CSS", () => {
-    const css = generateCSS(makeState());
+    const css = gridPageCSS(makeState());
     expect(css).toContain("display: grid;");
     expect(css).toContain("grid-template-columns: 1fr 2fr 1fr;");
     expect(css).toContain("grid-template-rows: auto 1fr auto;");
@@ -28,14 +32,14 @@ describe("cssGenerator", () => {
   });
 
   it("uses separate row/column gap when they differ", () => {
-    const css = generateCSS(makeState({ gap: { row: 8, column: 16 } }));
+    const css = gridPageCSS(makeState({ gap: { row: 8, column: 16 } }));
     expect(css).toContain("row-gap: 8px;");
     expect(css).toContain("column-gap: 16px;");
     expect(css).not.toMatch(/^\s+gap:/m);
   });
 
   it("includes alignment properties when not stretch", () => {
-    const css = generateCSS(
+    const css = gridPageCSS(
       makeState({ justifyItems: "center", alignItems: "start" }),
     );
     expect(css).toContain("justify-items: center;");
@@ -43,7 +47,7 @@ describe("cssGenerator", () => {
   });
 
   it("omits alignment properties when stretch (default)", () => {
-    const css = generateCSS(makeState());
+    const css = gridPageCSS(makeState());
     expect(css).not.toContain("justify-items:");
     expect(css).not.toContain("align-items:");
     expect(css).not.toContain("justify-content:");
@@ -51,7 +55,7 @@ describe("cssGenerator", () => {
   });
 
   it("generates item rules with grid-column and grid-row", () => {
-    const css = generateCSS(
+    const css = gridPageCSS(
       makeState({
         items: [
           makeGridItem({
@@ -69,7 +73,7 @@ describe("cssGenerator", () => {
   });
 
   it("includes item self-alignment when set", () => {
-    const css = generateCSS(
+    const css = gridPageCSS(
       makeState({
         items: [
           makeGridItem({
@@ -87,7 +91,7 @@ describe("cssGenerator", () => {
   });
 
   it("omits item self-alignment when not set", () => {
-    const css = generateCSS(
+    const css = gridPageCSS(
       makeState({
         items: [makeGridItem({ id: "1", label: "Box", color: "#ff0000" })],
       }),
@@ -97,7 +101,7 @@ describe("cssGenerator", () => {
   });
 
   it("generates multiple item rules numbered sequentially", () => {
-    const css = generateCSS(
+    const css = gridPageCSS(
       makeState({
         items: [
           makeGridItem({ id: "a", label: "A", color: "#ff0000" }),
@@ -116,7 +120,7 @@ describe("cssGenerator", () => {
   });
 
   it("includes grid-template-areas when set", () => {
-    const css = generateCSS(
+    const css = gridPageCSS(
       makeState({
         gridTemplateAreas: [
           ["header", "header", "header"],
@@ -132,17 +136,17 @@ describe("cssGenerator", () => {
   });
 
   it("omits grid-template-areas when null", () => {
-    const css = generateCSS(makeState());
+    const css = gridPageCSS(makeState());
     expect(css).not.toContain("grid-template-areas");
   });
 
   it("wraps output in .container selector", () => {
-    const css = generateCSS(makeState());
+    const css = gridPageCSS(makeState());
     expect(css).toMatch(/^\.container\s*\{/);
   });
 
   it("handles px-only columns", () => {
-    const css = generateCSS(
+    const css = gridPageCSS(
       makeState({
         columns: [
           { id: "1", value: 200, unit: "px" },
@@ -154,7 +158,7 @@ describe("cssGenerator", () => {
   });
 
   it("writes grid-template-areas exactly as the CLAUDE.md format", () => {
-    const css = generateCSS(
+    const css = gridPageCSS(
       makeState({
         gridTemplateAreas: [
           ["header", "header", "header"],
@@ -176,7 +180,7 @@ describe("cssGenerator", () => {
   });
 
   it("leaves out an empty track list instead of writing invalid CSS", () => {
-    const css = generateCSS(makeState({ columns: [], rows: [] }));
+    const css = gridPageCSS(makeState({ columns: [], rows: [] }));
     expect(css).not.toContain("grid-template-columns");
     expect(css).not.toContain("grid-template-rows");
     expect(css).not.toMatch(/:\s*;/);

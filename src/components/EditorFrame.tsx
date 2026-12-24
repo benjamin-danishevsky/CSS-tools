@@ -1,9 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { itemDisplayLabel } from "../lib/pageOutput";
 import { focusWasLost } from "../lib/focus";
-import { findRootItem } from "../lib/tree";
 import { isPointerDragActive } from "../lib/usePointerDrag";
-import { useActiveContainer, useEditor, useRoot } from "../store/editor";
+import {
+  useActiveContainer,
+  useEditingItem,
+  useEditor,
+  useRoot,
+} from "../store/editor";
 import { useModeStore } from "../store/modeStore";
 import type { Container, ContainerKind } from "../types/layout";
 import ActualSizeView from "./ActualSizeView";
@@ -31,8 +35,28 @@ function isTextEntry(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(TEXT_ENTRY) !== null;
 }
 
+/**
+ * The canvas element for an item id, searched within `scope`. A loop rather
+ * than a `[data-item-id="..."]` selector, so ids need no CSS escaping.
+ */
+function findItemElement(
+  scope: ParentNode | null | undefined,
+  id: string | null,
+): HTMLElement | undefined {
+  return Array.from(
+    scope?.querySelectorAll<HTMLElement>("[data-item-id]") ?? [],
+  ).find((el) => el.dataset.itemId === id);
+}
+
+// Shared style for the buttons in the breadcrumb bar.
 const BAR_BUTTON =
   "rounded-md px-2.5 py-1 text-xs font-medium transition hover:brightness-95";
+
+/** The sidebar and canvas for each container kind. */
+const EDITORS = {
+  grid: { Sidebar, Canvas },
+  flex: { Sidebar: FlexSidebar, Canvas: FlexCanvas },
+} as const;
 
 /** Both sidebars are this wide; the hidden page render leaves room for one. */
 const SIDEBAR_WIDTH = 280;
@@ -42,6 +66,7 @@ interface Size {
   height: number;
 }
 
+// The two layouts offered when an entered item has nothing inside yet.
 const EMPTY_CHOICES: { kind: ContainerKind; hint: string }[] = [
   { kind: "grid", hint: "Rows and columns" },
   { kind: "flex", hint: "A row or column of items" },
@@ -71,8 +96,7 @@ function EmptyState({ itemId, label }: { itemId: string; label: string }) {
       >
         <h2
           id="empty-state-title"
-          className="text-base font-bold"
-          style={{ color: "var(--color-text)" }}
+          className="text-base font-bold text-fg"
         >
           {`${label} has no layout inside yet`}
         </h2>
@@ -87,20 +111,14 @@ function EmptyState({ itemId, label }: { itemId: string; label: string }) {
               type="button"
               aria-describedby={`empty-state-hint-${kind}`}
               onClick={() => makeContainer(itemId, kind)}
-              className="flex flex-col items-center gap-1 rounded-lg px-5 py-3 transition hover:brightness-95"
-              style={{
-                backgroundColor: "var(--color-accent-bg)",
-                color: "var(--color-accent)",
-                border: "1px solid var(--color-accent-light)",
-              }}
+              className="flex flex-col items-center gap-1 rounded-lg px-5 py-3 transition hover:brightness-95 bg-accent-bg text-accent border border-accent-light"
             >
               <span className="text-sm font-bold">{`Make it a ${KIND_NAMES[kind]}`}</span>
               <span
                 id={`empty-state-hint-${kind}`}
                 // Kept out of the button's name; read as its description.
                 aria-hidden="true"
-                className="text-[11px] font-medium"
-                style={{ color: "var(--color-text-secondary)" }}
+                className="text-[11px] font-medium text-fg-secondary"
               >
                 {hint}
               </span>
@@ -133,6 +151,7 @@ function ActualSizeCanvas({
   );
 }
 
+// The bar shown while inside an item: Page › item, Actual size and Exit.
 function Breadcrumb({
   label,
   actualSize,
@@ -154,24 +173,18 @@ function Breadcrumb({
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex shrink-0 items-center gap-2 px-4 py-2"
-      style={{
-        borderBottom: "1px solid var(--color-border)",
-        backgroundColor: "var(--color-bg-secondary)",
-      }}
+      className="flex shrink-0 items-center gap-2 px-4 py-2 border-b border-border bg-surface-secondary"
     >
       <button
         type="button"
         onClick={() => exitItem()}
-        className={`${BAR_BUTTON} hover:bg-[var(--color-border)]`}
-        style={{ color: "var(--color-accent)" }}
+        className={`text-accent ${BAR_BUTTON} hover:bg-border`}
       >
         Page
       </button>
       <span
         aria-hidden="true"
-        className="text-sm"
-        style={{ color: "var(--color-text-muted)" }}
+        className="text-sm text-fg-muted"
       >
         ›
       </span>
@@ -179,8 +192,7 @@ function Breadcrumb({
         ref={currentRef}
         tabIndex={-1}
         aria-current="location"
-        className="truncate text-sm font-semibold"
-        style={{ color: "var(--color-text)" }}
+        className="truncate text-sm font-semibold text-fg"
       >
         {label}
       </span>
@@ -192,8 +204,8 @@ function Breadcrumb({
             onClick={onToggleActualSize}
             className={`${BAR_BUTTON} ${
               actualSize
-                ? "bg-[var(--color-accent-bg)] font-semibold"
-                : "bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-border)]"
+                ? "bg-accent-bg font-semibold"
+                : "bg-surface-tertiary hover:bg-border"
             }`}
             style={{
               color: actualSize ? "var(--color-accent)" : "var(--color-text)",
@@ -209,8 +221,7 @@ function Breadcrumb({
         <button
           type="button"
           onClick={() => exitItem()}
-          className={`${BAR_BUTTON} bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-border)]`}
-          style={{ color: "var(--color-text)" }}
+          className={`text-fg ${BAR_BUTTON} bg-surface-tertiary hover:bg-border`}
         >
           Exit
         </button>
@@ -225,12 +236,9 @@ function Breadcrumb({
  * sidebar and canvas for the item's inner container. Escape leaves the item.
  */
 export default function EditorFrame() {
+  // Store state: the item being edited, its inner container and the page root.
   const editingItemId = useEditor((s) => s.editingItemId);
-  const item = useEditor((s) =>
-    s.editingItemId === null
-      ? undefined
-      : findRootItem(s.root, s.editingItemId),
-  );
+  const item = useEditingItem();
   const exitItem = useEditor((s) => s.exitItem);
   const active = useActiveContainer();
   const kind = active?.kind;
@@ -265,12 +273,14 @@ export default function EditorFrame() {
     showActualSize &&
     (measuredFor?.root !== root || measuredFor.resizes !== resizes);
 
+  // Each toggle starts again with no measurement.
   function toggleActualSize() {
     setActualSize(!actualSize);
     setSize(null);
     setMeasuredFor(null);
   }
 
+  // Count window resizes while Actual size is on, so the item is measured again.
   useEffect(() => {
     if (!actualSize) return;
     const onResize = () => setResizes((n) => n + 1);
@@ -282,10 +292,8 @@ export default function EditorFrame() {
   // Runs before paint, so the hidden layer is never on screen for a frame.
   useLayoutEffect(() => {
     if (!measuring) return;
-    const target = Array.from(
-      layerRef.current?.querySelectorAll<HTMLElement>("[data-item-id]") ?? [],
-    ).find((el) => el.dataset.itemId === editingItemId);
-    const box = target?.getBoundingClientRect();
+    const box = findItemElement(layerRef.current, editingItemId)
+      ?.getBoundingClientRect();
     setSize({ width: box?.width ?? 0, height: box?.height ?? 0 });
     setMeasuredFor({ root, resizes });
   }, [measuring, editingItemId, root, resizes]);
@@ -310,15 +318,15 @@ export default function EditorFrame() {
     const left = previous.current;
     previous.current = editingItemId;
     if (left === null || editingItemId !== null || !focusWasLost()) return;
-    const target = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-item-id]"),
-    ).find((el) => el.dataset.itemId === left);
-    target?.focus();
+    findItemElement(document, left)?.focus();
   }, [editingItemId]);
 
   // A level change remounts the canvas, so no drag or preview carries over.
   const level = editingItemId ?? "page";
+  const Editor = kind ? EDITORS[kind] : null;
 
+  // Render: breadcrumb; the empty state, or the sidebar beside the canvas or
+  // Actual size view; and the hidden measuring layer.
   return (
     <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
       {item && (
@@ -332,25 +340,14 @@ export default function EditorFrame() {
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {item && !item.inner ? (
           <EmptyState itemId={item.id} label={itemDisplayLabel(item.label)} />
-        ) : kind === "grid" ? (
+        ) : Editor ? (
           <>
-            <Sidebar />
+            <Editor.Sidebar />
             {showActualSize && item ? (
               <ActualSizeCanvas size={size} label={item.label} inner={active} />
             ) : (
-              <ErrorBoundary key={`grid-canvas-${level}`} name="canvas">
-                <Canvas />
-              </ErrorBoundary>
-            )}
-          </>
-        ) : kind === "flex" ? (
-          <>
-            <FlexSidebar />
-            {showActualSize && item ? (
-              <ActualSizeCanvas size={size} label={item.label} inner={active} />
-            ) : (
-              <ErrorBoundary key={`flex-canvas-${level}`} name="canvas">
-                <FlexCanvas />
+              <ErrorBoundary key={`${kind}-canvas-${level}`} name="canvas">
+                <Editor.Canvas />
               </ErrorBoundary>
             )}
           </>

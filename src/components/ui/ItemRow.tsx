@@ -34,12 +34,11 @@ export function ItemRow({
         data-testid={testId}
         aria-pressed={selected}
         onClick={onSelect}
-        className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition ${
+        className={`text-fg flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition ${
           selected
-            ? "bg-[var(--color-accent-bg)] group-hover:brightness-95"
-            : "bg-transparent group-hover:bg-[var(--color-bg-tertiary)]"
+            ? "bg-accent-bg group-hover:brightness-95"
+            : "bg-transparent group-hover:bg-surface-tertiary"
         } ${remove ? "pr-8" : ""}`}
-        style={{ color: "var(--color-text)" }}
       >
         <span
           aria-hidden="true"

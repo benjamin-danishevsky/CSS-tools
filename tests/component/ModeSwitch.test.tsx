@@ -49,10 +49,10 @@ describe("ModeSwitch hover states", () => {
   it("highlights the unpressed segment on hover", () => {
     render(<ModeSwitch />);
     const flex = screen.getByRole("button", { name: "Flexbox" });
-    expect(flex).toHaveClass("hover:bg-[var(--color-border)]");
+    expect(flex).toHaveClass("hover:bg-border");
     expect(flex.style.backgroundColor).toBe("");
     const grid = screen.getByRole("button", { name: "Grid" });
-    expect(grid).toHaveClass("bg-[var(--color-bg)]", "hover:brightness-95");
+    expect(grid).toHaveClass("bg-surface", "hover:brightness-95");
     expect(grid.style.backgroundColor).toBe("");
   });
 });

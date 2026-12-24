@@ -44,8 +44,7 @@ export default function GapControls() {
               />
               <span
                 aria-hidden="true"
-                className="text-[10px]"
-                style={{ color: "var(--color-text-muted)" }}
+                className="text-[10px] text-fg-muted"
               >
                 px
               </span>

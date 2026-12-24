@@ -1,6 +1,12 @@
 /** Hooks that read the page picked by the Grid | Flexbox mode switch. */
-import { activeContainer } from "../lib/tree";
-import type { Container, FlexContainer, GridContainer } from "../types/layout";
+import { useStore } from "zustand";
+import { activeContainer, findRootItem } from "../lib/tree";
+import type {
+  Container,
+  FlexContainer,
+  GridContainer,
+  ItemNode,
+} from "../types/layout";
 import { useModeStore } from "./modeStore";
 import type { PageStore, PageStoreApi } from "./pageStore";
 import { pageStoreFor } from "./pages";
@@ -10,7 +16,18 @@ export function useActivePageStore(): PageStoreApi {
 }
 
 export function useEditor<T>(selector: (s: PageStore) => T): T {
-  return useActivePageStore()(selector);
+  // `useStore` rather than calling the returned store hook: React Compiler
+  // only treats `use…` calls as hooks, and could otherwise memoize that call.
+  return useStore(useActivePageStore(), selector);
+}
+
+/** The root item being edited (drilled into), or undefined at page level. */
+export function useEditingItem(): ItemNode | undefined {
+  return useEditor((s) =>
+    s.editingItemId === null
+      ? undefined
+      : findRootItem(s.root, s.editingItemId),
+  );
 }
 
 /** The container being edited; null when the entered item has no `inner`. */

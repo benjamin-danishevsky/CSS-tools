@@ -27,8 +27,8 @@ export default function ModeSwitch() {
           onClick={() => setMode(mode)}
           className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
             active === mode
-              ? "bg-[var(--color-bg)] hover:brightness-95"
-              : "bg-transparent hover:bg-[var(--color-border)]"
+              ? "bg-surface hover:brightness-95"
+              : "bg-transparent hover:bg-border"
           }`}
           style={{
             color:

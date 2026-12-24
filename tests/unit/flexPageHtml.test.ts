@@ -1,8 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { generateFlexHTML } from "../../src/lib/flexHtmlGenerator";
+import { generatePageHTML } from "../../src/lib/pageOutput";
+import type { FlexState } from "../../src/types/flex";
 import { makeFlexItem, makeFlexState } from "../fixtures/flex";
 
-describe("flexHtmlGenerator", () => {
+/** The HTML for a flex page whose items hold no inner containers. */
+const flexPageHTML = (state: FlexState) =>
+  generatePageHTML({ kind: "flex", ...state });
+
+describe("flex page HTML", () => {
   it("numbers items by array position", () => {
     const state = makeFlexState({
       items: [
@@ -10,14 +15,14 @@ describe("flexHtmlGenerator", () => {
         makeFlexItem({ id: "a", label: "First" }),
       ],
     });
-    expect(generateFlexHTML(state)).toBe(
+    expect(flexPageHTML(state)).toBe(
       '<div class="container">\n  <div class="item-1">Second</div>\n  <div class="item-2">First</div>\n</div>',
     );
   });
 
   it("escapes labels", () => {
     expect(
-      generateFlexHTML(
+      flexPageHTML(
         makeFlexState({ items: [makeFlexItem({ id: "a", label: '<b>&"' })] }),
       ),
     ).toBe(
@@ -26,13 +31,13 @@ describe("flexHtmlGenerator", () => {
   });
 
   it("no items", () => {
-    expect(generateFlexHTML(makeFlexState({ items: [] }))).toBe(
+    expect(flexPageHTML(makeFlexState({ items: [] }))).toBe(
       '<div class="container">\n</div>',
     );
   });
 
   it("matches the CLAUDE.md HTML export format exactly", () => {
-    const html = generateFlexHTML(
+    const html = flexPageHTML(
       makeFlexState({
         items: [
           makeFlexItem({ id: "a", label: "Item 1" }),

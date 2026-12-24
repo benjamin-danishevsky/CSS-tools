@@ -16,8 +16,7 @@ export function SectionHeader({ title, termKey, action }: SectionHeaderProps) {
     <div className="mb-2 flex items-center justify-between gap-2">
       <div className="flex items-center gap-1.5">
         <h3
-          className="text-xs font-semibold uppercase tracking-wider"
-          style={{ color: "var(--color-text-muted)" }}
+          className="text-xs font-semibold uppercase tracking-wider text-fg-muted"
         >
           {title}
         </h3>

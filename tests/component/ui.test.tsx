@@ -221,7 +221,7 @@ describe("ItemRow", () => {
   it("has a hover background when not selected", () => {
     renderRow();
     expect(screen.getByRole("button", { name: "Header" })).toHaveClass(
-      "group-hover:bg-[var(--color-bg-tertiary)]",
+      "group-hover:bg-surface-tertiary",
     );
   });
 

@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { focusWasLost } from "../../lib/focus";
 import { itemDisplayLabel } from "../../lib/pageOutput";
 import { findRootItem } from "../../lib/tree";
-import { useEditor } from "../../store/editor";
+import { useEditingItem, useEditor } from "../../store/editor";
 import type { ContainerKind } from "../../types/layout";
 
+// Display names for the two container kinds.
 export const KIND_NAMES: Record<ContainerKind, string> = {
   grid: "Grid",
   flex: "Flexbox",
 };
 
+// Shared look of the buttons in these controls.
 const BUTTON_CLASS =
   "rounded-md px-2 py-1 text-xs font-medium transition hover:brightness-95";
 
@@ -18,6 +20,7 @@ const BUTTON_CLASS =
  * items; an empty one is removed straight away.
  */
 function RemoveInnerLayout({ itemId }: { itemId: string }) {
+  // How many items the inner layout holds, and whether the confirm is open.
   const count = useEditor(
     (s) => findRootItem(s.root, itemId)?.inner?.items.length ?? 0,
   );
@@ -35,6 +38,7 @@ function RemoveInnerLayout({ itemId }: { itemId: string }) {
     (confirming ? cancelRef : triggerRef).current?.focus();
   }, [confirming]);
 
+  // The confirm: "Remove N items?" with Remove and Cancel.
   if (confirming) {
     return (
       <div
@@ -46,15 +50,10 @@ function RemoveInnerLayout({ itemId }: { itemId: string }) {
           e.preventDefault();
           setConfirming(false);
         }}
-        className="flex flex-wrap items-center gap-2 rounded-md p-2"
-        style={{
-          backgroundColor: "var(--color-bg)",
-          border: "1px solid var(--color-danger)",
-        }}
+        className="flex flex-wrap items-center gap-2 rounded-md p-2 bg-surface border border-danger"
       >
         <span
-          className="text-xs font-medium"
-          style={{ color: "var(--color-text)" }}
+          className="text-xs font-medium text-fg"
         >
           {`Remove ${count} ${count === 1 ? "item" : "items"}?`}
         </span>
@@ -62,7 +61,7 @@ function RemoveInnerLayout({ itemId }: { itemId: string }) {
           <button
             type="button"
             onClick={() => removeContainer(itemId)}
-            className={`${BUTTON_CLASS} bg-[var(--color-bg-secondary)] hover:bg-[var(--color-border)]`}
+            className={`${BUTTON_CLASS} bg-surface-secondary hover:bg-border`}
             style={{
               border: "1px solid var(--color-danger)",
               color: "var(--color-danger)",
@@ -75,11 +74,7 @@ function RemoveInnerLayout({ itemId }: { itemId: string }) {
             ref={cancelRef}
             type="button"
             onClick={() => setConfirming(false)}
-            className={`${BUTTON_CLASS} hover:bg-[var(--color-border)]`}
-            style={{
-              border: "1px solid var(--color-border)",
-              color: "var(--color-text)",
-            }}
+            className={`border border-border text-fg ${BUTTON_CLASS} hover:bg-border`}
           >
             Cancel
           </button>
@@ -88,6 +83,7 @@ function RemoveInnerLayout({ itemId }: { itemId: string }) {
     );
   }
 
+  // Not confirming: the "Remove inner layout" button.
   return (
     <button
       ref={triggerRef}
@@ -96,11 +92,7 @@ function RemoveInnerLayout({ itemId }: { itemId: string }) {
         if (count === 0) removeContainer(itemId);
         else setConfirming(true);
       }}
-      className={`${BUTTON_CLASS} bg-[var(--color-bg)] hover:bg-[var(--color-border)]`}
-      style={{
-        border: "1px solid var(--color-border)",
-        color: "var(--color-danger)",
-      }}
+      className={`border border-border text-danger ${BUTTON_CLASS} bg-surface hover:bg-border`}
     >
       Remove inner layout
     </button>
@@ -120,8 +112,7 @@ export function InnerLayoutControls({ itemId }: { itemId: string }) {
   return (
     <div className="flex flex-col gap-2">
       <p
-        className="text-[11px]"
-        style={{ color: "var(--color-text-secondary)" }}
+        className="text-[11px] text-fg-secondary"
       >
         {innerKind
           ? `Holds a ${KIND_NAMES[innerKind]} layout.`
@@ -130,8 +121,7 @@ export function InnerLayoutControls({ itemId }: { itemId: string }) {
       <button
         type="button"
         onClick={() => enterItem(itemId)}
-        className={`${BUTTON_CLASS} bg-[var(--color-accent-bg)]`}
-        style={{ color: "var(--color-accent)" }}
+        className={`text-accent ${BUTTON_CLASS} bg-accent-bg`}
       >
         Edit inside
       </button>
@@ -143,13 +133,10 @@ export function InnerLayoutControls({ itemId }: { itemId: string }) {
 
 /** Drilled in: the sidebar's "Inside <label> — Grid/Flexbox" header. */
 export function InsideHeader() {
-  const item = useEditor((s) =>
-    s.editingItemId === null
-      ? undefined
-      : findRootItem(s.root, s.editingItemId),
-  );
+  const item = useEditingItem();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
+  // The item whose header is shown; null while it has no inner layout.
   const shownFor = item?.inner ? item.id : null;
 
   // After "Make it a Grid/Flexbox" its button is gone; give focus a home.
@@ -161,17 +148,12 @@ export function InsideHeader() {
 
   return (
     <div
-      className="flex flex-col gap-2 rounded-lg p-3"
-      style={{
-        backgroundColor: "var(--color-accent-bg)",
-        border: "1px solid var(--color-border)",
-      }}
+      className="flex flex-col gap-2 rounded-lg p-3 bg-accent-bg border border-border"
     >
       <h2
         ref={headingRef}
         tabIndex={-1}
-        className="text-sm font-bold"
-        style={{ color: "var(--color-accent)" }}
+        className="text-sm font-bold text-accent"
       >
         {`Inside ${itemDisplayLabel(item.label)} — ${KIND_NAMES[item.inner.kind]}`}
       </h2>

@@ -27,6 +27,7 @@ interface ResizeHandlesProps {
  * row.
  */
 export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
+  // Tracks of the grid being edited, the update action and the page store.
   const columns = useGridContainer((c) => c.columns);
   const rows = useGridContainer((c) => c.rows);
   const updateTrack = useEditor((s) => s.updateTrack);
@@ -89,6 +90,7 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
     },
   });
 
+  // Record where the drag starts and how big the grid is.
   function startResize(
     e: React.PointerEvent,
     type: "columns" | "rows",
@@ -105,8 +107,10 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
     };
   }
 
+  // Render: one handle per column edge, then one per row edge.
   return (
     <>
+      {/* Column handles along the right edge of each column. */}
       {columns.map((col, i) => (
         <div
           key={`col-handle-${col.id}`}
@@ -114,10 +118,7 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
           onPointerDown={resizeDrag.onPointerDown((e) =>
             startResize(e, "columns", col),
           )}
-          onPointerMove={resizeDrag.onPointerMove}
-          onPointerUp={resizeDrag.onPointerUp}
-          onPointerCancel={resizeDrag.onPointerCancel}
-          onLostPointerCapture={resizeDrag.onLostPointerCapture}
+          {...resizeDrag.moveHandlers}
           style={{
             gridColumn: `${i + 1} / ${i + 2}`,
             gridRow: "1 / -1",
@@ -133,6 +134,7 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
         />
       ))}
 
+      {/* Row handles along the bottom edge of each row. */}
       {rows.map((row, i) => (
         <div
           key={`row-handle-${row.id}`}
@@ -140,10 +142,7 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
           onPointerDown={resizeDrag.onPointerDown((e) =>
             startResize(e, "rows", row),
           )}
-          onPointerMove={resizeDrag.onPointerMove}
-          onPointerUp={resizeDrag.onPointerUp}
-          onPointerCancel={resizeDrag.onPointerCancel}
-          onLostPointerCapture={resizeDrag.onLostPointerCapture}
+          {...resizeDrag.moveHandlers}
           style={{
             gridRow: `${i + 1} / ${i + 2}`,
             gridColumn: "1 / -1",

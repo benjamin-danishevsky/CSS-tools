@@ -5,6 +5,9 @@ import type {
   ContentAlignmentValue,
 } from "../types/grid";
 
+/** What the explainer reads: a grid's settings and items (selection is ignored). */
+type GridLayout = Omit<GridState, "selectedItemId">;
+
 function describeTrack(track: TrackDefinition): string {
   switch (track.unit) {
     case "fr":
@@ -54,26 +57,17 @@ const ITEM_VERTICAL: Record<string, string> = {
   center: "centered",
 };
 
-function describeContentPosition(value: ContentAlignmentValue): string {
-  switch (value) {
-    case "start":
-      return "at the start";
-    case "end":
-      return "at the end";
-    case "center":
-      return "in the center";
-    case "space-between":
-      return "with space between the tracks";
-    case "space-around":
-      return "with space around the tracks";
-    case "space-evenly":
-      return "with even spacing around the tracks";
-    default:
-      return "stretched to fill";
-  }
-}
+const CONTENT_POSITION: Record<ContentAlignmentValue, string> = {
+  start: "at the start",
+  end: "at the end",
+  center: "in the center",
+  stretch: "stretched to fill",
+  "space-between": "with space between the tracks",
+  "space-around": "with space around the tracks",
+  "space-evenly": "with even spacing around the tracks",
+};
 
-function describeAlignment(state: GridState): string[] {
+function describeAlignment(state: GridLayout): string[] {
   const out: string[] = [];
   if (state.justifyItems !== "stretch") {
     out.push(
@@ -87,12 +81,12 @@ function describeAlignment(state: GridState): string[] {
   }
   if (state.justifyContent !== "stretch") {
     out.push(
-      `The whole grid is positioned ${describeContentPosition(state.justifyContent)} horizontally in the container.`,
+      `The whole grid is positioned ${CONTENT_POSITION[state.justifyContent]} horizontally in the container.`,
     );
   }
   if (state.alignContent !== "stretch") {
     out.push(
-      `The whole grid is positioned ${describeContentPosition(state.alignContent)} vertically in the container.`,
+      `The whole grid is positioned ${CONTENT_POSITION[state.alignContent]} vertically in the container.`,
     );
   }
   return out;
@@ -127,7 +121,7 @@ function describeAreas(areas: string[][]): string | null {
  * Turns the grid state into a list of plain-English sentences describing the
  * layout for someone who does not know CSS. Pure — mirrors cssGenerator.
  */
-export function explainLayout(state: GridState): string[] {
+export function explainLayout(state: GridLayout): string[] {
   const out: string[] = [];
   out.push(describeTracks("column", state.columns));
   out.push(describeTracks("row", state.rows));

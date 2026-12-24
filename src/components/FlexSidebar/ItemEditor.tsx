@@ -1,19 +1,18 @@
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef } from "react";
 import { flushSync } from "react-dom";
 import { useEditor, useFlexContainer } from "../../store/editor";
 import { FLEX_ALIGN_ITEMS_VALUES, FLEX_BASIS_UNITS } from "../../types/flex";
 import type { FlexBasisUnit, FlexItem } from "../../types/flex";
 import { Field } from "../ui/Field";
 import { InnerLayoutControls } from "../ui/InnerLayoutControls";
+import { ItemEditorPanel } from "../ui/ItemEditorPanel";
 import { NumberField } from "../ui/NumberField";
 import { Select } from "../ui/Select";
 import { controlStyle } from "../ui/controlStyle";
 
-/** No background here: an inline one would override the `hover:` classes. */
-const BUTTON_STYLE = {
-  border: "1px solid var(--color-border)",
-  color: "var(--color-text)",
-};
+/** Shared look of the editor's buttons; all classes, so `hover:` applies. */
+const BUTTON_CLASS =
+  "rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium transition-colors";
 
 const REORDER_HINT = "Reordering is off while an item has an order value";
 
@@ -23,20 +22,15 @@ interface ItemEditorProps {
 }
 
 export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
+  // Store state and actions, plus refs for the two move buttons.
   const items = useFlexContainer((c) => c.items);
   const updateFlexItem = useEditor((s) => s.updateFlexItem);
   const moveItem = useEditor((s) => s.moveItem);
   const earlierRef = useRef<HTMLButtonElement>(null);
   const laterRef = useRef<HTMLButtonElement>(null);
-  const editorRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
-  // The editor is remounted per item, so this runs on each new selection.
-  useEffect(() => {
-    // Optional call: jsdom does not implement scrollIntoView.
-    editorRef.current?.scrollIntoView?.({ block: "nearest" });
-  }, []);
-
+  // Where the item sits, and whether moving it is allowed.
   const index = items.findIndex((i) => i.id === item.id);
   const reorderOff = items.some((i) => i.order !== 0);
   const isFirst = index === 0;
@@ -59,6 +53,7 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
     });
   }
 
+  // The Move earlier / Move later buttons.
   const moveButtons = [
     {
       ref: earlierRef,
@@ -76,15 +71,9 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
     },
   ] as const;
 
+  // Render: inner layout controls, label, flex fields, move buttons, remove.
   return (
-    <div
-      ref={editorRef}
-      className="mt-3 flex flex-col gap-2 rounded-lg p-3"
-      style={{
-        backgroundColor: "var(--color-bg-tertiary)",
-        border: "1px solid var(--color-border)",
-      }}
-    >
+    <ItemEditorPanel>
       {/* First, so it shows without scrolling the sidebar. */}
       <InnerLayoutControls itemId={item.id} />
 
@@ -100,6 +89,7 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
         />
       </Field>
 
+      {/* grow, shrink, basis, order and align-self. */}
       <div className="grid grid-cols-2 gap-2">
         <Field id={`${id}-grow`} label="flex-grow" termKey="flex-grow">
           <NumberField
@@ -162,6 +152,7 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
         />
       </div>
 
+      {/* Move buttons, with a note when reordering is off. */}
       <div className="grid grid-cols-2 gap-2">
         {moveButtons.map((button) => (
           <button
@@ -172,19 +163,14 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
             disabled={button.disabled}
             aria-describedby={reorderOff ? `${id}-reorder` : undefined}
             onClick={() => move(button.step)}
-            className="rounded-md bg-[var(--color-bg)] px-2 py-1 text-xs font-medium transition-colors enabled:hover:bg-[var(--color-border)] disabled:cursor-not-allowed disabled:opacity-50"
-            style={BUTTON_STYLE}
+            className={`${BUTTON_CLASS} text-fg enabled:hover:bg-border disabled:cursor-not-allowed disabled:opacity-50`}
           >
             {button.label}
           </button>
         ))}
       </div>
       {reorderOff && (
-        <p
-          id={`${id}-reorder`}
-          className="text-[10px]"
-          style={{ color: "var(--color-text-secondary)" }}
-        >
+        <p id={`${id}-reorder`} className="text-[10px] text-fg-secondary">
           {REORDER_HINT}
         </p>
       )}
@@ -193,11 +179,10 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
         type="button"
         data-testid="flex-item-remove"
         onClick={onRemove}
-        className="rounded-md bg-[var(--color-bg)] px-2 py-1 text-xs font-medium transition-colors hover:bg-[var(--color-border)]"
-        style={{ ...BUTTON_STYLE, color: "var(--color-danger)" }}
+        className={`${BUTTON_CLASS} text-danger hover:bg-border`}
       >
         Remove item
       </button>
-    </div>
+    </ItemEditorPanel>
   );
 }

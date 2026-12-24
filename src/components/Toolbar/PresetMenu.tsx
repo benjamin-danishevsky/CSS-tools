@@ -3,6 +3,7 @@ import { FLEX_PRESET_OPTIONS, GRID_PRESET_OPTIONS } from "../../lib/presets";
 import { useActiveContainer, useEditor } from "../../store/editor";
 
 export default function PresetMenu() {
+  // The active container decides which presets are listed.
   const container = useActiveContainer();
   const isFlex = container?.kind === "flex";
   // In an entered item with no inner layout there is nothing to load into.
@@ -11,6 +12,7 @@ export default function PresetMenu() {
   const presets = (isFlex ? FLEX_PRESET_OPTIONS : GRID_PRESET_OPTIONS).map(
     (p) => ({ ...p, load: () => loadPreset(p.key) }),
   );
+  // Menu open state and refs for focus handling.
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -22,11 +24,13 @@ export default function PresetMenu() {
     triggerRef.current?.focus();
   }
 
+  // Focus a menu item by index, wrapping at both ends.
   function focusItem(index: number) {
     const count = presets.length;
     itemRefs.current[(index + count) % count]?.focus();
   }
 
+  // Keyboard in the menu: arrows, Home and End move; Tab closes.
   function onMenuKeyDown(e: React.KeyboardEvent) {
     const current = itemRefs.current.findIndex(
       (el) => el === document.activeElement,
@@ -45,10 +49,12 @@ export default function PresetMenu() {
     e.preventDefault();
   }
 
+  // Opening the menu focuses its first item.
   useEffect(() => {
     if (open) itemRefs.current[0]?.focus();
   }, [open]);
 
+  // While open, a click outside or Escape closes the menu.
   useEffect(() => {
     if (!open) return;
     function onPointerDown(e: MouseEvent) {
@@ -75,6 +81,7 @@ export default function PresetMenu() {
     };
   }, [open]);
 
+  // Render: the Presets button, and the menu when open.
   return (
     <div ref={containerRef} className="relative">
       <button
@@ -102,12 +109,8 @@ export default function PresetMenu() {
           role="menu"
           data-testid="presets-menu"
           onKeyDown={onMenuKeyDown}
-          className="absolute left-0 top-full z-50 mt-1 flex w-44 flex-col gap-0.5 rounded-lg p-1"
-          style={{
-            backgroundColor: "var(--color-bg)",
-            border: "1px solid var(--color-border)",
-            boxShadow: "var(--shadow-lg)",
-          }}
+          className="absolute left-0 top-full z-50 mt-1 flex w-44 flex-col gap-0.5 rounded-lg border border-border bg-surface p-1"
+          style={{ boxShadow: "var(--shadow-lg)" }}
         >
           {presets.map((preset, index) => (
             <button
@@ -122,17 +125,7 @@ export default function PresetMenu() {
                 preset.load();
                 closeAndRefocus();
               }}
-              className="rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:brightness-95"
-              style={{ color: "var(--color-text-secondary)" }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor =
-                  "var(--color-accent-bg)";
-                e.currentTarget.style.color = "var(--color-accent)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = "transparent";
-                e.currentTarget.style.color = "var(--color-text-secondary)";
-              }}
+              className="rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-fg-secondary transition-colors hover:bg-accent-bg hover:text-accent hover:brightness-95"
             >
               {preset.label}
             </button>

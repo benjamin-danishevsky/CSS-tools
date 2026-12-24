@@ -97,6 +97,7 @@ function repairFlexItem(item: unknown): unknown {
   };
 }
 
+// Repair a whole container: its tracks, gap and every item.
 function repairContainer(
   value: Record<string, unknown>,
   kind: ContainerKind,
@@ -114,6 +115,7 @@ function repairContainer(
   };
 }
 
+// Validate saved data: type guards that decide whether it is safe to restore.
 function isTrackList(value: unknown): value is TrackDefinition[] {
   return (
     Array.isArray(value) &&
@@ -135,10 +137,20 @@ function isLinePair(start: unknown, end: unknown): boolean {
   );
 }
 
-function isSelfAlignment(value: unknown): boolean {
-  return value === undefined || isOneOf(value, ALIGNMENT_VALUES);
+/** An optional field: absent, or one of the allowed values. */
+function isOptionalOneOf<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+): boolean {
+  return value === undefined || isOneOf(value, allowed);
 }
 
+/** A `{ row, column }` gap of two non-negative sizes. */
+function isGap(value: unknown): boolean {
+  return isRecord(value) && isSize(value.row) && isSize(value.column);
+}
+
+// Grid layout checks.
 function isGridItem(value: unknown): value is GridItem {
   return (
     isRecord(value) &&
@@ -147,8 +159,8 @@ function isGridItem(value: unknown): value is GridItem {
     typeof value.color === "string" &&
     isLinePair(value.gridColumnStart, value.gridColumnEnd) &&
     isLinePair(value.gridRowStart, value.gridRowEnd) &&
-    isSelfAlignment(value.justifySelf) &&
-    isSelfAlignment(value.alignSelf)
+    isOptionalOneOf(value.justifySelf, ALIGNMENT_VALUES) &&
+    isOptionalOneOf(value.alignSelf, ALIGNMENT_VALUES)
   );
 }
 
@@ -175,9 +187,7 @@ export function isGridLayout(value: unknown): value is GridLayout {
     isTrackList(value.columns) &&
     isTrackList(value.rows) &&
     hasUniqueIds([...value.columns, ...value.rows]) &&
-    isRecord(value.gap) &&
-    isSize(value.gap.row) &&
-    isSize(value.gap.column) &&
+    isGap(value.gap) &&
     isOneOf(value.justifyItems, ALIGNMENT_VALUES) &&
     isOneOf(value.alignItems, ALIGNMENT_VALUES) &&
     isOneOf(value.justifyContent, CONTENT_ALIGNMENT_VALUES) &&
@@ -189,6 +199,7 @@ export function isGridLayout(value: unknown): value is GridLayout {
   );
 }
 
+// Flex layout checks.
 function isFlexItem(value: unknown): value is FlexItem {
   return (
     isRecord(value) &&
@@ -201,8 +212,7 @@ function isFlexItem(value: unknown): value is FlexItem {
     isSize(value.basis.value) &&
     isOneOf(value.basis.unit, FLEX_BASIS_UNITS) &&
     Number.isInteger(value.order) &&
-    (value.alignSelf === undefined ||
-      isOneOf(value.alignSelf, FLEX_ALIGN_ITEMS_VALUES))
+    isOptionalOneOf(value.alignSelf, FLEX_ALIGN_ITEMS_VALUES)
   );
 }
 
@@ -215,15 +225,14 @@ export function isFlexLayout(value: unknown): value is FlexLayout {
     isOneOf(value.justifyContent, FLEX_JUSTIFY_CONTENT_VALUES) &&
     isOneOf(value.alignItems, FLEX_ALIGN_ITEMS_VALUES) &&
     isOneOf(value.alignContent, FLEX_ALIGN_CONTENT_VALUES) &&
-    isRecord(value.gap) &&
-    isSize(value.gap.row) &&
-    isSize(value.gap.column) &&
+    isGap(value.gap) &&
     Array.isArray(value.items) &&
     value.items.every(isFlexItem) &&
     hasUniqueIds(value.items)
   );
 }
 
+// Build the tree: keep only known fields, then check each nested layout.
 /**
  * The container with its fields picked by name, so unknown saved keys never
  * reach the store. Items still carry any saved `inner`, unchecked.
@@ -311,6 +320,7 @@ export function parseContainer(
     : { ...container, items: parseInners(container.items, usedIds, depth) };
 }
 
+// Read layouts saved under the old keys.
 /** A layout saved by the old grid or flex store (zustand's envelope), or null. */
 export function parseLegacyLayout(
   raw: string | null,
@@ -327,6 +337,7 @@ export function parseLegacyLayout(
   return parseContainer({ ...saved.state, kind }, kind);
 }
 
+// Entry point used by the page store when it loads.
 /** One page: the saved tree, else the legacy layout, else the default. */
 export function loadPage(
   kind: ContainerKind,

@@ -21,6 +21,10 @@ export const CONTENT_ALIGNMENT_VALUES = [
 ] as const;
 export type ContentAlignmentValue = (typeof CONTENT_ALIGNMENT_VALUES)[number];
 
+/** The four container alignment properties of a grid. */
+export type AlignmentProperty =
+  "justifyItems" | "alignItems" | "justifyContent" | "alignContent";
+
 export interface GridItem {
   id: string;
   label: string;

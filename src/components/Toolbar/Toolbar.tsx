@@ -22,16 +22,11 @@ export default function Toolbar() {
 
   return (
     <header
-      className="flex items-center justify-between gap-4 px-5 py-2.5"
-      style={{
-        borderBottom: "1px solid var(--color-border)",
-        backgroundColor: "var(--color-bg-secondary)",
-      }}
+      className="flex items-center justify-between gap-4 px-5 py-2.5 border-b border-border bg-surface-secondary"
     >
       <div className="flex items-center gap-4">
         <h1
-          className="text-lg font-extrabold tracking-tight"
-          style={{ color: "var(--color-accent)" }}
+          className="text-lg font-extrabold tracking-tight text-accent"
         >
           CSS-Tools
         </h1>
@@ -99,11 +94,7 @@ export default function Toolbar() {
           data-testid="theme-toggle"
           onClick={toggle}
           aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-          className="flex h-8 w-8 items-center justify-center rounded-md text-base transition-colors"
-          style={{
-            backgroundColor: "var(--color-bg-tertiary)",
-            color: "var(--color-text-secondary)",
-          }}
+          className="flex h-8 w-8 items-center justify-center rounded-md text-base transition-colors bg-surface-tertiary text-fg-secondary"
         >
           {isDark ? "☀" : "🌙"}
         </button>
