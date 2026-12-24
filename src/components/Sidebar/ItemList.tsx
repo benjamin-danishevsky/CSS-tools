@@ -1,15 +1,16 @@
-import { useEffect, useId, useRef } from "react";
-import type { ReactNode } from "react";
+import { useId, useRef } from "react";
 import { useEditor, useGridContainer } from "../../store/editor";
 import { ALIGNMENT_VALUES } from "../../types/grid";
 import InfoTip from "../InfoTip";
 import { Field } from "../ui/Field";
 import { InnerLayoutControls } from "../ui/InnerLayoutControls";
+import { ItemEditorPanel } from "../ui/ItemEditorPanel";
 import { ItemRow } from "../ui/ItemRow";
 import { NumberField } from "../ui/NumberField";
 import { SectionHeader } from "../ui/SectionHeader";
 import { Select } from "../ui/Select";
 
+// The four line-number inputs in the item editor's Position section.
 const POSITION_FIELDS = [
   { key: "gridColumnStart", label: "col start", testId: "item-col-start" },
   { key: "gridColumnEnd", label: "col end", testId: "item-col-end" },
@@ -17,34 +18,8 @@ const POSITION_FIELDS = [
   { key: "gridRowEnd", label: "row end", testId: "item-row-end" },
 ] as const;
 
-/**
- * The selected item's editor. It is remounted per item, so it scrolls itself
- * into view on each new selection (not on edits): at 1024×768 it would
- * otherwise sit below the fold, with "Edit inside" out of sight.
- */
-function ItemEditorPanel({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // Optional call: jsdom does not implement scrollIntoView.
-    ref.current?.scrollIntoView?.({ block: "nearest" });
-  }, []);
-
-  return (
-    <div
-      ref={ref}
-      className="mt-3 flex flex-col gap-2 rounded-lg p-3"
-      style={{
-        backgroundColor: "var(--color-bg-tertiary)",
-        border: "1px solid var(--color-border)",
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
 export default function ItemList() {
+  // Store state and actions for the grid's items.
   const items = useGridContainer((c) => c.items);
   const selectedItemId = useEditor((s) => s.selectedItemId);
   const selectItem = useEditor((s) => s.selectItem);
@@ -52,6 +27,7 @@ export default function ItemList() {
   const updateGridItem = useEditor((s) => s.updateGridItem);
   const removeItem = useEditor((s) => s.removeItem);
 
+  // The selected item, and refs used to move focus after a removal.
   const selectedItem = items.find((i) => i.id === selectedItemId);
   const addRef = useRef<HTMLButtonElement>(null);
   const rowRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -66,6 +42,7 @@ export default function ItemList() {
     (target ?? addRef.current)?.focus();
   }
 
+  // Render: header with Add Item, the item list, then the selected item's editor.
   return (
     <div>
       <SectionHeader
@@ -76,11 +53,7 @@ export default function ItemList() {
             type="button"
             data-testid="add-item-btn"
             onClick={() => addItem()}
-            className="flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors"
-            style={{
-              backgroundColor: "var(--color-accent-bg)",
-              color: "var(--color-accent)",
-            }}
+            className="flex items-center justify-center rounded-md bg-accent-bg px-2 py-1 text-xs font-medium text-accent transition hover:brightness-95"
           >
             + Add Item
           </button>
@@ -106,8 +79,7 @@ export default function ItemList() {
                 type="button"
                 data-testid={`remove-item-${item.id}`}
                 onClick={() => removeAndKeepFocus(item.id)}
-                className="flex h-6 w-6 items-center justify-center rounded text-xs transition-colors hover:bg-[var(--color-border)]"
-                style={{ color: "var(--color-danger)" }}
+                className="flex h-6 w-6 items-center justify-center rounded text-xs transition-colors hover:bg-border text-danger"
                 aria-label={`Remove ${item.label || "Untitled item"}`}
               >
                 ×
@@ -125,10 +97,10 @@ export default function ItemList() {
           {/* First, so it shows without scrolling the sidebar. */}
           <InnerLayoutControls itemId={selectedItem.id} />
 
+          {/* Position: start and end grid lines for the column and row. */}
           <div className="flex items-center gap-1.5">
             <h4
-              className="text-[10px] font-semibold uppercase tracking-wider"
-              style={{ color: "var(--color-text-muted)" }}
+              className="text-[10px] font-semibold uppercase tracking-wider text-fg-muted"
             >
               Position
             </h4>
@@ -151,10 +123,10 @@ export default function ItemList() {
             ))}
           </div>
 
+          {/* Self alignment: justify-self and align-self for this item. */}
           <div className="mt-1 flex items-center gap-1.5">
             <h4
-              className="text-[10px] font-semibold uppercase tracking-wider"
-              style={{ color: "var(--color-text-muted)" }}
+              className="text-[10px] font-semibold uppercase tracking-wider text-fg-muted"
             >
               Self Alignment
             </h4>

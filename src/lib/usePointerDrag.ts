@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+// Public types: the callbacks a caller passes in, and what the hook returns.
 export interface PointerDragCallbacks<T> {
   /** The drag has started; the pointer is captured. */
   onStart?: (data: T, e: React.PointerEvent) => void;
@@ -34,6 +35,13 @@ export interface PointerDrag<T> {
    * unmounting, or the next pointerup on a handle that uses this hook.
    */
   onLostPointerCapture: (e: React.PointerEvent) => void;
+  /** The four handlers after pointerdown, grouped to spread onto an element. */
+  moveHandlers: {
+    onPointerMove: (e: React.PointerEvent) => void;
+    onPointerUp: (e: React.PointerEvent) => void;
+    onPointerCancel: (e: React.PointerEvent) => void;
+    onLostPointerCapture: (e: React.PointerEvent) => void;
+  };
   /** Abandon the drag in progress, as Escape does. */
   cancel: () => void;
   isDragging: boolean;
@@ -57,6 +65,7 @@ export function isPointerDragActive(): boolean {
   return activeDrags > 0;
 }
 
+// Pointer capture helpers that tolerate environments without it.
 function capture(element: Element, pointerId: number) {
   try {
     element.setPointerCapture?.(pointerId);
@@ -83,6 +92,7 @@ function release(element: Element, pointerId: number) {
 export function usePointerDrag<T>(
   callbacks: PointerDragCallbacks<T>,
 ): PointerDrag<T> {
+  // The drag in progress (a ref, read by the handlers) and a flag for rendering.
   const active = useRef<Active<T> | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -103,6 +113,7 @@ export function usePointerDrag<T>(
     return current;
   }, []);
 
+  // Abandon the drag and tell the caller.
   const cancel = useCallback(() => {
     const ended = finish();
     if (ended) latest.current.onCancel?.(ended.data);
@@ -132,6 +143,7 @@ export function usePointerDrag<T>(
     [finish],
   );
 
+  // Start a drag: check the press, capture the pointer, call onStart.
   const onPointerDown = useCallback(
     (data: T | ((e: React.PointerEvent) => T | null)) =>
       (e: React.PointerEvent) => {
@@ -158,6 +170,7 @@ export function usePointerDrag<T>(
   const isActivePointer = (e: React.PointerEvent) =>
     active.current?.pointerId === e.pointerId;
 
+  // Move, drop and cancel, each only for the pointer that started the drag.
   const onPointerMove = useCallback((e: React.PointerEvent) => {
     const current = active.current;
     if (current && isActivePointer(e)) latest.current.onMove(current.data, e);
@@ -185,7 +198,32 @@ export function usePointerDrag<T>(
     onPointerUp,
     onPointerCancel,
     onLostPointerCapture: onPointerCancel,
+    moveHandlers: {
+      onPointerMove,
+      onPointerUp,
+      onPointerCancel,
+      onLostPointerCapture: onPointerCancel,
+    },
     cancel,
     isDragging,
+  };
+}
+
+/** A double-click this soon after a drop that moved an item is ignored. */
+const DROP_DOUBLE_CLICK_GUARD_MS = 400;
+
+/**
+ * Stops the clicks of a drag-and-drop from reading as a double-click that
+ * enters the item. Call `markMoved()` when a drop moves an item;
+ * `recentlyMoved()` is true for a short while afterwards.
+ */
+export function useDropClickGuard() {
+  const lastMoveDrop = useRef(0);
+  return {
+    markMoved: () => {
+      lastMoveDrop.current = Date.now();
+    },
+    recentlyMoved: () =>
+      Date.now() - lastMoveDrop.current < DROP_DOUBLE_CLICK_GUARD_MS,
   };
 }

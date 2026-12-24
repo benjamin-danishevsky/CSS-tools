@@ -26,8 +26,7 @@ export default function FlexItemList() {
             data-testid="flex-add-item-btn"
             aria-label="Add item"
             onClick={() => addItem()}
-            className="flex items-center justify-center rounded-md bg-[var(--color-accent-bg)] px-2 py-1 text-xs font-medium transition hover:brightness-95"
-            style={{ color: "var(--color-accent)" }}
+            className="flex items-center justify-center rounded-md bg-accent-bg px-2 py-1 text-xs font-medium transition hover:brightness-95 text-accent"
           >
             + Add Item
           </button>

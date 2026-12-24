@@ -1,8 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  parseTrackString as parseWithIds,
-  trackToString,
-} from "../../src/lib/gridParser";
+import { parseTrackString as parseWithIds } from "../../src/lib/gridParser";
+import { sizeToCSS } from "../../src/lib/formatSize";
 
 /** A fresh id factory: "t-1", "t-2", ... */
 function counter(prefix = "t-") {
@@ -85,13 +83,13 @@ describe("gridParser", () => {
 
     it("replaces only the bad token and keeps its neighbours", () => {
       const result = parseTrackString("200px -5px auto");
-      expect(result.map(trackToString)).toEqual(["200px", "1fr", "auto"]);
+      expect(result.map(sizeToCSS)).toEqual(["200px", "1fr", "auto"]);
     });
 
     // Zero is a valid size in CSS (`<flex [0,∞]>`, `<length [0,∞]>`), so it
     // is kept rather than replaced.
     it.each(["0fr", "0px", "0%"])("keeps the zero size %s", (token) => {
-      expect(parseTrackString(token).map(trackToString)).toEqual([token]);
+      expect(parseTrackString(token).map(sizeToCSS)).toEqual([token]);
     });
 
     it("returns an empty array for tabs and newlines only", () => {
@@ -100,7 +98,7 @@ describe("gridParser", () => {
 
     it("splits on tabs and newlines", () => {
       const result = parseTrackString("1fr\t200px\nauto");
-      expect(result.map(trackToString)).toEqual(["1fr", "200px", "auto"]);
+      expect(result.map(sizeToCSS)).toEqual(["1fr", "200px", "auto"]);
     });
 
     it("takes each track's id from the factory, in order", () => {
@@ -118,28 +116,6 @@ describe("gridParser", () => {
       const result = parseTrackString("1fr 2fr 3fr");
       const ids = result.map((t) => t.id);
       expect(new Set(ids).size).toBe(3);
-    });
-  });
-
-  describe("trackToString", () => {
-    it("converts fr track to string", () => {
-      expect(trackToString({ id: "1", value: 2, unit: "fr" })).toBe("2fr");
-    });
-
-    it("converts px track to string", () => {
-      expect(trackToString({ id: "1", value: 200, unit: "px" })).toBe("200px");
-    });
-
-    it("converts percentage track to string", () => {
-      expect(trackToString({ id: "1", value: 50, unit: "%" })).toBe("50%");
-    });
-
-    it("converts auto track to string", () => {
-      expect(trackToString({ id: "1", value: 0, unit: "auto" })).toBe("auto");
-    });
-
-    it("handles fractional values", () => {
-      expect(trackToString({ id: "1", value: 1.5, unit: "fr" })).toBe("1.5fr");
     });
   });
 });

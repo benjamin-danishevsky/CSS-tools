@@ -39,11 +39,7 @@ export default function CodePanel() {
 
   return (
     <aside
-      className="flex w-[320px] shrink-0 flex-col"
-      style={{
-        borderLeft: "1px solid var(--color-border)",
-        backgroundColor: "var(--color-bg-secondary)",
-      }}
+      className="flex w-[320px] shrink-0 flex-col border-l border-border bg-surface-secondary"
     >
       <div
         className="flex items-center justify-between gap-2 px-3 py-2"
@@ -95,14 +91,13 @@ export default function CodePanel() {
         {tab === "explain" ? (
           <ul
             data-testid="code-output"
-            className="flex flex-col gap-2.5 text-[13px] leading-snug"
-            style={{ color: "var(--color-text-secondary)" }}
+            className="flex flex-col gap-2.5 text-[13px] leading-snug text-fg-secondary"
           >
             {explanation.map((sentence, i) => (
               <li key={i} className="flex gap-2">
                 <span
                   aria-hidden="true"
-                  style={{ color: "var(--color-accent)" }}
+                  className="text-accent"
                 >
                   •
                 </span>

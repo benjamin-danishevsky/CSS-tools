@@ -83,12 +83,7 @@ export default function InfoTip({ termKey }: { termKey: TermKey }) {
         onMouseLeave={close}
         onFocus={() => setOpen(true)}
         onBlur={close}
-        className="flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold leading-none transition-colors"
-        style={{
-          backgroundColor: "var(--color-bg-tertiary)",
-          color: "var(--color-text-muted)",
-          border: "1px solid var(--color-border)",
-        }}
+        className="flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold leading-none transition-colors bg-surface-tertiary text-fg-muted border border-border"
       >
         i
       </button>
@@ -114,14 +109,12 @@ export default function InfoTip({ termKey }: { termKey: TermKey }) {
             }}
           >
             <span
-              className="text-xs font-semibold"
-              style={{ color: "var(--color-text)" }}
+              className="text-xs font-semibold text-fg"
             >
               {entry.term}
             </span>
             <span
-              className="text-[11px] leading-snug"
-              style={{ color: "var(--color-text-secondary)" }}
+              className="text-[11px] leading-snug text-fg-secondary"
             >
               {entry.short}
             </span>

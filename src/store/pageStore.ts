@@ -14,6 +14,7 @@ import { temporal } from "zundo";
 import type { TemporalState } from "zundo";
 import type { FlexContainerProperty, FlexItem, FlexState } from "../types/flex";
 import type {
+  AlignmentProperty,
   GridItem,
   GridState,
   TrackDefinition,
@@ -24,8 +25,8 @@ import * as ops from "../lib/containerOps";
 import { createIdSource } from "../lib/idCounter";
 import { loadPage } from "../lib/layoutPersistence";
 import {
-  FLEX_PRESET_OPTIONS,
   initialContainer,
+  isFlexPresetKey,
   presetContainer,
 } from "../lib/presets";
 import type { AnyPresetKey } from "../lib/presets";
@@ -40,6 +41,7 @@ import {
 import { createUndoGrouping, sameIgnoringIds } from "../lib/undoGrouping";
 import { finishInit, saveLayout, temporalOptions } from "./storeHelpers";
 
+// Store shape: the state, then the actions that change it.
 export interface PageState {
   root: Container;
   /** Level of the most recent layout change. Undoable (part of history), never saved. */
@@ -48,9 +50,6 @@ export interface PageState {
   editingItemId: Level;
   selectedItemId: string | null; // not undoable, not saved
 }
-
-type AlignmentProperty =
-  "justifyItems" | "alignItems" | "justifyContent" | "alignContent";
 
 export interface PageActions {
   // Both kinds — act on the active container
@@ -101,6 +100,7 @@ export interface PageActions {
 
 export type PageStore = PageState & PageActions;
 
+// What differs between the grid page and the flex page.
 export interface PageStoreConfig {
   kind: ContainerKind;
   storageKey: string;
@@ -119,14 +119,13 @@ export type PageStoreApi = UseBoundStore<StoreApi<PageStore>> & {
   temporal: StoreApi<TemporalState<PageHistory>>;
 };
 
+// Undo tracks only the layout and the level it changed at.
 const pickHistory = (state: PageState): PageHistory => ({
   root: state.root,
   editLevel: state.editLevel,
 });
 
-const isFlexPreset = (key: AnyPresetKey) =>
-  FLEX_PRESET_OPTIONS.some((option) => option.key === key);
-
+// Read a layout saved under the old key; null if storage is unavailable.
 function readLegacy(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -161,6 +160,7 @@ function readableLocalStorage(): StateStorage {
 }
 
 export function createPageStore(config: PageStoreConfig): PageStoreApi {
+  // Per-page id counters, undo grouping and default layout.
   const { kind, storageKey, legacyKey, idPrefix } = config;
   const ids = createIdSource(idPrefix);
   const undoGrouping = createUndoGrouping();
@@ -170,6 +170,7 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
     temporal(
       persist<PageStore, [["temporal", unknown]], [], SavedPage>(
         (set, get) => {
+          // Internal helpers shared by the actions below.
           /**
            * Record a real layout change made at `level`. An undo group never
            * spans two levels, so a level switch starts a new group.
@@ -242,6 +243,7 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
             });
           };
 
+          // Initial state and actions.
           return {
             // Placeholder until `merge` loads the page; its ids come from a
             // throwaway source so the real counters start clean.
@@ -250,6 +252,7 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
             editingItemId: null,
             selectedItemId: null,
 
+            // Actions for both kinds: gap, items and selection.
             setGap: (gap) => apply((c) => ops.setGap(c, gap)),
             addItem: () => apply((c) => ops.addItem(c, ids)),
             removeItem: (id) =>
@@ -260,6 +263,7 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
               ),
             selectItem: (id) => set({ selectedItemId: id }),
 
+            // Track, alignment and named-area actions (grid only).
             addTrack: (type, track) =>
               apply((c) => ops.addTrack(c, type, ids, track)),
             removeTrack: (type, id) =>
@@ -279,12 +283,14 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
             updateAreaName: (row, col, name) =>
               apply((c) => ops.updateAreaName(c, row, col, name)),
 
+            // Flex container and item actions (flex only).
             setContainer: (property, value) =>
               apply((c) => ops.setFlexProperty(c, property, value)),
             updateFlexItem: (id, update) =>
               apply((c) => ops.updateFlexItem(c, id, update)),
             moveItem: (from, to) => apply((c) => ops.moveItem(c, from, to)),
 
+            // Reset and presets: replace the active container.
             reset: () => {
               const { root, editingItemId } = get();
               const current = activeContainer(root, editingItemId);
@@ -294,13 +300,14 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
             loadPreset: (key) => {
               const { root, editingItemId } = get();
               const current = activeContainer(root, editingItemId);
-              const presetKind: ContainerKind = isFlexPreset(key)
+              const presetKind: ContainerKind = isFlexPresetKey(key)
                 ? "flex"
                 : "grid";
               if (!current || current.kind !== presetKind) return;
               replaceActive(presetContainer(key, ids));
             },
 
+            // Nesting: drill in and out, add or remove an inner layout.
             enterItem: (id) => {
               if (!canHaveInner(get().root, id)) return;
               set({ editingItemId: id, selectedItemId: null });
@@ -325,6 +332,7 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
               commit(setInner(root, itemId, undefined), null);
             },
 
+            // Undo history: undo and redo also move the view and save the layout.
             // Nothing to undo or redo: no step, no view move, no selection change.
             undo: () => {
               if (store.temporal.getState().pastStates.length === 0) return;
@@ -344,6 +352,7 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
             breakUndoGroup: () => undoGrouping.breakGroup(),
           };
         },
+        // Saving: storage key, version, what is saved, and loading a saved page.
         {
           name: storageKey,
           storage: createJSONStorage(readableLocalStorage),
@@ -368,6 +377,7 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
           },
         },
       ),
+      // Undo settings: what is tracked and how quick edits group.
       temporalOptions<PageStore, PageHistory>(pickHistory, undoGrouping),
     ),
   );

@@ -358,11 +358,11 @@ describe("FlexSidebar polish", () => {
     const [selected, unselected] = rows();
     const hovers: [HTMLElement, string][] = [
       [selected, "group-hover:brightness-95"],
-      [unselected, "group-hover:bg-[var(--color-bg-tertiary)]"],
+      [unselected, "group-hover:bg-surface-tertiary"],
       [button("Add item"), "hover:brightness-95"],
-      [button("Move earlier"), "enabled:hover:bg-[var(--color-border)]"],
-      [button("Move later"), "enabled:hover:bg-[var(--color-border)]"],
-      [button("Remove item"), "hover:bg-[var(--color-border)]"],
+      [button("Move earlier"), "enabled:hover:bg-border"],
+      [button("Move later"), "enabled:hover:bg-border"],
+      [button("Remove item"), "hover:bg-border"],
     ];
     hovers.forEach(([button, className]) => {
       expect(button).toHaveClass(className);

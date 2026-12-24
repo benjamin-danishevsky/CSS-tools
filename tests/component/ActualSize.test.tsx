@@ -275,7 +275,7 @@ describe("Actual size view", () => {
   it("says it is view only next to the size caption", async () => {
     await enterHeaderAndToggle();
     const note = screen.getByText("View only — turn off Actual size to edit");
-    expect(note).toHaveStyle({ color: "var(--color-text-secondary)" });
+    expect(note).toHaveClass("text-fg-secondary");
     expect(note.closest("figcaption")).toBe(
       screen.getByText("Header — 912 × 80px").closest("figcaption"),
     );

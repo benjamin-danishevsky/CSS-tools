@@ -274,7 +274,7 @@ describe("Sidebar", () => {
       );
       expect(
         itemList().getByRole("button", { name: second.label }),
-      ).toHaveClass("group-hover:bg-[var(--color-bg-tertiary)]");
+      ).toHaveClass("group-hover:bg-surface-tertiary");
     });
 
     it("names an unlabelled item 'Untitled item'", () => {

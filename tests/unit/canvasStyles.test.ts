@@ -7,6 +7,7 @@ import {
   flexItemPlacement,
   gridContainerStyle,
   gridItemPlacement,
+  itemChrome,
   plainItemChrome,
 } from "../../src/lib/canvasStyles";
 import type { FlexContainer, GridContainer } from "../../src/types/layout";
@@ -203,6 +204,41 @@ describe("containerItemChrome", () => {
 
   it("adds the selected ring as an outer shadow", () => {
     expect(containerItemChrome(true).boxShadow).toBe(RING);
+  });
+});
+
+describe("itemChrome", () => {
+  it("is the plain coloured box for an item without an inner container", () => {
+    expect(itemChrome({ color: "#ff0000" }, true, "grid")).toEqual(
+      plainItemChrome("#ff0000", true, "grid"),
+    );
+  });
+
+  it("lays out a container item as its inner container, without text selection", () => {
+    const inner: GridContainer = {
+      ...grid,
+      items: [
+        {
+          id: "i1",
+          label: "A",
+          color: "#00ff00",
+          gridColumnStart: 1,
+          gridColumnEnd: 2,
+          gridRowStart: 1,
+          gridRowEnd: 2,
+        },
+      ],
+    };
+    expect(itemChrome({ color: "#ff0000", inner }, false, "flex")).toEqual({
+      ...containerStyle(inner),
+      ...containerItemChrome(false),
+      userSelect: "none",
+    });
+  });
+
+  it("gives an empty inner container a minimum size so it stays clickable", () => {
+    const style = itemChrome({ color: "#ff0000", inner: grid }, true, "grid");
+    expect(style).toMatchObject({ minWidth: 72, minHeight: 40, boxShadow: RING });
   });
 });
 

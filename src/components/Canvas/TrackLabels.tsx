@@ -1,4 +1,4 @@
-import { trackToString } from "../../lib/gridParser";
+import { sizeToCSS } from "../../lib/formatSize";
 import type { GridContainer } from "../../types/layout";
 
 interface TrackLabelsProps {
@@ -15,7 +15,7 @@ interface TrackLabelsProps {
 export default function TrackLabels({ axis, container }: TrackLabelsProps) {
   const tracks = container[axis];
   const { gap } = container;
-  const template = tracks.map(trackToString).join(" ");
+  const template = tracks.map(sizeToCSS).join(" ");
 
   if (axis === "columns") {
     return (
@@ -30,11 +30,10 @@ export default function TrackLabels({ axis, container }: TrackLabelsProps) {
           <div
             key={`col-label-${col.id}`}
             data-testid={`col-label-${col.id}`}
-            className="truncate text-center font-mono text-[11px] font-semibold"
-            style={{ color: "var(--color-text-muted)" }}
-            title={`Column: ${trackToString(col)}`}
+            className="truncate text-center font-mono text-[11px] font-semibold text-fg-muted"
+            title={`Column: ${sizeToCSS(col)}`}
           >
-            {trackToString(col)}
+            {sizeToCSS(col)}
           </div>
         ))}
       </div>
@@ -53,11 +52,10 @@ export default function TrackLabels({ axis, container }: TrackLabelsProps) {
         <div
           key={`row-label-${row.id}`}
           data-testid={`row-label-${row.id}`}
-          className="flex items-center justify-center pr-1 font-mono text-[11px] font-semibold"
-          style={{ color: "var(--color-text-muted)" }}
-          title={`Row: ${trackToString(row)}`}
+          className="flex items-center justify-center pr-1 font-mono text-[11px] font-semibold text-fg-muted"
+          title={`Row: ${sizeToCSS(row)}`}
         >
-          {trackToString(row)}
+          {sizeToCSS(row)}
         </div>
       ))}
     </div>

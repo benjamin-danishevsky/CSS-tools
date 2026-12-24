@@ -2,8 +2,7 @@ import { createElement } from "react";
 import { render } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import { highlightCSS } from "../../src/components/CodePanel/highlight";
-import { generateCSS } from "../../src/lib/cssGenerator";
-import { generateFlexCSS } from "../../src/lib/flexCssGenerator";
+import { generatePageCSS } from "../../src/lib/pageOutput";
 import { makeFlexItem, makeFlexState } from "../fixtures/flex";
 import { makeGridItem, makeGridState } from "../fixtures/grid";
 
@@ -98,8 +97,9 @@ describe("highlightCSS", () => {
   it.each([
     [
       "grid",
-      generateCSS(
-        makeGridState({
+      generatePageCSS({
+        kind: "grid",
+        ...makeGridState({
           gap: { row: 4, column: 8 },
           gridTemplateAreas: [
             ["header", "header", "header"],
@@ -107,16 +107,17 @@ describe("highlightCSS", () => {
           ],
           items: [makeGridItem({ alignSelf: "center" })],
         }),
-      ),
+      }),
     ],
     [
       "flex",
-      generateFlexCSS(
-        makeFlexState({
+      generatePageCSS({
+        kind: "flex",
+        ...makeFlexState({
           wrap: "wrap",
           items: [makeFlexItem({ order: -1 }), makeFlexItem({ id: "i2" })],
         }),
-      ),
+      }),
     ],
   ])("keeps the text of generated %s CSS exactly", (_name, css) => {
     expect(highlight(css).text).toBe(css);

@@ -32,14 +32,12 @@ export default function ActualSizeView({
       <figure className="m-auto flex flex-col items-start gap-2">
         <figcaption className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
           <span
-            className="font-mono font-semibold"
-            style={{ color: "var(--color-text-secondary)" }}
+            className="font-mono font-semibold text-fg-secondary"
           >
             {`${itemDisplayLabel(label)} — ${Math.round(width)} × ${Math.round(height)}px`}
           </span>
           <span
-            className="font-medium"
-            style={{ color: "var(--color-text-secondary)" }}
+            className="font-medium text-fg-secondary"
           >
             View only — turn off Actual size to edit
           </span>

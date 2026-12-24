@@ -98,10 +98,7 @@ export function generatePageHTML(root: Container): string {
 }
 
 function explainContainer(c: Container): string[] {
-  // The explainers take editor state; a selection does not affect the text.
-  return c.kind === "grid"
-    ? explainLayout({ ...c, selectedItemId: null })
-    : explainFlexLayout({ ...c, selectedItemId: null });
+  return c.kind === "grid" ? explainLayout(c) : explainFlexLayout(c);
 }
 
 /** Plain-English sentences for the root, then for each inner container. */

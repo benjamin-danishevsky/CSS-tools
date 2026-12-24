@@ -256,7 +256,7 @@ export function flexPreset(key: FlexPresetKey, ids: IdSource): FlexContainer {
   return { ...initialFlexContainer(ids), ...FLEX_PRESETS[key](ids) };
 }
 
-function isFlexPresetKey(key: AnyPresetKey): key is FlexPresetKey {
+export function isFlexPresetKey(key: AnyPresetKey): key is FlexPresetKey {
   return Object.hasOwn(FLEX_PRESETS, key);
 }
 

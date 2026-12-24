@@ -2,18 +2,12 @@ import { useRef, useState, type CSSProperties } from "react";
 import { useActiveContainer, useEditor, useRoot } from "../../store/editor";
 import { findDropIndex, type ItemRect } from "../../lib/flexDragMath";
 import {
-  containerItemChrome,
-  containerStyle,
-  emptyContainerMinSize,
   flexContainerStyle,
   flexItemPlacement,
-  plainItemChrome,
+  itemChrome,
 } from "../../lib/canvasStyles";
-import { usePointerDrag } from "../../lib/usePointerDrag";
+import { useDropClickGuard, usePointerDrag } from "../../lib/usePointerDrag";
 import ContainerContent from "../ContainerContent";
-
-/** A double-click this soon after a drop that moved the item is ignored. */
-const DROP_DOUBLE_CLICK_GUARD_MS = 400;
 
 interface ItemDrag {
   id: string;
@@ -30,6 +24,7 @@ export default function FlexCanvas({
 }: {
   staticRoot?: boolean;
 }) {
+  // The container to draw: the active one, or the page root when static.
   const active = useActiveContainer();
   const root = useRoot();
   const container = staticRoot ? root : active;
@@ -37,14 +32,16 @@ export default function FlexCanvas({
     throw new Error("FlexCanvas: the shown container is not flex");
   }
   const { items } = container;
+  // Selection, reordering and drill-in from the store.
   const selectedItemId = useEditor((s) => s.selectedItemId);
   const selectItem = useEditor((s) => s.selectItem);
   const moveItem = useEditor((s) => s.moveItem);
   const enterItem = useEditor((s) => s.enterItem);
   // Only page-level (root) items can be entered.
   const atPageLevel = useEditor((s) => s.editingItemId === null);
-  const lastMoveDrop = useRef(0);
+  const dropGuard = useDropClickGuard();
 
+  // The flex element (for hit-testing), the highlighted drop slot and the dragged item.
   const containerRef = useRef<HTMLDivElement>(null);
   const [dropTarget, setDropTarget] = useState<number | null>(null);
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -57,6 +54,7 @@ export default function FlexCanvas({
     setDropTarget(null);
   }
 
+  // Drag to reorder: highlight the item under the pointer, move on drop.
   const drag = usePointerDrag<ItemDrag>({
     onStart: (data) => setDraggedId(data.id),
     onMove: (data, e) => {
@@ -72,7 +70,7 @@ export default function FlexCanvas({
         const from = items.findIndex((item) => item.id === data.id);
         // moveItem ignores a drop on itself and out-of-range indexes.
         if (from !== -1 && from !== data.target && data.target < items.length) {
-          lastMoveDrop.current = Date.now();
+          dropGuard.markMoved();
         }
         moveItem(from, data.target);
       }
@@ -81,8 +79,9 @@ export default function FlexCanvas({
     onCancel: clearDrag,
   });
 
+  // Double-click enters a root item, unless a drag just moved it.
   function onItemDoubleClick(id: string) {
-    if (Date.now() - lastMoveDrop.current < DROP_DOUBLE_CLICK_GUARD_MS) return;
+    if (dropGuard.recentlyMoved()) return;
     enterItem(id);
   }
 
@@ -102,6 +101,7 @@ export default function FlexCanvas({
     }
   }
 
+  // The index of the item under a screen point, from each item's on-screen box.
   function itemUnderPointer(x: number, y: number) {
     const rects: ItemRect[] = [];
     containerRef.current
@@ -119,6 +119,7 @@ export default function FlexCanvas({
     return findDropIndex(rects, x, y);
   }
 
+  // Render: the reorder-off note, then the flex container and its items.
   return (
     <section
       aria-hidden={staticRoot || undefined}
@@ -127,8 +128,7 @@ export default function FlexCanvas({
       {!draggable && (
         <p
           data-testid="flex-reorder-off"
-          className="mb-2 text-xs"
-          style={{ color: "var(--color-text-secondary)" }}
+          className="mb-2 text-xs text-fg-secondary"
         >
           Drag to reorder is off while an item has an order value.
         </p>
@@ -146,85 +146,50 @@ export default function FlexCanvas({
         {items.length === 0 && (
           <p
             data-testid="flex-empty"
-            className="m-auto text-sm"
-            style={{ color: "var(--color-text-secondary)" }}
+            className="m-auto text-sm text-fg-secondary"
           >
             No items yet — add one from the sidebar.
           </p>
         )}
 
+        {/* Each item: a div when it holds an inner layout, else a button. */}
         {items.map((item, index) => {
           const isSelected = !staticRoot && item.id === selectedItemId;
           const isTarget = !staticRoot && dropTarget === index;
           const isDragged = !staticRoot && draggedId === item.id;
           const { inner } = item;
-          if (staticRoot) {
-            // Same box as below, with no handlers, focus or selection.
-            const Tag = inner ? "div" : "button";
-            return (
-              <Tag
-                key={item.id}
-                data-item-id={item.id}
-                tabIndex={-1}
-                {...(Tag === "button" && { type: "button" as const })}
-                className={inner ? undefined : "text-[13px] font-semibold"}
-                style={{
-                  ...flexItemPlacement(item),
-                  ...(inner
-                    ? {
-                        ...containerStyle(inner),
-                        ...containerItemChrome(false),
-                        ...emptyContainerMinSize(inner),
-                      }
-                    : plainItemChrome(item.color, false, "flex")),
-                }}
-              >
-                {inner ? (
-                  <ContainerContent item={item} inner={inner} />
-                ) : (
-                  item.label
-                )}
-              </Tag>
-            );
-          }
-          const props = {
-            "data-testid": "flex-item",
-            "data-index": index,
-            "data-item-id": item.id,
-            "data-drop-target": isTarget || undefined,
-            "aria-pressed": isSelected,
-            onClick: () => selectItem(item.id),
-            onPointerDown: drag.onPointerDown(() =>
-              draggable ? { id: item.id, target: null } : null,
-            ),
-            onPointerMove: drag.onPointerMove,
-            onPointerUp: drag.onPointerUp,
-            onPointerCancel: drag.onPointerCancel,
-            onLostPointerCapture: drag.onLostPointerCapture,
-            // Inner items (drilled in) cannot be entered.
-            ...(atPageLevel && {
-              title: "Double-click to edit inside",
-              onDoubleClick: () => onItemDoubleClick(item.id),
-              onKeyDown: (e: React.KeyboardEvent) =>
-                onRootItemKeyDown(e, item.id),
-            }),
-          };
+          // The static render is the same box with no handlers, focus or
+          // selection, so `interactive` is null there.
+          const interactive = staticRoot
+            ? null
+            : {
+                "data-testid": "flex-item",
+                "data-index": index,
+                "data-drop-target": isTarget || undefined,
+                "aria-pressed": isSelected,
+                onClick: () => selectItem(item.id),
+                onPointerDown: drag.onPointerDown(() =>
+                  draggable ? { id: item.id, target: null } : null,
+                ),
+                ...drag.moveHandlers,
+                // Inner items (drilled in) cannot be entered.
+                ...(atPageLevel && {
+                  title: "Double-click to edit inside",
+                  onDoubleClick: () => onItemDoubleClick(item.id),
+                  onKeyDown: (e: React.KeyboardEvent) =>
+                    onRootItemKeyDown(e, item.id),
+                }),
+              };
           const style: CSSProperties = {
             ...flexItemPlacement(item),
-            ...(inner
-              ? {
-                  ...containerStyle(inner),
-                  ...containerItemChrome(isSelected),
-                  ...emptyContainerMinSize(inner),
-                  // Dragging must not highlight the preview text.
-                  userSelect: "none",
-                }
-              : plainItemChrome(item.color, isSelected, "flex")),
-            cursor: isDragged ? "grabbing" : draggable ? "grab" : "default",
-            opacity: isDragged ? 0.6 : undefined,
-            touchAction: "none",
-            // Left unset otherwise, so it cannot hide the focus ring.
-            outline: isTarget ? "3px dashed var(--color-text)" : undefined,
+            ...itemChrome(item, isSelected, "flex"),
+            ...(interactive && {
+              cursor: isDragged ? "grabbing" : draggable ? "grab" : "default",
+              opacity: isDragged ? 0.6 : undefined,
+              touchAction: "none",
+              // Left unset otherwise, so it cannot hide the focus ring.
+              outline: isTarget ? "3px dashed var(--color-text)" : undefined,
+            }),
           };
 
           // A button cannot reliably be a grid or flex container of blocks.
@@ -232,11 +197,16 @@ export default function FlexCanvas({
             return (
               <div
                 key={item.id}
-                {...props}
-                role="button"
-                tabIndex={0}
+                data-item-id={item.id}
+                {...interactive}
+                role={interactive ? "button" : undefined}
+                tabIndex={interactive ? 0 : -1}
                 // `!` beats the `[tabindex]` focus offset in index.css.
-                className="transition-[box-shadow,filter] hover:brightness-110 focus-visible:!outline-offset-4"
+                className={
+                  interactive
+                    ? "transition-[box-shadow,filter] hover:brightness-110 focus-visible:!outline-offset-4"
+                    : undefined
+                }
                 style={style}
               >
                 <ContainerContent item={item} inner={inner} />
@@ -247,10 +217,16 @@ export default function FlexCanvas({
             <button
               key={item.id}
               type="button"
-              {...props}
-              aria-label={item.label ? undefined : "Untitled item"}
+              data-item-id={item.id}
+              {...interactive}
+              tabIndex={interactive ? undefined : -1}
+              aria-label={interactive && !item.label ? "Untitled item" : undefined}
               // Offset keeps the keyboard focus ring clear of the selected ring.
-              className="text-[13px] font-semibold transition-[box-shadow,filter] hover:brightness-110 focus-visible:outline-offset-4"
+              className={`text-[13px] font-semibold ${
+                interactive
+                  ? "transition-[box-shadow,filter] hover:brightness-110 focus-visible:outline-offset-4"
+                  : ""
+              }`}
               style={style}
             >
               {item.label}

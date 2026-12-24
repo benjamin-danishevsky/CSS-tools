@@ -7,11 +7,7 @@ import { InsideHeader } from "../ui/InnerLayoutControls";
 export default function Sidebar() {
   return (
     <aside
-      className="flex w-[280px] shrink-0 flex-col gap-5 overflow-y-auto p-4"
-      style={{
-        borderRight: "1px solid var(--color-border)",
-        backgroundColor: "var(--color-bg-secondary)",
-      }}
+      className="flex w-[280px] shrink-0 flex-col gap-5 overflow-y-auto p-4 border-r border-border bg-surface-secondary"
     >
       <InsideHeader />
       <TrackList type="columns" />

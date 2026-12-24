@@ -85,8 +85,7 @@ export function Select<T extends string>(props: SelectProps<T>) {
   const hintText = hint && (
     <span
       id={hintId}
-      className="text-[10px]"
-      style={{ color: "var(--color-text-secondary)" }}
+      className="text-[10px] text-fg-secondary"
     >
       {hint}
     </span>

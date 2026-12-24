@@ -9,7 +9,6 @@ import type {
   GridContainer,
 } from "../types/layout";
 import { sizeToCSS } from "./formatSize";
-import { trackToString } from "./gridParser";
 import { textColorOn } from "./textColor";
 
 const SELECTED_RING = "0 0 0 3px var(--color-accent), var(--shadow-md)";
@@ -18,8 +17,8 @@ export function gridContainerStyle(c: GridContainer): CSSProperties {
   const { row, column } = c.gap;
   const style: CSSProperties = {
     display: "grid",
-    gridTemplateColumns: c.columns.map(trackToString).join(" "),
-    gridTemplateRows: c.rows.map(trackToString).join(" "),
+    gridTemplateColumns: c.columns.map(sizeToCSS).join(" "),
+    gridTemplateRows: c.rows.map(sizeToCSS).join(" "),
     gap: row === column ? `${row}px` : `${row}px ${column}px`,
   };
   // As in the exported CSS, the `stretch` default is left unwritten.
@@ -109,6 +108,26 @@ export function containerItemChrome(selected: boolean): CSSProperties {
 export function emptyContainerMinSize(c: Container): CSSProperties {
   // Wide enough to read a short badge label.
   return c.items.length === 0 ? { minWidth: 72, minHeight: 40 } : {};
+}
+
+/**
+ * An item's whole look on a canvas. A container item lays out its inner
+ * container (with a minimum size while empty, and no text selection so a drag
+ * does not highlight the preview); any other item is the plain coloured box.
+ */
+export function itemChrome(
+  item: { color: string; inner?: Container },
+  selected: boolean,
+  kind: ContainerKind,
+): CSSProperties {
+  const { inner } = item;
+  if (!inner) return plainItemChrome(item.color, selected, kind);
+  return {
+    ...containerStyle(inner),
+    ...containerItemChrome(selected),
+    ...emptyContainerMinSize(inner),
+    userSelect: "none",
+  };
 }
 
 /**

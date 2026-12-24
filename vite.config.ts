@@ -1,7 +1,10 @@
 import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import react, { reactCompilerPreset } from '@vitejs/plugin-react'
+import babel from '@rolldown/plugin-babel'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  // React Compiler memoizes components and hooks at build time, so the code
+  // needs no hand-written useMemo/useCallback for performance.
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
 })

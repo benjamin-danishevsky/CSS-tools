@@ -8,6 +8,9 @@ import type {
   FlexWrap,
 } from "../types/flex";
 
+/** What the explainer reads: a flexbox's settings and items (selection is ignored). */
+type FlexLayout = Omit<FlexState, "selectedItemId">;
+
 const DIRECTION_SENTENCES: Record<FlexDirection, string> = {
   row: "Items flow in a row, left to right.",
   "row-reverse": "Items flow in a row, right to left.",
@@ -49,7 +52,7 @@ const ALIGN_CONTENT_PHRASES: Record<FlexAlignContent, string> = {
   "space-evenly": "spare space is split equally between lines and at both ends",
 };
 
-function describeGap({ direction, gap }: FlexState): string {
+function describeGap({ direction, gap }: FlexLayout): string {
   if (gap.row === gap.column) {
     return `There is a ${gap.row}px gap between items.`;
   }
@@ -60,7 +63,7 @@ function describeGap({ direction, gap }: FlexState): string {
   return `There is a ${betweenItems}px gap between items and ${betweenLines}px between lines.`;
 }
 
-function describeAlignment(state: FlexState): string[] {
+function describeAlignment(state: FlexLayout): string[] {
   const out: string[] = [];
   const { justifyContent, alignItems, alignContent, wrap } = state;
   if (justifyContent !== "flex-start") {
@@ -96,7 +99,7 @@ function describeItem({ label, grow }: FlexItem): string {
  * @returns Sentences in order: direction, wrap, gap, non-default alignment,
  * then one per item (or an empty-state message).
  */
-export function explainFlexLayout(state: FlexState): string[] {
+export function explainFlexLayout(state: FlexLayout): string[] {
   const items =
     state.items.length === 0
       ? ["No items yet — add one to see how flexbox arranges it."]
