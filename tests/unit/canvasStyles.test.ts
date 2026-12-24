@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   containerItemChrome,
+  containerOutlineStyle,
   containerStyle,
   flexContainerStyle,
   flexItemPlacement,
@@ -113,6 +114,24 @@ describe("item placement", () => {
     ).toEqual({ gridColumn: "1 / 3", gridRow: "2 / 4" });
   });
 
+  it("writes a grid item's self-alignment when set, and omits it when not", () => {
+    const item = {
+      id: "a",
+      label: "A",
+      color: "#000000",
+      gridColumnStart: 1,
+      gridColumnEnd: 2,
+      gridRowStart: 1,
+      gridRowEnd: 2,
+    };
+    expect(
+      gridItemPlacement({ ...item, justifySelf: "center", alignSelf: "end" }),
+    ).toMatchObject({ justifySelf: "center", alignSelf: "end" });
+    const unset = gridItemPlacement(item);
+    expect(unset).not.toHaveProperty("justifySelf");
+    expect(unset).not.toHaveProperty("alignSelf");
+  });
+
   it("writes flex, order and align-self for a flex item", () => {
     const item = {
       id: "a",
@@ -170,21 +189,32 @@ describe("plainItemChrome", () => {
 });
 
 describe("containerItemChrome", () => {
-  it("draws the colour without taking layout space", () => {
+  it("takes no layout space and leaves the colour to the overlay", () => {
     const style = containerItemChrome("#ff0000", false);
     expect(style).toEqual({
       padding: 0,
       position: "relative",
       backgroundColor: "var(--color-bg)",
       borderRadius: "var(--radius-md)",
-      boxShadow: "inset 0 0 0 2px #ff0000",
     });
+    expect(style).not.toHaveProperty("boxShadow");
     expect(style).not.toHaveProperty("border");
   });
 
-  it("adds the selected ring", () => {
-    expect(containerItemChrome("#ff0000", true).boxShadow).toBe(
-      `inset 0 0 0 2px #ff0000, ${RING}`,
-    );
+  it("adds the selected ring as an outer shadow", () => {
+    expect(containerItemChrome("#ff0000", true).boxShadow).toBe(RING);
+  });
+});
+
+describe("containerOutlineStyle", () => {
+  it("is an out-of-flow overlay above the inner items", () => {
+    expect(containerOutlineStyle("#ff0000")).toEqual({
+      position: "absolute",
+      inset: 0,
+      border: "2px solid #ff0000",
+      borderRadius: "var(--radius-md)",
+      pointerEvents: "none",
+      zIndex: 1,
+    });
   });
 });

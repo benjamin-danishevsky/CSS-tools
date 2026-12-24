@@ -47,10 +47,13 @@ export function containerStyle(c: Container): CSSProperties {
 }
 
 export function gridItemPlacement(item: GridItem): CSSProperties {
-  return {
+  const style: CSSProperties = {
     gridColumn: `${item.gridColumnStart} / ${item.gridColumnEnd}`,
     gridRow: `${item.gridRowStart} / ${item.gridRowEnd}`,
   };
+  if (item.justifySelf) style.justifySelf = item.justifySelf;
+  if (item.alignSelf) style.alignSelf = item.alignSelf;
+  return style;
 }
 
 export function flexItemPlacement(item: FlexItem): CSSProperties {
@@ -84,19 +87,35 @@ export function plainItemChrome(
 }
 
 /**
- * The look of an item that holds a container. Its colour is an inset shadow,
- * so the inner layout gets the item's full box, as in the exported CSS.
+ * The look of an item that holds a container. Nothing here takes layout space,
+ * so the inner layout gets the item's full box, as in the exported CSS. The
+ * item's colour is drawn by an overlay: see `containerOutlineStyle`.
  */
 export function containerItemChrome(
-  color: string,
+  _color: string,
   selected: boolean,
 ): CSSProperties {
-  const edge = `inset 0 0 0 2px ${color}`;
-  return {
+  const style: CSSProperties = {
     padding: 0,
     position: "relative",
     backgroundColor: "var(--color-bg)",
     borderRadius: "var(--radius-md)",
-    boxShadow: selected ? `${edge}, ${SELECTED_RING}` : edge,
+  };
+  if (selected) style.boxShadow = SELECTED_RING;
+  return style;
+}
+
+/**
+ * For an empty element inside a container item: its coloured edge, painted
+ * above the inner items.
+ */
+export function containerOutlineStyle(color: string): CSSProperties {
+  return {
+    position: "absolute",
+    inset: 0,
+    border: `2px solid ${color}`,
+    borderRadius: "var(--radius-md)",
+    pointerEvents: "none",
+    zIndex: 1,
   };
 }
