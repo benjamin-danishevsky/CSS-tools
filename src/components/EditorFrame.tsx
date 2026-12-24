@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { itemDisplayLabel } from "../lib/pageOutput";
+import { focusWasLost } from "../lib/focus";
 import { findRootItem } from "../lib/tree";
 import { isPointerDragActive } from "../lib/usePointerDrag";
 import { useActiveContainer, useEditor } from "../store/editor";
@@ -11,18 +12,21 @@ import FlexSidebar from "./FlexSidebar";
 import Sidebar from "./Sidebar";
 import { KIND_NAMES } from "./ui/InnerLayoutControls";
 
-/** Escape typed into these edits text; it must not leave the item. */
-const TEXT_ENTRY =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+/**
+ * Escape typed into these edits text; it must not leave the item. Selects,
+ * checkboxes and buttons are not text entry: Escape there exits.
+ */
+const TEXT_ENTRY = [
+  "input:not([type])",
+  ...["text", "number", "search", "email", "url", "tel", "password"].map(
+    (type) => `input[type="${type}"]`,
+  ),
+  "textarea",
+  '[contenteditable]:not([contenteditable="false"])',
+].join(", ");
 
 function isTextEntry(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(TEXT_ENTRY) !== null;
-}
-
-/** Focus was lost when its element unmounted (it falls back to <body>). */
-function focusWasLost(): boolean {
-  const active = document.activeElement;
-  return active === null || active === document.body;
 }
 
 const BAR_BUTTON =

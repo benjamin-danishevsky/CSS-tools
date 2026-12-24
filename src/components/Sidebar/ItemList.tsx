@@ -99,6 +99,9 @@ export default function ItemList() {
             border: "1px solid var(--color-border)",
           }}
         >
+          {/* First, so it shows without scrolling the sidebar. */}
+          <InnerLayoutControls itemId={selectedItem.id} />
+
           <div className="flex items-center gap-1.5">
             <h4
               className="text-[10px] font-semibold uppercase tracking-wider"
@@ -158,8 +161,6 @@ export default function ItemList() {
               inset
             />
           </div>
-
-          <InnerLayoutControls itemId={selectedItem.id} />
         </div>
       )}
     </div>

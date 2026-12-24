@@ -85,6 +85,9 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
         border: "1px solid var(--color-border)",
       }}
     >
+      {/* First, so it shows without scrolling the sidebar. */}
+      <InnerLayoutControls itemId={item.id} />
+
       <Field id={`${id}-label`} label="Label">
         <input
           id={`${id}-label`}
@@ -185,8 +188,6 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
           {REORDER_HINT}
         </p>
       )}
-
-      <InnerLayoutControls itemId={item.id} />
 
       <button
         type="button"

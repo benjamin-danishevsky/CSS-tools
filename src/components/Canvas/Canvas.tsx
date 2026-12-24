@@ -24,6 +24,8 @@ interface Preview {
 const FOCUS_RING =
   "focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-4 focus-visible:!outline-[color:var(--color-accent)]";
 
+const ENTER_HINT = "Double-click to edit inside";
+
 /** A double-click this soon after a drop that moved the item is ignored. */
 const DROP_DOUBLE_CLICK_GUARD_MS = 400;
 
@@ -204,6 +206,7 @@ export default function Canvas() {
                 role="button"
                 tabIndex={0}
                 aria-pressed={isSelected}
+                title={atPageLevel ? ENTER_HINT : undefined}
                 onClick={() => selectItem(item.id)}
                 onDoubleClick={() => onItemDoubleClick(item.id)}
                 onKeyDown={(e) => onItemKeyDown(e, item.id)}
@@ -220,9 +223,9 @@ export default function Canvas() {
                 // the keyboard focus ring always shows.
                 className={`${
                   inner
-                    ? "transition-shadow"
-                    : "flex flex-col items-center justify-center transition-shadow"
-                } ${FOCUS_RING}`}
+                    ? "transition-[box-shadow,filter]"
+                    : "flex flex-col items-center justify-center transition-[box-shadow,filter]"
+                } hover:brightness-110 ${FOCUS_RING}`}
                 style={{
                   ...gridItemPlacement(item),
                   ...(inner

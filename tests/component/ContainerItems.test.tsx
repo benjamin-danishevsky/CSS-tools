@@ -227,7 +227,7 @@ describe("container items on the grid canvas", () => {
     render(<Canvas />);
     expect(screen.getByTestId("grid-item-h")).toHaveStyle({
       display: "grid",
-      minWidth: "40px",
+      minWidth: "72px",
       minHeight: "40px",
     });
     expect(screen.getByTestId("container-badge-h")).toBeInTheDocument();
@@ -309,7 +309,7 @@ describe("container items on the flex canvas", () => {
   ])("keeps an item with an empty inner %s big enough to click", (_, inner) => {
     seedPage("flex", flexContainer([{ ...card, inner }]));
     render(<FlexCanvas />);
-    expect(items()[0]).toHaveStyle({ minWidth: "40px", minHeight: "40px" });
+    expect(items()[0]).toHaveStyle({ minWidth: "72px", minHeight: "40px" });
   });
 
   it("leaves plain items as buttons with their padding", () => {

@@ -157,6 +157,7 @@ export default function FlexCanvas() {
             onLostPointerCapture: drag.onLostPointerCapture,
             // Inner items (drilled in) cannot be entered.
             ...(atPageLevel && {
+              title: "Double-click to edit inside",
               onDoubleClick: () => onItemDoubleClick(item.id),
               onKeyDown: (e: React.KeyboardEvent) =>
                 onRootItemKeyDown(e, item.id),

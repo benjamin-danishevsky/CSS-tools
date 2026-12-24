@@ -500,3 +500,137 @@ describe("drill-in on the flex page", () => {
     expect(rootItems()[1]).toHaveFocus();
   });
 });
+
+describe("design review fixes", () => {
+  beforeEach(() => {
+    useModeStore.setState({ mode: "grid" });
+  });
+
+  it("H1: Escape on the remove confirm closes it and stays inside", async () => {
+    seedHeader(navInner());
+    const user = setup();
+    render(<App />);
+    await user.dblClick(screen.getByTestId("grid-item-h"));
+    await user.click(
+      screen.getByRole("button", { name: "Remove inner layout" }),
+    );
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("Remove 3 items?")).toBeNull();
+    expect(grid().editingItemId).toBe("h");
+    expect(
+      screen.getByRole("button", { name: "Remove inner layout" }),
+    ).toHaveFocus();
+    expect(innerOf("h")?.items).toHaveLength(3);
+  });
+
+  it("H2: after Make it a Flexbox, focus goes to the Inside heading", async () => {
+    seedHeader();
+    const user = setup();
+    render(<App />);
+    await user.dblClick(screen.getByTestId("grid-item-h"));
+    await user.click(screen.getByRole("button", { name: "Make it a Flexbox" }));
+    const heading = screen.getByRole("heading", {
+      name: "Inside Header — Flexbox",
+    });
+    expect(heading).toHaveAttribute("tabindex", "-1");
+    expect(heading).toHaveFocus();
+  });
+
+  it("H2: an undo that moves the view to page level puts focus on the item", async () => {
+    seedHeader(navInner());
+    const user = setup();
+    render(<App />);
+    act(() => grid().setGap({ row: 30 }));
+    await user.dblClick(screen.getByTestId("grid-item-h"));
+    await user.click(screen.getByTestId("undo-btn"));
+    // The Undo button is now disabled, so focus would otherwise be lost.
+    expect(screen.getByTestId("undo-btn")).toBeDisabled();
+    expect(breadcrumb()).toBeNull();
+    expect(screen.getByTestId("grid-item-h")).toHaveFocus();
+  });
+
+  it("H2: an undo that moves the view into an item puts focus on the breadcrumb", async () => {
+    seedHeader(navInner());
+    const user = setup();
+    render(<App />);
+    act(() => {
+      grid().enterItem("h");
+      grid().setGap({ row: 30 });
+      grid().exitItem();
+    });
+    await user.click(screen.getByTestId("undo-btn"));
+    expect(grid().editingItemId).toBe("h");
+    expect(within(breadcrumb()!).getByText("Header")).toHaveFocus();
+  });
+
+  it("H3: Edit inside comes first in the selected grid item editor", async () => {
+    seedHeader();
+    const user = setup();
+    render(<App />);
+    await user.click(screen.getByTestId("sidebar-item-h"));
+    const edit = screen.getByRole("button", { name: "Edit inside" });
+    const position = screen.getByText("Position");
+    expect(
+      edit.compareDocumentPosition(position) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("H3: Edit inside comes first in the selected flex item editor", async () => {
+    useModeStore.setState({ mode: "flex" });
+    seedPage("flex", flexContainer([flexItem("p", "Plain")]));
+    const user = setup();
+    render(<App />);
+    await user.click(screen.getAllByTestId("flex-item-row")[0]);
+    const edit = screen.getByRole("button", { name: "Edit inside" });
+    const label = screen.getByTestId("flex-item-label");
+    expect(
+      edit.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("M1: Escape on a sidebar select exits the item", async () => {
+    seedHeader(navInner());
+    const user = setup();
+    render(<App />);
+    await user.dblClick(screen.getByTestId("grid-item-h"));
+    act(() => screen.getByTestId("flex-direction-select").focus());
+    await user.keyboard("{Escape}");
+    expect(grid().editingItemId).toBeNull();
+  });
+
+  it("M2: Escape with a hover-opened info tip closes the tip only", async () => {
+    seedHeader(navInner());
+    const user = setup();
+    render(<App />);
+    await user.dblClick(screen.getByTestId("grid-item-h"));
+    const [tip] = screen.getAllByRole("button", { name: /^What is/ });
+    await user.hover(tip);
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    expect(tip).not.toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(grid().editingItemId).toBe("h");
+  });
+
+  it("M4: page-level grid items hint at double-click and brighten on hover", async () => {
+    seedHeader(gridContainer([gridItem("x", "Inner", [1, 2], [1, 2])]));
+    const user = setup();
+    render(<App />);
+    const header = screen.getByTestId("grid-item-h");
+    expect(header).toHaveAttribute("title", "Double-click to edit inside");
+    expect(header).toHaveClass("hover:brightness-110");
+    await user.dblClick(header);
+    const inner = screen.getByTestId("grid-item-x");
+    expect(inner).not.toHaveAttribute("title");
+    expect(inner).toHaveClass("hover:brightness-110");
+  });
+
+  it("M5: the badge has a background-coloured ring", () => {
+    seedHeader(navInner());
+    render(<App />);
+    expect(screen.getByTestId("container-badge-h").style.boxShadow).toBe(
+      "0 0 0 2px var(--color-bg)",
+    );
+  });
+});

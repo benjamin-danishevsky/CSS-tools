@@ -107,7 +107,8 @@ export function containerItemChrome(selected: boolean): CSSProperties {
  * content or padding, so it could collapse to nothing and be unclickable.
  */
 export function emptyContainerMinSize(c: Container): CSSProperties {
-  return c.items.length === 0 ? { minWidth: 40, minHeight: 40 } : {};
+  // Wide enough to read a short badge label.
+  return c.items.length === 0 ? { minWidth: 72, minHeight: 40 } : {};
 }
 
 /**

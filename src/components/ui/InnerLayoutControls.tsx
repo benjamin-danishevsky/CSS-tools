@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { focusWasLost } from "../../lib/focus";
 import { itemDisplayLabel } from "../../lib/pageOutput";
 import { findRootItem } from "../../lib/tree";
 import { useEditor } from "../../store/editor";
@@ -39,6 +40,12 @@ function RemoveInnerLayout({ itemId }: { itemId: string }) {
       <div
         role="group"
         aria-label="Confirm removing the inner layout"
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          // Claim the key: Escape closes the confirm, not the item.
+          e.preventDefault();
+          setConfirming(false);
+        }}
         className="flex flex-wrap items-center gap-2 rounded-md p-2"
         style={{
           backgroundColor: "var(--color-bg)",
@@ -141,6 +148,15 @@ export function InsideHeader() {
       ? undefined
       : findRootItem(s.root, s.editingItemId),
   );
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  const shownFor = item?.inner ? item.id : null;
+
+  // After "Make it a Grid/Flexbox" its button is gone; give focus a home.
+  useEffect(() => {
+    if (shownFor !== null && focusWasLost()) headingRef.current?.focus();
+  }, [shownFor]);
+
   if (!item?.inner) return null;
 
   return (
@@ -152,6 +168,8 @@ export function InsideHeader() {
       }}
     >
       <h2
+        ref={headingRef}
+        tabIndex={-1}
         className="text-sm font-bold"
         style={{ color: "var(--color-accent)" }}
       >

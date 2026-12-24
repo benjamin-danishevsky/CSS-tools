@@ -38,6 +38,8 @@ export default function ContainerContent({
           pointerEvents: "none",
           padding: "0 4px",
           borderRadius: "var(--radius-sm)",
+          // Separates the badge from inner items of the same colour.
+          boxShadow: "0 0 0 2px var(--color-bg)",
           backgroundColor: item.color,
           color: textColorOn(item.color),
           fontSize: 10,
