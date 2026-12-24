@@ -1,4 +1,4 @@
-import { useGridStore } from "../../store/gridStore";
+import { useEditor, useGridContainer } from "../../store/editor";
 import { ALIGNMENT_VALUES, CONTENT_ALIGNMENT_VALUES } from "../../types/grid";
 import type { GridState } from "../../types/grid";
 import type { TermKey } from "../../lib/glossary";
@@ -30,8 +30,14 @@ function AlignDropdown<K extends AlignProperty>({
   label,
   termKey,
 }: AlignDropdownProps<K>) {
-  const value = useGridStore((s) => s[property]);
-  const setAlignment = useGridStore((s) => s.setAlignment);
+  const value = useGridContainer((c): GridState[K] => {
+    // Widened in two steps: TypeScript cannot index the container by a
+    // generic K directly.
+    const settings: Pick<GridState, AlignProperty> = c;
+    const narrowed: Pick<GridState, K> = settings;
+    return narrowed[property];
+  });
+  const setAlignment = useEditor((s) => s.setAlignment);
 
   return (
     <Select

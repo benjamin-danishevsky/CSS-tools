@@ -1,5 +1,5 @@
 import { useId, useRef } from "react";
-import { useGridStore } from "../../store/gridStore";
+import { useEditor, useGridContainer } from "../../store/editor";
 import { ALIGNMENT_VALUES } from "../../types/grid";
 import InfoTip from "../InfoTip";
 import { Field } from "../ui/Field";
@@ -16,12 +16,12 @@ const POSITION_FIELDS = [
 ] as const;
 
 export default function ItemList() {
-  const items = useGridStore((s) => s.items);
-  const selectedItemId = useGridStore((s) => s.selectedItemId);
-  const selectItem = useGridStore((s) => s.selectItem);
-  const addItem = useGridStore((s) => s.addItem);
-  const updateItem = useGridStore((s) => s.updateItem);
-  const removeItem = useGridStore((s) => s.removeItem);
+  const items = useGridContainer((c) => c.items);
+  const selectedItemId = useEditor((s) => s.selectedItemId);
+  const selectItem = useEditor((s) => s.selectItem);
+  const addItem = useEditor((s) => s.addItem);
+  const updateGridItem = useEditor((s) => s.updateGridItem);
+  const removeItem = useEditor((s) => s.removeItem);
 
   const selectedItem = items.find((i) => i.id === selectedItemId);
   const addRef = useRef<HTMLButtonElement>(null);
@@ -115,7 +115,7 @@ export default function ItemList() {
                   testId={testId}
                   value={selectedItem[key]}
                   onCommit={(line) =>
-                    updateItem(selectedItem.id, { [key]: line })
+                    updateGridItem(selectedItem.id, { [key]: line })
                   }
                   min={1}
                   inset
@@ -141,7 +141,7 @@ export default function ItemList() {
               value={selectedItem.justifySelf}
               options={ALIGNMENT_VALUES}
               onChange={(justifySelf) =>
-                updateItem(selectedItem.id, { justifySelf })
+                updateGridItem(selectedItem.id, { justifySelf })
               }
               inset
             />
@@ -152,7 +152,7 @@ export default function ItemList() {
               value={selectedItem.alignSelf}
               options={ALIGNMENT_VALUES}
               onChange={(alignSelf) =>
-                updateItem(selectedItem.id, { alignSelf })
+                updateGridItem(selectedItem.id, { alignSelf })
               }
               inset
             />

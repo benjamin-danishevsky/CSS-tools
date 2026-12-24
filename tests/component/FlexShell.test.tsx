@@ -3,9 +3,9 @@ import { render, screen, act } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import Toolbar from "../../src/components/Toolbar/Toolbar";
 import CodePanel from "../../src/components/CodePanel/CodePanel";
-import { useFlexStore } from "../../src/store/flexStore";
-import { useGridStore } from "../../src/store/gridStore";
 import { useModeStore } from "../../src/store/modeStore";
+import { useFlexPage, useGridPage } from "../../src/store/pages";
+import { flexRoot, gridRoot } from "../fixtures/pages";
 
 function enterFlexMode() {
   act(() => {
@@ -13,7 +13,7 @@ function enterFlexMode() {
   });
 }
 
-const flexLabels = () => useFlexStore.getState().items.map((i) => i.label);
+const flexLabels = () => flexRoot().items.map((i) => i.label);
 
 describe("Toolbar in flex mode", () => {
   beforeEach(enterFlexMode);
@@ -34,7 +34,7 @@ describe("Toolbar in flex mode", () => {
     await userEvent.click(screen.getByRole("button", { name: "Presets" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Navbar" }));
     expect(flexLabels()).toEqual(["Logo", "Links", "Sign in"]);
-    expect(useGridStore.getState().items).toHaveLength(0);
+    expect(gridRoot().items).toHaveLength(0);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
@@ -44,22 +44,22 @@ describe("Toolbar in flex mode", () => {
     expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
 
     act(() => {
-      useFlexStore.getState().addItem();
+      useFlexPage.getState().addItem();
     });
     expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
 
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(useFlexStore.getState().items).toHaveLength(3);
-    expect(useGridStore.temporal.getState().pastStates).toHaveLength(0);
-    expect(useGridStore.temporal.getState().futureStates).toHaveLength(0);
+    expect(flexRoot().items).toHaveLength(3);
+    expect(useGridPage.temporal.getState().pastStates).toHaveLength(0);
+    expect(useGridPage.temporal.getState().futureStates).toHaveLength(0);
 
     await userEvent.click(screen.getByRole("button", { name: "Redo" }));
-    expect(useFlexStore.getState().items).toHaveLength(4);
+    expect(flexRoot().items).toHaveLength(4);
   });
 
   it("ignores grid history", () => {
     act(() => {
-      useGridStore.getState().addColumn();
+      useGridPage.getState().addColumn();
     });
     render(<Toolbar />);
     expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
@@ -67,25 +67,25 @@ describe("Toolbar in flex mode", () => {
 
   it("resets the flex layout only", async () => {
     act(() => {
-      useGridStore.getState().addItem();
-      useFlexStore.getState().addItem();
+      useGridPage.getState().addItem();
+      useFlexPage.getState().addItem();
     });
     render(<Toolbar />);
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
-    expect(useFlexStore.getState().items).toHaveLength(3);
-    expect(useGridStore.getState().items).toHaveLength(1);
+    expect(flexRoot().items).toHaveLength(3);
+    expect(gridRoot().items).toHaveLength(1);
   });
 });
 
 describe("Toolbar in grid mode", () => {
   it("leaves the flex layout alone on reset and ignores flex history", async () => {
     act(() => {
-      useFlexStore.getState().addItem();
+      useFlexPage.getState().addItem();
     });
     render(<Toolbar />);
     expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
-    expect(useFlexStore.getState().items).toHaveLength(4);
+    expect(flexRoot().items).toHaveLength(4);
   });
 });
 
@@ -114,7 +114,7 @@ describe("CodePanel in flex mode", () => {
     expect(output.textContent).toContain("display: flex;");
     expect(output.textContent).not.toContain("display: grid;");
     act(() => {
-      useFlexStore.getState().setContainer("direction", "column");
+      useFlexPage.getState().setContainer("direction", "column");
     });
     expect(output.textContent).toContain("flex-direction: column;");
   });
@@ -131,7 +131,7 @@ describe("CodePanel in flex mode", () => {
 
   it("shows and copies flex HTML", async () => {
     act(() => {
-      useFlexStore.getState().loadPreset("flex-navbar");
+      useFlexPage.getState().loadPreset("flex-navbar");
     });
     const user = renderPanel();
     await user.click(screen.getByRole("tab", { name: "html" }));

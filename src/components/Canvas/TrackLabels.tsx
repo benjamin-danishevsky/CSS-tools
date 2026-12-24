@@ -1,4 +1,4 @@
-import { useGridStore } from "../../store/gridStore";
+import { useGridContainer } from "../../store/editor";
 import { trackToString } from "../../lib/gridParser";
 
 interface TrackLabelsProps {
@@ -11,8 +11,8 @@ interface TrackLabelsProps {
  * (beside).
  */
 export default function TrackLabels({ axis }: TrackLabelsProps) {
-  const tracks = useGridStore((s) => s[axis]);
-  const gap = useGridStore((s) => s.gap);
+  const tracks = useGridContainer((c) => c[axis]);
+  const gap = useGridContainer((c) => c.gap);
   const template = tracks.map(trackToString).join(" ");
 
   if (axis === "columns") {

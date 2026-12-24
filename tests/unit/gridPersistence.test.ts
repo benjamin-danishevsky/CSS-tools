@@ -1,22 +1,43 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { isGridLayout } from "../../src/lib/layoutPersistence";
 import type { GridState } from "../../src/types/grid";
+import type { GridContainer } from "../../src/types/layout";
 
-const KEY = "css-tools-grid-layout";
+/** Where the grid page is saved. */
+const KEY = "css-tools-grid-page";
+/** Where the old grid store saved its layout; read once, as a migration. */
+const LEGACY_KEY = "css-tools-grid-layout";
 
-/** Imports a fresh store module, as a page reload would. */
+/**
+ * Imports a fresh grid page, as a page reload would. `getState()` gives the
+ * page with its root container's fields on top.
+ */
 async function loadStore() {
   vi.resetModules();
-  return import("../../src/store/gridStore");
+  const { useGridPage } = await import("../../src/store/pages");
+  const { persist } = useGridPage as unknown as {
+    persist: { hasHydrated(): boolean };
+  };
+  return {
+    getState: () => {
+      const page = useGridPage.getState();
+      return { ...page, ...(page.root as GridContainer) };
+    },
+    temporal: useGridPage.temporal,
+    persist,
+  };
 }
 
+/** The saved root container. */
 function savedState(): GridState {
   const raw = localStorage.getItem(KEY);
   if (raw === null) throw new Error("nothing saved");
-  return (JSON.parse(raw) as { state: GridState }).state;
+  return (JSON.parse(raw) as { state: { root: GridState } }).state.root;
 }
 
+/** A layout as the old grid store saved it: the page migrates it on load. */
 function seed(state: unknown): void {
-  localStorage.setItem(KEY, JSON.stringify({ state, version: 1 }));
+  localStorage.setItem(LEGACY_KEY, JSON.stringify({ state, version: 1 }));
 }
 
 function validLayout() {
@@ -54,8 +75,8 @@ describe("grid layout persistence", () => {
   });
 
   it("writes layout to localStorage", async () => {
-    const { useGridStore } = await loadStore();
-    useGridStore.getState().addColumn();
+    const page = await loadStore();
+    page.getState().addColumn();
     expect(savedState().columns).toHaveLength(4);
     expect(JSON.parse(localStorage.getItem(KEY) ?? "{}").version).toBe(1);
     expect(savedState()).not.toHaveProperty("selectedItemId");
@@ -63,10 +84,10 @@ describe("grid layout persistence", () => {
 
   it("restores a saved layout on load, with no undo history", async () => {
     const first = await loadStore();
-    first.useGridStore.getState().loadPreset("holy-grail");
+    first.getState().loadPreset("holy-grail");
 
-    const { useGridStore } = await loadStore();
-    const state = useGridStore.getState();
+    const page = await loadStore();
+    const state = page.getState();
     expect(state.columns.map((c) => c.unit)).toEqual(["px", "fr", "px"]);
     expect(state.items.map((i) => i.label)).toEqual([
       "Header",
@@ -75,19 +96,19 @@ describe("grid layout persistence", () => {
       "Aside",
       "Footer",
     ]);
-    expect(useGridStore.temporal.getState().pastStates).toHaveLength(0);
+    expect(page.temporal.getState().pastStates).toHaveLength(0);
   });
 
   // Requirement: a layout saved under another version number is still
   // loaded (and validated) rather than silently discarded.
   it("restores a layout saved under an older version", async () => {
     localStorage.setItem(
-      KEY,
+      LEGACY_KEY,
       JSON.stringify({ state: validLayout(), version: 0 }),
     );
-    const { useGridStore } = await loadStore();
-    expect(useGridStore.getState().justifyItems).toBe("center");
-    expect(useGridStore.getState().items.map((i) => i.label)).toEqual(["Box"]);
+    const page = await loadStore();
+    expect(page.getState().justifyItems).toBe("center");
+    expect(page.getState().items.map((i) => i.label)).toEqual(["Box"]);
   });
 
   it("finishes hydrating a saved layout without errors", async () => {
@@ -95,21 +116,21 @@ describe("grid layout persistence", () => {
     const warn = vi.spyOn(console, "warn");
     seed(validLayout());
 
-    const { useGridStore } = await loadStore();
+    const page = await loadStore();
 
-    expect(useGridStore.getState().gap).toEqual({ row: 4, column: 4 });
-    expect(useGridStore.persist.hasHydrated()).toBe(true);
+    expect(page.getState().gap).toEqual({ row: 4, column: 4 });
+    expect(page.persist.hasHydrated()).toBe(true);
     expect(error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
   });
 
   it("re-seeds track and item ids after restore", async () => {
     seed(validLayout());
-    const { useGridStore } = await loadStore();
-    useGridStore.getState().addRow();
-    useGridStore.getState().addItem();
+    const page = await loadStore();
+    page.getState().addRow();
+    page.getState().addItem();
 
-    const { columns, rows, items } = useGridStore.getState();
+    const { columns, rows, items } = page.getState();
     const trackIds = [...columns, ...rows].map((t) => t.id);
     expect(rows[rows.length - 1].id).toBe("track-7");
     expect(new Set(trackIds).size).toBe(trackIds.length);
@@ -120,9 +141,9 @@ describe("grid layout persistence", () => {
     ["corrupt data", "{not json"],
     ["wrong shape", JSON.stringify({ state: { columns: [] }, version: 1 })],
   ])("falls back to defaults on %s", async (_name, raw) => {
-    localStorage.setItem(KEY, raw);
-    const { useGridStore } = await loadStore();
-    const { columns, rows, gap, items } = useGridStore.getState();
+    localStorage.setItem(LEGACY_KEY, raw);
+    const page = await loadStore();
+    const { columns, rows, gap, items } = page.getState();
     expect(columns).toHaveLength(3);
     expect(rows).toHaveLength(3);
     expect(gap).toEqual({ row: 8, column: 8 });
@@ -150,8 +171,8 @@ describe("grid layout persistence", () => {
           },
         ],
       });
-      const { useGridStore } = await loadStore();
-      const { items, gap } = useGridStore.getState();
+      const page = await loadStore();
+      const { items, gap } = page.getState();
       expect(items).toEqual([
         {
           ...layout.items[0],
@@ -179,8 +200,8 @@ describe("grid layout persistence", () => {
         gap: { row: gapRow, column: 4 },
         columns: [{ ...first, value: trackValue }, ...others],
       });
-      const { useGridStore } = await loadStore();
-      const { columns, rows, gap, items } = useGridStore.getState();
+      const page = await loadStore();
+      const { columns, rows, gap, items } = page.getState();
       expect(gap).toEqual({ row: 0, column: 4 });
       expect(columns).toEqual([{ ...first, value: 0 }, ...others]);
       expect(rows).toEqual(layout.rows);
@@ -194,37 +215,37 @@ describe("grid layout persistence", () => {
       const layout = validLayout();
       const items = [layout.items[0], { ...layout.items[0], id: "item-8" }];
       seed({ ...layout, [axis]: [], items });
-      const { useGridStore } = await loadStore();
-      expect(useGridStore.getState()[axis]).toEqual([]);
-      expect(useGridStore.getState().items).toEqual(items);
+      const page = await loadStore();
+      expect(page.getState()[axis]).toEqual([]);
+      expect(page.getState().items).toEqual(items);
     },
   );
 
   it("does not let saved data overwrite store actions", async () => {
     seed({ ...validLayout(), addColumn: "nope" });
-    const { useGridStore } = await loadStore();
-    useGridStore.getState().addColumn();
-    expect(useGridStore.getState().columns).toHaveLength(4);
+    const page = await loadStore();
+    page.getState().addColumn();
+    expect(page.getState().columns).toHaveLength(4);
   });
 
   it("reset() overwrites the saved layout", async () => {
-    const { useGridStore } = await loadStore();
-    useGridStore.getState().addColumn();
-    useGridStore.getState().reset();
+    const page = await loadStore();
+    page.getState().addColumn();
+    page.getState().reset();
     expect(savedState().columns).toHaveLength(3);
   });
 
   it("saves the result of undo and redo", async () => {
-    const { useGridStore } = await loadStore();
-    useGridStore.getState().addColumn();
+    const page = await loadStore();
+    page.getState().addColumn();
 
-    useGridStore.getState().undo();
+    page.getState().undo();
     expect(savedState().columns).toHaveLength(3);
-    expect(useGridStore.temporal.getState().futureStates).toHaveLength(1);
+    expect(page.temporal.getState().futureStates).toHaveLength(1);
 
-    useGridStore.getState().redo();
+    page.getState().redo();
     expect(savedState().columns).toHaveLength(4);
-    expect(useGridStore.temporal.getState().pastStates).toHaveLength(1);
+    expect(page.temporal.getState().pastStates).toHaveLength(1);
   });
 });
 
@@ -233,16 +254,14 @@ describe("isGridLayout", () => {
   const track = base.columns[0];
   const item = base.items[0];
 
-  it("accepts a valid layout, including named areas", async () => {
-    const { isGridLayout } = await loadStore();
+  it("accepts a valid layout, including named areas", () => {
     expect(isGridLayout(base)).toBe(true);
     expect(isGridLayout({ ...base, gridTemplateAreas: [["a", "b"]] })).toBe(
       true,
     );
   });
 
-  it("accepts empty area cells written as a dot", async () => {
-    const { isGridLayout } = await loadStore();
+  it("accepts empty area cells written as a dot", () => {
     expect(isGridLayout({ ...base, gridTemplateAreas: [[".", "a-1"]] })).toBe(
       true,
     );
@@ -280,8 +299,7 @@ describe("isGridLayout", () => {
     ["area name with a quote", { ...base, gridTemplateAreas: [['a"']] }],
     ["duplicate track ids", { ...base, rows: base.columns }],
     ["duplicate item ids", { ...base, items: [item, item] }],
-  ])("rejects %s", async (_name, value) => {
-    const { isGridLayout } = await loadStore();
+  ])("rejects %s", (_name, value) => {
     expect(isGridLayout(value)).toBe(false);
   });
 });

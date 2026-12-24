@@ -1,12 +1,12 @@
 import { useId } from "react";
-import { useGridStore } from "../../store/gridStore";
+import { useEditor, useGridContainer } from "../../store/editor";
 import { Field } from "../ui/Field";
 import { NumberField } from "../ui/NumberField";
 import { SectionHeader } from "../ui/SectionHeader";
 
 export default function GapControls() {
-  const gap = useGridStore((s) => s.gap);
-  const setGap = useGridStore((s) => s.setGap);
+  const gap = useGridContainer((c) => c.gap);
+  const setGap = useEditor((s) => s.setGap);
   const rowId = useId();
   const columnId = useId();
 

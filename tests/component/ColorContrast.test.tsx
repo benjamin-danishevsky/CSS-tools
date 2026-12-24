@@ -2,19 +2,22 @@ import { describe, it, expect } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import Canvas from "../../src/components/Canvas/Canvas";
 import CodePanel from "../../src/components/CodePanel/CodePanel";
-import { useGridStore } from "../../src/store/gridStore";
+import { useGridPage } from "../../src/store/pages";
+import { gridRoot } from "../fixtures/pages";
 
 function addItemWithColor(color: string): string {
   act(() => {
-    useGridStore.getState().addItem();
+    useGridPage.getState().addItem();
   });
-  const items = useGridStore.getState().items;
+  const items = gridRoot().items;
   const id = items[items.length - 1].id;
   act(() => {
-    useGridStore.setState({
-      items: useGridStore
-        .getState()
-        .items.map((it) => (it.id === id ? { ...it, color } : it)),
+    const root = gridRoot();
+    useGridPage.setState({
+      root: {
+        ...root,
+        items: root.items.map((it) => (it.id === id ? { ...it, color } : it)),
+      },
     });
   });
   return id;

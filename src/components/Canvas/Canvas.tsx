@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useGridStore } from "../../store/gridStore";
+import { useEditor, useGridContainer } from "../../store/editor";
 import { trackToString } from "../../lib/gridParser";
 import { findCellAtPoint, clampStart, type CellRect } from "../../lib/dragMath";
 import { textColorOn } from "../../lib/textColor";
@@ -22,13 +22,13 @@ interface ItemDrag {
 }
 
 export default function Canvas() {
-  const columns = useGridStore((s) => s.columns);
-  const rows = useGridStore((s) => s.rows);
-  const gap = useGridStore((s) => s.gap);
-  const items = useGridStore((s) => s.items);
-  const selectedItemId = useGridStore((s) => s.selectedItemId);
-  const selectItem = useGridStore((s) => s.selectItem);
-  const updateItem = useGridStore((s) => s.updateItem);
+  const columns = useGridContainer((c) => c.columns);
+  const rows = useGridContainer((c) => c.rows);
+  const gap = useGridContainer((c) => c.gap);
+  const items = useGridContainer((c) => c.items);
+  const selectedItemId = useEditor((s) => s.selectedItemId);
+  const selectItem = useEditor((s) => s.selectItem);
+  const updateGridItem = useEditor((s) => s.updateGridItem);
 
   const gridRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -76,7 +76,7 @@ export default function Canvas() {
     },
     onDrop: (drag) => {
       if (drag.target) {
-        updateItem(drag.id, {
+        updateGridItem(drag.id, {
           gridColumnStart: drag.target.colStart,
           gridColumnEnd: drag.target.colEnd,
           gridRowStart: drag.target.rowStart,

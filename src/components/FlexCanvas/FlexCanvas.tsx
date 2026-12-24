@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useFlexStore } from "../../store/flexStore";
+import { useEditor, useFlexContainer } from "../../store/editor";
 import { findDropIndex, type ItemRect } from "../../lib/flexDragMath";
 import type { FlexBasis } from "../../types/flex";
 import { textColorOn } from "../../lib/textColor";
@@ -15,16 +15,16 @@ function basisToCSS({ value, unit }: FlexBasis): string {
 }
 
 export default function FlexCanvas() {
-  const direction = useFlexStore((s) => s.direction);
-  const wrap = useFlexStore((s) => s.wrap);
-  const justifyContent = useFlexStore((s) => s.justifyContent);
-  const alignItems = useFlexStore((s) => s.alignItems);
-  const alignContent = useFlexStore((s) => s.alignContent);
-  const gap = useFlexStore((s) => s.gap);
-  const items = useFlexStore((s) => s.items);
-  const selectedItemId = useFlexStore((s) => s.selectedItemId);
-  const selectItem = useFlexStore((s) => s.selectItem);
-  const moveItem = useFlexStore((s) => s.moveItem);
+  const direction = useFlexContainer((c) => c.direction);
+  const wrap = useFlexContainer((c) => c.wrap);
+  const justifyContent = useFlexContainer((c) => c.justifyContent);
+  const alignItems = useFlexContainer((c) => c.alignItems);
+  const alignContent = useFlexContainer((c) => c.alignContent);
+  const gap = useFlexContainer((c) => c.gap);
+  const items = useFlexContainer((c) => c.items);
+  const selectedItemId = useEditor((s) => s.selectedItemId);
+  const selectItem = useEditor((s) => s.selectItem);
+  const moveItem = useEditor((s) => s.moveItem);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [dropTarget, setDropTarget] = useState<number | null>(null);

@@ -1,16 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { FLEX_PRESET_OPTIONS, GRID_PRESET_OPTIONS } from "../../lib/presets";
-import { useFlexStore } from "../../store/flexStore";
-import { useGridStore } from "../../store/gridStore";
-import { useModeStore } from "../../store/modeStore";
+import { useActiveContainer, useEditor } from "../../store/editor";
 
 export default function PresetMenu() {
-  const isFlex = useModeStore((s) => s.mode === "flex");
-  const loadGridPreset = useGridStore((s) => s.loadPreset);
-  const loadFlexPreset = useFlexStore((s) => s.loadPreset);
-  const presets = isFlex
-    ? FLEX_PRESET_OPTIONS.map((p) => ({ ...p, load: () => loadFlexPreset(p.key) }))
-    : GRID_PRESET_OPTIONS.map((p) => ({ ...p, load: () => loadGridPreset(p.key) }));
+  const isFlex = useActiveContainer()?.kind === "flex";
+  const loadPreset = useEditor((s) => s.loadPreset);
+  const presets = (isFlex ? FLEX_PRESET_OPTIONS : GRID_PRESET_OPTIONS).map(
+    (p) => ({ ...p, load: () => loadPreset(p.key) }),
+  );
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);

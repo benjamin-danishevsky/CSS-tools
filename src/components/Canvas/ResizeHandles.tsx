@@ -1,4 +1,9 @@
-import { useGridStore } from "../../store/gridStore";
+import {
+  useActivePageStore,
+  useEditor,
+  useGridContainer,
+} from "../../store/editor";
+import { activeContainer } from "../../lib/tree";
 import { resizeTrackValue } from "../../lib/dragMath";
 import { usePointerDrag } from "../../lib/usePointerDrag";
 import type { TrackDefinition } from "../../types/grid";
@@ -22,26 +27,32 @@ interface ResizeHandlesProps {
  * row.
  */
 export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
-  const columns = useGridStore((s) => s.columns);
-  const rows = useGridStore((s) => s.rows);
-  const updateTrack = useGridStore((s) => s.updateTrack);
+  const columns = useGridContainer((c) => c.columns);
+  const rows = useGridContainer((c) => c.rows);
+  const updateTrack = useEditor((s) => s.updateTrack);
+  const store = useActivePageStore();
+
+  /** The track being resized, read fresh from the store (not the render). */
+  function currentTrack(drag: ResizeDrag) {
+    const { root, editingItemId } = store.getState();
+    const container = activeContainer(root, editingItemId);
+    if (container?.kind !== "grid") return undefined;
+    return container[drag.type].find((t) => t.id === drag.id);
+  }
 
   // The track follows the pointer live (canvas and code panel stay in step),
   // but undo tracking is paused for the drag so the whole resize becomes one
   // undo step on drop, and an abandoned resize leaves none.
   function trackValue(drag: ResizeDrag) {
-    return useGridStore.getState()[drag.type].find((t) => t.id === drag.id)
-      ?.value;
+    return currentTrack(drag)?.value;
   }
 
   const resizeDrag = usePointerDrag<ResizeDrag>({
-    onStart: () => useGridStore.temporal.getState().pause(),
+    onStart: () => store.temporal.getState().pause(),
     onMove: (drag, e) => {
       const current = drag.type === "columns" ? e.clientX : e.clientY;
       const delta = current - drag.startPx;
-      const track = useGridStore
-        .getState()
-        [drag.type].find((t) => t.id === drag.id);
+      const track = currentTrack(drag);
       if (!track) return;
       const newValue = resizeTrackValue(
         { ...track, value: drag.startValue },
@@ -52,7 +63,7 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
     },
     onDrop: (drag) => {
       const final = trackValue(drag);
-      const { resume } = useGridStore.temporal.getState();
+      const { resume } = store.temporal.getState();
       if (final === undefined || final === drag.startValue) {
         resume();
         return;
@@ -61,7 +72,7 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
       // Changes made while paused don't reach the 500ms undo grouping, so
       // break the group on both sides: the resize must not merge into the
       // edit before it, and the next edit must not merge into the resize.
-      const { breakUndoGroup } = useGridStore.getState();
+      const { breakUndoGroup } = store.getState();
       updateTrack(drag.type, drag.id, { value: drag.startValue });
       breakUndoGroup();
       resume();
@@ -74,7 +85,7 @@ export default function ResizeHandles({ gridRef }: ResizeHandlesProps) {
       if (value !== undefined && value !== drag.startValue) {
         updateTrack(drag.type, drag.id, { value: drag.startValue });
       }
-      useGridStore.temporal.getState().resume();
+      store.temporal.getState().resume();
     },
   });
 

@@ -1,15 +1,17 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { useGridStore } from "../../src/store/gridStore";
+import { useGridPage } from "../../src/store/pages";
+import { gridRoot } from "../fixtures/pages";
 
+/** The grid page (selection, actions) with its root's fields on top. */
 function getState() {
-  return useGridStore.getState();
+  return { ...useGridPage.getState(), ...gridRoot() };
 }
 
 function act(fn: () => void) {
   fn();
 }
 
-describe("gridStore", () => {
+describe("grid page", () => {
   describe("initial state", () => {
     it("starts with 3 columns of 1fr", () => {
       const { columns } = getState();
@@ -201,11 +203,11 @@ describe("gridStore", () => {
       expect(getState().items[0].color).toBeTruthy();
     });
 
-    it("updateItem updates specific properties", () => {
+    it("updateGridItem updates specific properties", () => {
       act(() => getState().addItem());
       const id = getState().items[0].id;
       act(() =>
-        getState().updateItem(id, { gridColumnEnd: 3, label: "Header" }),
+        getState().updateGridItem(id, { gridColumnEnd: 3, label: "Header" }),
       );
       const item = getState().items.find((i) => i.id === id)!;
       expect(item.gridColumnEnd).toBe(3);
@@ -293,10 +295,10 @@ describe("gridStore", () => {
       /** Steps recorded by `fn`, with undo grouping out of the way. */
       const stepsAdded = (fn: () => void) => {
         // History is capped at 50 steps, so start from empty.
-        useGridStore.temporal.getState().clear();
+        useGridPage.temporal.getState().clear();
         vi.advanceTimersByTime(1000);
         fn();
-        return useGridStore.temporal.getState().pastStates.length;
+        return useGridPage.temporal.getState().pastStates.length;
       };
 
       it("setGap({ row: -0 }) when the row gap is 0 records no undo step", () => {
@@ -317,7 +319,7 @@ describe("gridStore", () => {
       });
     });
 
-    describe("updateItem line numbers", () => {
+    describe("updateGridItem line numbers", () => {
       // Rule (same as the reload repair): lines are at least 1, a reversed
       // span is swapped, and an empty span is widened to one track.
       const addItem = () => {
@@ -336,14 +338,14 @@ describe("gridStore", () => {
 
       it("widens an empty column span (end equal to start) to one track", () => {
         const id = addItem(); // 1 / 2
-        act(() => getState().updateItem(id, { gridColumnEnd: 1 }));
+        act(() => getState().updateGridItem(id, { gridColumnEnd: 1 }));
         expect(spanOf(id)).toEqual([1, 2, 1, 2]);
       });
 
       it("swaps a reversed row span", () => {
         const id = addItem();
         act(() =>
-          getState().updateItem(id, { gridRowStart: 4, gridRowEnd: 2 }),
+          getState().updateGridItem(id, { gridRowStart: 4, gridRowEnd: 2 }),
         );
         expect(spanOf(id)).toEqual([1, 2, 2, 4]);
       });
@@ -351,24 +353,27 @@ describe("gridStore", () => {
       it("raises line 0 or a negative line to 1", () => {
         const id = addItem();
         act(() =>
-          getState().updateItem(id, { gridColumnStart: 0, gridColumnEnd: 3 }),
+          getState().updateGridItem(id, {
+            gridColumnStart: 0,
+            gridColumnEnd: 3,
+          }),
         );
         act(() =>
-          getState().updateItem(id, { gridRowStart: -2, gridRowEnd: -1 }),
+          getState().updateGridItem(id, { gridRowStart: -2, gridRowEnd: -1 }),
         );
         expect(spanOf(id)).toEqual([1, 3, 1, 2]);
       });
 
       it("rounds a fractional line to an integer", () => {
         const id = addItem();
-        act(() => getState().updateItem(id, { gridColumnEnd: 2.6 }));
+        act(() => getState().updateGridItem(id, { gridColumnEnd: 2.6 }));
         expect(spanOf(id)).toEqual([1, 3, 1, 2]);
       });
 
       it("ignores a non-finite line and keeps the current one", () => {
         const id = addItem();
         act(() =>
-          getState().updateItem(id, {
+          getState().updateGridItem(id, {
             gridColumnEnd: NaN,
             gridRowEnd: Infinity,
           }),
@@ -379,7 +384,7 @@ describe("gridStore", () => {
       it("keeps a valid span unchanged", () => {
         const id = addItem();
         act(() =>
-          getState().updateItem(id, {
+          getState().updateGridItem(id, {
             gridColumnStart: 2,
             gridColumnEnd: 4,
             gridRowStart: 3,

@@ -1,15 +1,15 @@
 import { useRef } from "react";
-import { useFlexStore } from "../../store/flexStore";
+import { useEditor, useFlexContainer } from "../../store/editor";
 import { ItemRow } from "../ui/ItemRow";
 import { SectionHeader } from "../ui/SectionHeader";
 import ItemEditor from "./ItemEditor";
 
 export default function FlexItemList() {
-  const items = useFlexStore((s) => s.items);
-  const selectedItemId = useFlexStore((s) => s.selectedItemId);
-  const selectItem = useFlexStore((s) => s.selectItem);
-  const addItem = useFlexStore((s) => s.addItem);
-  const removeItem = useFlexStore((s) => s.removeItem);
+  const items = useFlexContainer((c) => c.items);
+  const selectedItemId = useEditor((s) => s.selectedItemId);
+  const selectItem = useEditor((s) => s.selectItem);
+  const addItem = useEditor((s) => s.addItem);
+  const removeItem = useEditor((s) => s.removeItem);
   const addRef = useRef<HTMLButtonElement>(null);
 
   // Undo can leave the selection pointing at an item that no longer exists.

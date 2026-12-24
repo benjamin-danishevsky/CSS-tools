@@ -1,31 +1,17 @@
 import { useStore } from "zustand";
-import { useFlexStore } from "../../store/flexStore";
-import { useGridStore } from "../../store/gridStore";
-import { useModeStore } from "../../store/modeStore";
+import { useActivePageStore, useEditor } from "../../store/editor";
 import { useTheme } from "../../lib/useTheme";
 import ModeSwitch from "./ModeSwitch";
 import PresetMenu from "./PresetMenu";
 
 export default function Toolbar() {
-  const isFlex = useModeStore((s) => s.mode === "flex");
-
-  // Both stores are subscribed unconditionally (rules of hooks), then the
-  // active mode's actions and history flags are picked.
-  const grid = {
-    reset: useGridStore((s) => s.reset),
-    undo: useGridStore((s) => s.undo),
-    redo: useGridStore((s) => s.redo),
-    canUndo: useStore(useGridStore.temporal, (s) => s.pastStates.length > 0),
-    canRedo: useStore(useGridStore.temporal, (s) => s.futureStates.length > 0),
-  };
-  const flex = {
-    reset: useFlexStore((s) => s.reset),
-    undo: useFlexStore((s) => s.undo),
-    redo: useFlexStore((s) => s.redo),
-    canUndo: useStore(useFlexStore.temporal, (s) => s.pastStates.length > 0),
-    canRedo: useStore(useFlexStore.temporal, (s) => s.futureStates.length > 0),
-  };
-  const { reset, undo, redo, canUndo, canRedo } = isFlex ? flex : grid;
+  // Undo, redo and reset act on the active mode's page.
+  const store = useActivePageStore();
+  const reset = useEditor((s) => s.reset);
+  const undo = useEditor((s) => s.undo);
+  const redo = useEditor((s) => s.redo);
+  const canUndo = useStore(store.temporal, (s) => s.pastStates.length > 0);
+  const canRedo = useStore(store.temporal, (s) => s.futureStates.length > 0);
   const { isDark, toggle } = useTheme();
 
   return (

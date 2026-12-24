@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import Canvas from "../../src/components/Canvas/Canvas";
-import { useGridStore } from "../../src/store/gridStore";
+import { useGridPage } from "../../src/store/pages";
+import { gridRoot } from "../fixtures/pages";
 
 describe("Canvas", () => {
   it("renders a grid container element", () => {
@@ -31,17 +32,17 @@ describe("Canvas", () => {
   });
 
   it("renders grid items when present in store", () => {
-    useGridStore.getState().addItem();
-    useGridStore.getState().addItem();
+    useGridPage.getState().addItem();
+    useGridPage.getState().addItem();
     render(<Canvas />);
     const items = screen.getAllByTestId(/^grid-item-/);
     expect(items).toHaveLength(2);
   });
 
   it("positions grid items via inline grid-column and grid-row", () => {
-    useGridStore.getState().addItem();
-    const itemId = useGridStore.getState().items[0].id;
-    useGridStore.getState().updateItem(itemId, {
+    useGridPage.getState().addItem();
+    const itemId = gridRoot().items[0].id;
+    useGridPage.getState().updateGridItem(itemId, {
       gridColumnStart: 1,
       gridColumnEnd: 3,
       gridRowStart: 2,
@@ -54,21 +55,21 @@ describe("Canvas", () => {
   });
 
   it("shows item label text", () => {
-    useGridStore.getState().addItem();
+    useGridPage.getState().addItem();
     render(<Canvas />);
     expect(screen.getByText("Item 1")).toBeInTheDocument();
   });
 
   it("shows item grid position info", () => {
-    useGridStore.getState().addItem();
+    useGridPage.getState().addItem();
     render(<Canvas />);
     expect(screen.getByText(/col 1\/2/)).toBeInTheDocument();
     expect(screen.getByText(/row 1\/2/)).toBeInTheDocument();
   });
 
   it("applies item background color", () => {
-    useGridStore.getState().addItem();
-    const item = useGridStore.getState().items[0];
+    useGridPage.getState().addItem();
+    const item = gridRoot().items[0];
     render(<Canvas />);
     const itemEl = screen.getByTestId(`grid-item-${item.id}`) as HTMLElement;
     expect(itemEl.style.backgroundColor).toBeTruthy();
@@ -82,17 +83,17 @@ describe("Canvas", () => {
   });
 
   it("selects an item when clicked", async () => {
-    useGridStore.getState().addItem();
-    const item = useGridStore.getState().items[0];
+    useGridPage.getState().addItem();
+    const item = gridRoot().items[0];
     render(<Canvas />);
     const itemEl = screen.getByTestId(`grid-item-${item.id}`);
     await userEvent.click(itemEl);
-    expect(useGridStore.getState().selectedItemId).toBe(item.id);
+    expect(useGridPage.getState().selectedItemId).toBe(item.id);
   });
 
   it("reflects updated track definitions", () => {
-    const colId = useGridStore.getState().columns[0].id;
-    useGridStore.getState().updateTrack("columns", colId, {
+    const colId = gridRoot().columns[0].id;
+    useGridPage.getState().updateTrack("columns", colId, {
       value: 200,
       unit: "px",
     });

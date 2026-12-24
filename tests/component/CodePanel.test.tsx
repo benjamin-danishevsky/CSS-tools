@@ -3,9 +3,9 @@ import { Profiler } from "react";
 import { render, screen, act } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import CodePanel from "../../src/components/CodePanel/CodePanel";
-import { useGridStore } from "../../src/store/gridStore";
-import { useFlexStore } from "../../src/store/flexStore";
 import { useModeStore } from "../../src/store/modeStore";
+import { useFlexPage, useGridPage } from "../../src/store/pages";
+import { gridRoot } from "../fixtures/pages";
 
 let writeText: ReturnType<typeof vi.fn>;
 
@@ -31,7 +31,7 @@ describe("CodePanel", () => {
     expect(output.textContent).toContain("grid-template-columns: 1fr 1fr 1fr;");
 
     act(() => {
-      useGridStore.getState().addColumn();
+      useGridPage.getState().addColumn();
     });
 
     expect(output.textContent).toContain(
@@ -89,7 +89,7 @@ describe("CodePanel", () => {
   });
 
   it("switches to the HTML tab and shows HTML output", async () => {
-    useGridStore.getState().addItem();
+    useGridPage.getState().addItem();
     render(<CodePanel />);
     await userEvent.click(screen.getByRole("tab", { name: "html" }));
     const output = screen.getByTestId("code-output");
@@ -98,7 +98,7 @@ describe("CodePanel", () => {
   });
 
   it("copies the HTML when on the HTML tab", async () => {
-    useGridStore.getState().addItem();
+    useGridPage.getState().addItem();
     render(<CodePanel />);
     await userEvent.click(screen.getByRole("tab", { name: "html" }));
     await userEvent.click(screen.getByRole("button", { name: "Copy HTML" }));
@@ -123,7 +123,7 @@ describe("CodePanel", () => {
     expect(output.textContent).toContain("3 equal columns");
 
     act(() => {
-      useGridStore.getState().addColumn();
+      useGridPage.getState().addColumn();
     });
 
     expect(output.textContent).toContain("4 equal columns");
@@ -155,15 +155,15 @@ describe("CodePanel — render scope", () => {
   }
 
   it("does not re-render when a grid item is selected", () => {
-    useGridStore.getState().addItem();
-    const id = useGridStore.getState().items[0].id;
+    useGridPage.getState().addItem();
+    const id = gridRoot().items[0].id;
     const onRender = renderCounted();
 
     act(() => {
-      useGridStore.getState().selectItem(id);
+      useGridPage.getState().selectItem(id);
     });
     act(() => {
-      useGridStore.getState().selectItem(null);
+      useGridPage.getState().selectItem(null);
     });
 
     expect(onRender).not.toHaveBeenCalled();
@@ -173,10 +173,10 @@ describe("CodePanel — render scope", () => {
     const onRender = renderCounted();
 
     act(() => {
-      useFlexStore.getState().addItem();
+      useFlexPage.getState().addItem();
     });
     act(() => {
-      useFlexStore.getState().setGap({ row: 40 });
+      useFlexPage.getState().setGap({ row: 40 });
     });
 
     expect(onRender).not.toHaveBeenCalled();
@@ -187,7 +187,7 @@ describe("CodePanel — render scope", () => {
     const onRender = renderCounted();
 
     act(() => {
-      useGridStore.getState().addColumn();
+      useGridPage.getState().addColumn();
     });
 
     expect(onRender).not.toHaveBeenCalled();
@@ -197,7 +197,7 @@ describe("CodePanel — render scope", () => {
     const onRender = renderCounted();
 
     act(() => {
-      useGridStore.getState().addColumn();
+      useGridPage.getState().addColumn();
     });
 
     expect(onRender).toHaveBeenCalled();
@@ -213,7 +213,7 @@ describe("CodePanel — render scope", () => {
     expect(output.textContent).toContain("display: flex;");
 
     act(() => {
-      useFlexStore.getState().setGap({ row: 40, column: 40 });
+      useFlexPage.getState().setGap({ row: 40, column: 40 });
     });
 
     expect(output.textContent).toContain("gap: 40px;");

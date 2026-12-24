@@ -1,11 +1,18 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import FlexSidebar from "../../src/components/FlexSidebar";
-import { useFlexStore } from "../../src/store/flexStore";
+import { useFlexPage } from "../../src/store/pages";
+import { flexRoot } from "../fixtures/pages";
+import { useModeStore } from "../../src/store/modeStore";
 import { GLOSSARY } from "../../src/lib/glossary";
 
-const state = () => useFlexStore.getState();
+// The page (selection, actions) with its root container's fields on top.
+const state = () => ({ ...useFlexPage.getState(), ...flexRoot() });
+
+// The flex components show the active page, so switch to it.
+beforeEach(() => useModeStore.getState().setMode("flex"));
+
 const labels = () => state().items.map((item) => item.label);
 const button = (name: string) => screen.getByRole("button", { name });
 const spin = (name: string) => screen.getByRole("spinbutton", { name });
@@ -270,7 +277,7 @@ describe("FlexSidebar", () => {
     it("turns reordering off while any item has an order value", async () => {
       const user = setup();
       await selectRow(user, "Item 2");
-      act(() => state().updateItem(state().items[2].id, { order: 1 }));
+      act(() => state().updateFlexItem(state().items[2].id, { order: 1 }));
       expect(button("Move earlier")).toBeDisabled();
       expect(button("Move later")).toBeDisabled();
       expect(button("Move later")).toHaveAccessibleDescription(
@@ -326,7 +333,7 @@ describe("FlexSidebar polish", () => {
       expect(scroll).toHaveBeenCalledTimes(2);
 
       // Editing the selected item must not scroll again.
-      act(() => state().updateItem(state().items[1].id, { grow: 2 }));
+      act(() => state().updateFlexItem(state().items[1].id, { grow: 2 }));
       expect(scroll).toHaveBeenCalledTimes(2);
     } finally {
       delete (Element.prototype as Partial<Element>).scrollIntoView;

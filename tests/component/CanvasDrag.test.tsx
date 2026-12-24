@@ -7,7 +7,8 @@ import {
   act,
 } from "@testing-library/react";
 import Canvas from "../../src/components/Canvas/Canvas";
-import { useGridStore } from "../../src/store/gridStore";
+import { useGridPage } from "../../src/store/pages";
+import { gridRoot } from "../fixtures/pages";
 
 describe("Canvas — track resize", () => {
   it("renders a column resize handle per column", () => {
@@ -35,7 +36,7 @@ describe("Canvas — track resize", () => {
   });
 
   it("resizes an fr column by dragging its boundary", () => {
-    const colId = useGridStore.getState().columns[0].id;
+    const colId = gridRoot().columns[0].id;
     render(<Canvas />);
     const handle = screen.getByTestId(`col-resize-${colId}`);
 
@@ -44,11 +45,11 @@ describe("Canvas — track resize", () => {
     fireEvent.pointerUp(handle, { clientX: 150, clientY: 0, pointerId: 1 });
 
     // 1fr + 50px / 50 = 2fr
-    expect(useGridStore.getState().columns[0].value).toBe(2);
+    expect(gridRoot().columns[0].value).toBe(2);
   });
 
   it("resizes a row by dragging its boundary", () => {
-    const rowId = useGridStore.getState().rows[0].id;
+    const rowId = gridRoot().rows[0].id;
     render(<Canvas />);
     const handle = screen.getByTestId(`row-resize-${rowId}`);
 
@@ -57,7 +58,7 @@ describe("Canvas — track resize", () => {
     fireEvent.pointerUp(handle, { clientX: 0, clientY: 200, pointerId: 1 });
 
     // 1fr + 100px / 50 = 3fr
-    expect(useGridStore.getState().rows[0].value).toBe(3);
+    expect(gridRoot().rows[0].value).toBe(3);
   });
 });
 
@@ -84,8 +85,8 @@ describe("Canvas — item drag-to-place", () => {
   }
 
   it("moves an item to the cell it is dropped on", () => {
-    useGridStore.getState().addItem();
-    const item = useGridStore.getState().items[0];
+    useGridPage.getState().addItem();
+    const item = gridRoot().items[0];
     render(<Canvas />);
     mockCellRects();
 
@@ -95,7 +96,7 @@ describe("Canvas — item drag-to-place", () => {
     fireEvent.pointerMove(itemEl, { clientX: 150, clientY: 150, pointerId: 1 });
     fireEvent.pointerUp(itemEl, { clientX: 150, clientY: 150, pointerId: 1 });
 
-    const updated = useGridStore.getState().items[0];
+    const updated = gridRoot().items[0];
     expect(updated.gridColumnStart).toBe(2);
     expect(updated.gridColumnEnd).toBe(3);
     expect(updated.gridRowStart).toBe(2);
@@ -103,8 +104,8 @@ describe("Canvas — item drag-to-place", () => {
   });
 
   it("shows a drag preview while dragging", () => {
-    useGridStore.getState().addItem();
-    const item = useGridStore.getState().items[0];
+    useGridPage.getState().addItem();
+    const item = gridRoot().items[0];
     render(<Canvas />);
     mockCellRects();
 
@@ -138,8 +139,8 @@ describe("Canvas — drag cancel and guards", () => {
   }
 
   function setupItem() {
-    useGridStore.getState().addItem();
-    const item = useGridStore.getState().items[0];
+    useGridPage.getState().addItem();
+    const item = gridRoot().items[0];
     render(<Canvas />);
     mockCellRects();
     const itemEl = screen.getByTestId(`grid-item-${item.id}`);
@@ -147,7 +148,7 @@ describe("Canvas — drag cancel and guards", () => {
   }
 
   function expectAtOrigin() {
-    const after = useGridStore.getState().items[0];
+    const after = gridRoot().items[0];
     expect(after.gridColumnStart).toBe(1);
     expect(after.gridColumnEnd).toBe(2);
     expect(after.gridRowStart).toBe(1);
@@ -176,7 +177,7 @@ describe("Canvas — drag cancel and guards", () => {
   });
 
   it("pointercancel on a column handle restores the original width", () => {
-    const colId = useGridStore.getState().columns[0].id;
+    const colId = gridRoot().columns[0].id;
     render(<Canvas />);
     const handle = screen.getByTestId(`col-resize-${colId}`);
 
@@ -187,13 +188,13 @@ describe("Canvas — drag cancel and guards", () => {
       button: 0,
     });
     fireEvent.pointerMove(handle, { clientX: 150, clientY: 0, pointerId: 1 });
-    expect(useGridStore.getState().columns[0].value).toBe(2);
+    expect(gridRoot().columns[0].value).toBe(2);
 
     fireEvent.pointerCancel(handle, { pointerId: 1 });
-    expect(useGridStore.getState().columns[0].value).toBe(1);
+    expect(gridRoot().columns[0].value).toBe(1);
 
     fireEvent.pointerMove(handle, { clientX: 250, clientY: 0, pointerId: 1 });
-    expect(useGridStore.getState().columns[0].value).toBe(1);
+    expect(gridRoot().columns[0].value).toBe(1);
   });
 
   it("Escape during an item drag cancels it and keeps the item in place", () => {
@@ -215,7 +216,7 @@ describe("Canvas — drag cancel and guards", () => {
   });
 
   it("Escape during a row resize restores the original height", () => {
-    const rowId = useGridStore.getState().rows[0].id;
+    const rowId = gridRoot().rows[0].id;
     render(<Canvas />);
     const handle = screen.getByTestId(`row-resize-${rowId}`);
 
@@ -226,13 +227,13 @@ describe("Canvas — drag cancel and guards", () => {
       button: 0,
     });
     fireEvent.pointerMove(handle, { clientX: 0, clientY: 200, pointerId: 1 });
-    expect(useGridStore.getState().rows[0].value).toBe(3);
+    expect(gridRoot().rows[0].value).toBe(3);
 
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(useGridStore.getState().rows[0].value).toBe(1);
+    expect(gridRoot().rows[0].value).toBe(1);
 
     fireEvent.pointerMove(handle, { clientX: 0, clientY: 300, pointerId: 1 });
-    expect(useGridStore.getState().rows[0].value).toBe(1);
+    expect(gridRoot().rows[0].value).toBe(1);
   });
 
   it("a right-button press does not start an item drag", () => {
@@ -250,7 +251,7 @@ describe("Canvas — drag cancel and guards", () => {
   });
 
   it("a right-button press on a resize handle does not resize", () => {
-    const colId = useGridStore.getState().columns[0].id;
+    const colId = gridRoot().columns[0].id;
     render(<Canvas />);
     const handle = screen.getByTestId(`col-resize-${colId}`);
 
@@ -261,13 +262,13 @@ describe("Canvas — drag cancel and guards", () => {
       button: 2,
     });
     fireEvent.pointerMove(handle, { clientX: 150, clientY: 0, pointerId: 1 });
-    expect(useGridStore.getState().columns[0].value).toBe(1);
+    expect(gridRoot().columns[0].value).toBe(1);
   });
 
   it("clicking an item selects it exactly once", () => {
-    const original = useGridStore.getState().selectItem;
+    const original = useGridPage.getState().selectItem;
     const spy = vi.fn(original);
-    useGridStore.setState({ selectItem: spy });
+    useGridPage.setState({ selectItem: spy });
     try {
       const { item, itemEl } = setupItem();
       fireEvent.pointerDown(itemEl, {
@@ -280,9 +281,9 @@ describe("Canvas — drag cancel and guards", () => {
       fireEvent.click(itemEl);
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(item.id);
-      expect(useGridStore.getState().selectedItemId).toBe(item.id);
+      expect(useGridPage.getState().selectedItemId).toBe(item.id);
     } finally {
-      useGridStore.setState({ selectItem: original });
+      useGridPage.setState({ selectItem: original });
     }
   });
 });
@@ -304,10 +305,10 @@ describe("Canvas — track resize undo history", () => {
     vi.useRealTimers();
   });
 
-  const steps = () => useGridStore.temporal.getState().pastStates.length;
+  const steps = () => useGridPage.temporal.getState().pastStates.length;
 
   function columnHandle() {
-    const colId = useGridStore.getState().columns[0].id;
+    const colId = gridRoot().columns[0].id;
     render(<Canvas />);
     const handle = screen.getByTestId(`col-resize-${colId}`);
     return handle;
@@ -335,13 +336,13 @@ describe("Canvas — track resize undo history", () => {
     fireEvent.pointerUp(handle, { clientX: 200, clientY: 0, pointerId: 1 });
 
     // 1fr + 100px / 50 = 3fr
-    expect(useGridStore.getState().columns[0].value).toBe(3);
+    expect(gridRoot().columns[0].value).toBe(3);
     expect(steps()).toBe(before + 1);
   });
 
   it("a quick resize right after another edit is its own undo step", () => {
     const handle = columnHandle();
-    act(() => useGridStore.getState().setGap({ row: 24 }));
+    act(() => useGridPage.getState().setGap({ row: 24 }));
     const before = steps();
 
     // Whole resize well inside the 500ms grouping window of the gap edit
@@ -355,9 +356,9 @@ describe("Canvas — track resize undo history", () => {
     fireEvent.pointerUp(handle, { clientX: 150, clientY: 0, pointerId: 1 });
 
     expect(steps()).toBe(before + 1);
-    act(() => useGridStore.getState().undo());
-    expect(useGridStore.getState().columns[0].value).toBe(1);
-    expect(useGridStore.getState().gap.row).toBe(24);
+    act(() => useGridPage.getState().undo());
+    expect(gridRoot().columns[0].value).toBe(1);
+    expect(gridRoot().gap.row).toBe(24);
   });
 
   it("an edit right after a resize is not merged into the resize", () => {
@@ -372,7 +373,7 @@ describe("Canvas — track resize undo history", () => {
     fireEvent.pointerUp(handle, { clientX: 150, clientY: 0, pointerId: 1 });
     const before = steps();
 
-    act(() => useGridStore.getState().setGap({ row: 24 }));
+    act(() => useGridPage.getState().setGap({ row: 24 }));
 
     expect(steps()).toBe(before + 1);
   });
@@ -382,8 +383,8 @@ describe("Canvas — track resize undo history", () => {
     slowResize(handle);
     fireEvent.pointerUp(handle, { clientX: 200, clientY: 0, pointerId: 1 });
 
-    act(() => useGridStore.getState().undo());
-    expect(useGridStore.getState().columns[0].value).toBe(1);
+    act(() => useGridPage.getState().undo());
+    expect(gridRoot().columns[0].value).toBe(1);
   });
 
   it("Escape mid-resize leaves no undo step and the starting size", () => {
@@ -393,7 +394,7 @@ describe("Canvas — track resize undo history", () => {
     slowResize(handle);
     fireEvent.keyDown(document, { key: "Escape" });
 
-    expect(useGridStore.getState().columns[0].value).toBe(1);
+    expect(gridRoot().columns[0].value).toBe(1);
     expect(steps()).toBe(before);
   });
 
@@ -404,7 +405,7 @@ describe("Canvas — track resize undo history", () => {
     slowResize(handle);
     fireEvent.pointerCancel(handle, { pointerId: 1 });
 
-    expect(useGridStore.getState().columns[0].value).toBe(1);
+    expect(gridRoot().columns[0].value).toBe(1);
     expect(steps()).toBe(before);
   });
 
@@ -417,7 +418,7 @@ describe("Canvas — track resize undo history", () => {
     fireEvent.pointerMove(handle, { clientX: 100, clientY: 0, pointerId: 1 });
     fireEvent.pointerUp(handle, { clientX: 100, clientY: 0, pointerId: 1 });
 
-    expect(useGridStore.getState().columns[0].value).toBe(1);
+    expect(gridRoot().columns[0].value).toBe(1);
     expect(steps()).toBe(before);
   });
 
@@ -426,15 +427,15 @@ describe("Canvas — track resize undo history", () => {
     slowResize(handle);
     cleanup();
 
-    expect(useGridStore.getState().columns[0].value).toBe(1);
+    expect(gridRoot().columns[0].value).toBe(1);
     const before = steps();
     vi.advanceTimersByTime(PAUSE_MS);
-    useGridStore.getState().addColumn();
+    useGridPage.getState().addColumn();
     expect(steps()).toBe(before + 1);
   });
 
   it("a second pointer on another handle cannot start a resize mid-drag", () => {
-    const [a, b] = useGridStore.getState().columns;
+    const [a, b] = gridRoot().columns;
     render(<Canvas />);
     const handleA = screen.getByTestId(`col-resize-${a.id}`);
     const handleB = screen.getByTestId(`col-resize-${b.id}`);
@@ -458,8 +459,8 @@ describe("Canvas — track resize undo history", () => {
     fireEvent.pointerUp(handleA, { clientX: 150, clientY: 0, pointerId: 1 });
     fireEvent.pointerUp(handleB, { clientX: 400, clientY: 0, pointerId: 2 });
 
-    expect(useGridStore.getState().columns[0].value).toBe(2);
-    expect(useGridStore.getState().columns[1].value).toBe(b.value);
+    expect(gridRoot().columns[0].value).toBe(2);
+    expect(gridRoot().columns[1].value).toBe(b.value);
     expect(steps()).toBe(before + 1);
   });
 });
