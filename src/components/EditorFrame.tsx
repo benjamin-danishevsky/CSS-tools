@@ -1,10 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { itemDisplayLabel } from "../lib/pageOutput";
 import { focusWasLost } from "../lib/focus";
 import { findRootItem } from "../lib/tree";
 import { isPointerDragActive } from "../lib/usePointerDrag";
-import { useActiveContainer, useEditor } from "../store/editor";
-import type { ContainerKind } from "../types/layout";
+import { useActiveContainer, useEditor, useRoot } from "../store/editor";
+import { useModeStore } from "../store/modeStore";
+import type { Container, ContainerKind } from "../types/layout";
+import ActualSizeView from "./ActualSizeView";
 import Canvas from "./Canvas";
 import ErrorBoundary from "./ErrorBoundary";
 import FlexCanvas from "./FlexCanvas";
@@ -31,6 +33,14 @@ function isTextEntry(target: EventTarget | null): boolean {
 
 const BAR_BUTTON =
   "rounded-md px-2.5 py-1 text-xs font-medium transition hover:brightness-95";
+
+/** Both sidebars are this wide; the hidden page render leaves room for one. */
+const SIDEBAR_WIDTH = 280;
+
+interface Size {
+  width: number;
+  height: number;
+}
 
 const EMPTY_CHOICES: { kind: ContainerKind; hint: string }[] = [
   { kind: "grid", hint: "Rows and columns" },
@@ -102,7 +112,37 @@ function EmptyState({ itemId, label }: { itemId: string; label: string }) {
   );
 }
 
-function Breadcrumb({ label }: { label: string }) {
+/** The canvas area while Actual size is on; empty until the first measure. */
+function ActualSizeCanvas({
+  size,
+  label,
+  inner,
+}: {
+  size: Size | null;
+  label: string;
+  inner: Container | null;
+}) {
+  if (!size || !inner) return <section className="canvas-surface flex-1" />;
+  return (
+    <ActualSizeView
+      container={inner}
+      label={label}
+      width={size.width}
+      height={size.height}
+    />
+  );
+}
+
+function Breadcrumb({
+  label,
+  actualSize,
+  onToggleActualSize,
+}: {
+  label: string;
+  /** Whether the Actual size view is on; undefined hides its button. */
+  actualSize?: boolean;
+  onToggleActualSize: () => void;
+}) {
   const exitItem = useEditor((s) => s.exitItem);
   const currentRef = useRef<HTMLSpanElement>(null);
 
@@ -145,6 +185,23 @@ function Breadcrumb({ label }: { label: string }) {
         {label}
       </span>
       <div className="ml-auto flex items-center gap-2">
+        {actualSize !== undefined && (
+          <button
+            type="button"
+            aria-pressed={actualSize}
+            onClick={onToggleActualSize}
+            className={`${BAR_BUTTON} ${
+              actualSize
+                ? "bg-[var(--color-accent-bg)]"
+                : "bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-border)]"
+            }`}
+            style={{
+              color: actualSize ? "var(--color-accent)" : "var(--color-text)",
+            }}
+          >
+            Actual size
+          </button>
+        )}
         <button
           type="button"
           onClick={() => exitItem()}
@@ -171,7 +228,63 @@ export default function EditorFrame() {
       : findRootItem(s.root, s.editingItemId),
   );
   const exitItem = useEditor((s) => s.exitItem);
-  const kind = useActiveContainer()?.kind;
+  const active = useActiveContainer();
+  const kind = active?.kind;
+  const root = useRoot();
+  const mode = useModeStore((s) => s.mode);
+
+  // Actual size: on/off, the item's last measured page-level size, and what
+  // that measurement was taken for (the page, and the window-resize count).
+  const [actualSize, setActualSize] = useState(false);
+  const [size, setSize] = useState<Size | null>(null);
+  const [measuredFor, setMeasuredFor] = useState<{
+    root: Container;
+    resizes: number;
+  } | null>(null);
+  const [resizes, setResizes] = useState(0);
+  const layerRef = useRef<HTMLDivElement>(null);
+
+  // A new view level (exit, enter, an undo jump, a page switch) turns it off.
+  const viewKey = `${mode}:${editingItemId ?? ""}`;
+  const [shownViewKey, setShownViewKey] = useState(viewKey);
+  if (shownViewKey !== viewKey) {
+    setShownViewKey(viewKey);
+    setActualSize(false);
+    setSize(null);
+    setMeasuredFor(null);
+  }
+
+  const showActualSize = actualSize && item?.inner !== undefined;
+  // Measured fresh each time it turns on, and again after a window resize or
+  // a change to the page while it is on.
+  const measuring =
+    showActualSize &&
+    (measuredFor?.root !== root || measuredFor.resizes !== resizes);
+
+  function toggleActualSize() {
+    setActualSize(!actualSize);
+    setSize(null);
+    setMeasuredFor(null);
+  }
+
+  useEffect(() => {
+    if (!actualSize) return;
+    const onResize = () => setResizes((n) => n + 1);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [actualSize]);
+
+  // Read the entered item's box from the hidden page render, then drop it.
+  // Runs before paint, so the hidden layer is never on screen for a frame.
+  useLayoutEffect(() => {
+    if (!measuring) return;
+    const target = Array.from(
+      layerRef.current?.querySelectorAll<HTMLElement>("[data-item-id]") ?? [],
+    ).find((el) => el.dataset.itemId === editingItemId);
+    const box = target?.getBoundingClientRect();
+    setSize({ width: box?.width ?? 0, height: box?.height ?? 0 });
+    setMeasuredFor({ root, resizes });
+  }, [measuring, editingItemId, root, resizes]);
 
   // Escape leaves the item, unless something else used it (a drag, a menu,
   // a tip) or it was typed into a field.
@@ -203,9 +316,14 @@ export default function EditorFrame() {
   const level = editingItemId ?? "page";
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
       {item && (
-        <Breadcrumb key={item.id} label={itemDisplayLabel(item.label)} />
+        <Breadcrumb
+          key={item.id}
+          label={itemDisplayLabel(item.label)}
+          actualSize={item.inner ? actualSize : undefined}
+          onToggleActualSize={toggleActualSize}
+        />
       )}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {item && !item.inner ? (
@@ -213,19 +331,50 @@ export default function EditorFrame() {
         ) : kind === "grid" ? (
           <>
             <Sidebar />
-            <ErrorBoundary key={`grid-canvas-${level}`} name="canvas">
-              <Canvas />
-            </ErrorBoundary>
+            {showActualSize && item ? (
+              <ActualSizeCanvas size={size} label={item.label} inner={active} />
+            ) : (
+              <ErrorBoundary key={`grid-canvas-${level}`} name="canvas">
+                <Canvas />
+              </ErrorBoundary>
+            )}
           </>
         ) : kind === "flex" ? (
           <>
             <FlexSidebar />
-            <ErrorBoundary key={`flex-canvas-${level}`} name="canvas">
-              <FlexCanvas />
-            </ErrorBoundary>
+            {showActualSize && item ? (
+              <ActualSizeCanvas size={size} label={item.label} inner={active} />
+            ) : (
+              <ErrorBoundary key={`flex-canvas-${level}`} name="canvas">
+                <FlexCanvas />
+              </ErrorBoundary>
+            )}
           </>
         ) : null}
       </div>
+      {measuring && (
+        // Over the whole editor area, breadcrumb included, so the page
+        // canvas gets the size it has at page level.
+        <div
+          ref={layerRef}
+          data-testid="actual-size-measure"
+          aria-hidden="true"
+          className="flex"
+          style={{
+            position: "absolute",
+            inset: 0,
+            visibility: "hidden",
+            pointerEvents: "none",
+          }}
+        >
+          <div style={{ width: SIDEBAR_WIDTH, flexShrink: 0 }} />
+          {root.kind === "grid" ? (
+            <Canvas staticRoot />
+          ) : (
+            <FlexCanvas staticRoot />
+          )}
+        </div>
+      )}
     </div>
   );
 }

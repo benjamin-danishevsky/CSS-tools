@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from "react";
-import { useEditor, useFlexContainer } from "../../store/editor";
+import { useActiveContainer, useEditor, useRoot } from "../../store/editor";
 import { findDropIndex, type ItemRect } from "../../lib/flexDragMath";
 import {
   containerItemChrome,
@@ -20,8 +20,22 @@ interface ItemDrag {
   target: number | null;
 }
 
-export default function FlexCanvas() {
-  const container = useFlexContainer((c) => c);
+/**
+ * The flex canvas for the active container. With `staticRoot` it instead
+ * draws the page's root, inert and hidden from assistive tech, so the
+ * Actual size view can measure an item at its page-level size.
+ */
+export default function FlexCanvas({
+  staticRoot = false,
+}: {
+  staticRoot?: boolean;
+}) {
+  const active = useActiveContainer();
+  const root = useRoot();
+  const container = staticRoot ? root : active;
+  if (container?.kind !== "flex") {
+    throw new Error("FlexCanvas: the shown container is not flex");
+  }
   const { items } = container;
   const selectedItemId = useEditor((s) => s.selectedItemId);
   const selectItem = useEditor((s) => s.selectItem);
@@ -106,7 +120,10 @@ export default function FlexCanvas() {
   }
 
   return (
-    <section className="canvas-surface flex flex-1 flex-col overflow-auto p-6">
+    <section
+      aria-hidden={staticRoot || undefined}
+      className="canvas-surface flex flex-1 flex-col overflow-auto p-6"
+    >
       {!draggable && (
         <p
           data-testid="flex-reorder-off"
@@ -118,7 +135,7 @@ export default function FlexCanvas() {
       )}
       <div
         ref={containerRef}
-        data-testid="flex-container"
+        data-testid={staticRoot ? undefined : "flex-container"}
         className="flex-1"
         style={{
           ...flexContainerStyle(container),
@@ -137,10 +154,39 @@ export default function FlexCanvas() {
         )}
 
         {items.map((item, index) => {
-          const isSelected = item.id === selectedItemId;
-          const isTarget = dropTarget === index;
-          const isDragged = draggedId === item.id;
+          const isSelected = !staticRoot && item.id === selectedItemId;
+          const isTarget = !staticRoot && dropTarget === index;
+          const isDragged = !staticRoot && draggedId === item.id;
           const { inner } = item;
+          if (staticRoot) {
+            // Same box as below, with no handlers, focus or selection.
+            const Tag = inner ? "div" : "button";
+            return (
+              <Tag
+                key={item.id}
+                data-item-id={item.id}
+                tabIndex={-1}
+                {...(Tag === "button" && { type: "button" as const })}
+                className={inner ? undefined : "text-[13px] font-semibold"}
+                style={{
+                  ...flexItemPlacement(item),
+                  ...(inner
+                    ? {
+                        ...containerStyle(inner),
+                        ...containerItemChrome(false),
+                        ...emptyContainerMinSize(inner),
+                      }
+                    : plainItemChrome(item.color, false, "flex")),
+                }}
+              >
+                {inner ? (
+                  <ContainerContent item={item} inner={inner} />
+                ) : (
+                  item.label
+                )}
+              </Tag>
+            );
+          }
           const props = {
             "data-testid": "flex-item",
             "data-index": index,

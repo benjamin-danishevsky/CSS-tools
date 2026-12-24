@@ -1,8 +1,10 @@
-import { useGridContainer } from "../../store/editor";
 import { trackToString } from "../../lib/gridParser";
+import type { GridContainer } from "../../types/layout";
 
 interface TrackLabelsProps {
   axis: "columns" | "rows";
+  /** The grid the canvas shows: the active container, or the page root. */
+  container: GridContainer;
 }
 
 /**
@@ -10,9 +12,9 @@ interface TrackLabelsProps {
  * and gap as the grid so each label lines up with its column (above) or row
  * (beside).
  */
-export default function TrackLabels({ axis }: TrackLabelsProps) {
-  const tracks = useGridContainer((c) => c[axis]);
-  const gap = useGridContainer((c) => c.gap);
+export default function TrackLabels({ axis, container }: TrackLabelsProps) {
+  const tracks = container[axis];
+  const { gap } = container;
   const template = tracks.map(trackToString).join(" ");
 
   if (axis === "columns") {

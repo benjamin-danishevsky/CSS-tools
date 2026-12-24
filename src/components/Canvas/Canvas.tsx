@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useEditor, useGridContainer } from "../../store/editor";
+import { useActiveContainer, useEditor, useRoot } from "../../store/editor";
 import {
   containerItemChrome,
   containerStyle,
@@ -36,8 +36,22 @@ interface ItemDrag {
   target: Preview | null;
 }
 
-export default function Canvas() {
-  const container = useGridContainer((c) => c);
+/**
+ * The grid canvas for the active container. With `staticRoot` it instead
+ * draws the page's root, inert and hidden from assistive tech, so the
+ * Actual size view can measure an item at its page-level size.
+ */
+export default function Canvas({
+  staticRoot = false,
+}: {
+  staticRoot?: boolean;
+}) {
+  const active = useActiveContainer();
+  const root = useRoot();
+  const container = staticRoot ? root : active;
+  if (container?.kind !== "grid") {
+    throw new Error("Canvas: the shown container is not a grid");
+  }
   const { columns, rows, items } = container;
   const selectedItemId = useEditor((s) => s.selectedItemId);
   const selectItem = useEditor((s) => s.selectItem);
@@ -167,7 +181,10 @@ export default function Canvas() {
   }
 
   return (
-    <section className="canvas-surface flex flex-1 items-center justify-center overflow-auto p-6">
+    <section
+      aria-hidden={staticRoot || undefined}
+      className="canvas-surface flex flex-1 items-center justify-center overflow-auto p-6"
+    >
       <div
         className="h-full w-full"
         style={{
@@ -180,12 +197,12 @@ export default function Canvas() {
         {/* corner spacer */}
         <div />
 
-        <TrackLabels axis="columns" />
-        <TrackLabels axis="rows" />
+        <TrackLabels axis="columns" container={container} />
+        <TrackLabels axis="rows" container={container} />
 
         <div
           ref={gridRef}
-          data-testid="grid-container"
+          data-testid={staticRoot ? undefined : "grid-container"}
           className="h-full w-full"
           style={{
             ...gridContainerStyle(container),
@@ -196,27 +213,33 @@ export default function Canvas() {
           {cells}
 
           {items.map((item) => {
-            const isSelected = item.id === selectedItemId;
+            const isSelected = !staticRoot && item.id === selectedItemId;
             const { inner } = item;
+            const interaction = staticRoot
+              ? {}
+              : {
+                  "data-testid": `grid-item-${item.id}`,
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-pressed": isSelected,
+                  title: atPageLevel ? ENTER_HINT : undefined,
+                  onClick: () => selectItem(item.id),
+                  onDoubleClick: () => onItemDoubleClick(item.id),
+                  onKeyDown: (e: React.KeyboardEvent) =>
+                    onItemKeyDown(e, item.id),
+                  onPointerDown: itemDrag.onPointerDown((e) =>
+                    startItemDrag(e, item),
+                  ),
+                  onPointerMove: itemDrag.onPointerMove,
+                  onPointerUp: itemDrag.onPointerUp,
+                  onPointerCancel: itemDrag.onPointerCancel,
+                  onLostPointerCapture: itemDrag.onLostPointerCapture,
+                };
             return (
               <div
                 key={item.id}
-                data-testid={`grid-item-${item.id}`}
                 data-item-id={item.id}
-                role="button"
-                tabIndex={0}
-                aria-pressed={isSelected}
-                title={atPageLevel ? ENTER_HINT : undefined}
-                onClick={() => selectItem(item.id)}
-                onDoubleClick={() => onItemDoubleClick(item.id)}
-                onKeyDown={(e) => onItemKeyDown(e, item.id)}
-                onPointerDown={itemDrag.onPointerDown((e) =>
-                  startItemDrag(e, item),
-                )}
-                onPointerMove={itemDrag.onPointerMove}
-                onPointerUp={itemDrag.onPointerUp}
-                onPointerCancel={itemDrag.onPointerCancel}
-                onLostPointerCapture={itemDrag.onLostPointerCapture}
+                {...interaction}
                 // A container item gets no layout classes: they would align
                 // its inner items differently from the exported CSS.
                 // `!` beats the inline `outline` that marks the selection, so
@@ -264,9 +287,9 @@ export default function Canvas() {
             );
           })}
 
-          <ResizeHandles gridRef={gridRef} />
+          {!staticRoot && <ResizeHandles gridRef={gridRef} />}
 
-          {preview && (
+          {!staticRoot && preview && (
             <div
               data-testid="drag-preview"
               style={{
