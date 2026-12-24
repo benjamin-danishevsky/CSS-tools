@@ -80,22 +80,3 @@ export type FlexPresetKey =
   | "flex-card-wrap"
   | "flex-sidebar"
   | "flex-equal-columns";
-
-interface FlexActions {
-  setContainer: <K extends FlexContainerProperty>(
-    property: K,
-    value: FlexState[K],
-  ) => void;
-  setGap: (gap: Partial<FlexState["gap"]>) => void;
-  addItem: () => void;
-  updateItem: (id: string, update: Partial<Omit<FlexItem, "id">>) => void;
-  removeItem: (id: string) => void;
-  moveItem: (fromIndex: number, toIndex: number) => void;
-  selectItem: (id: string | null) => void;
-  reset: () => void;
-  loadPreset: (preset: FlexPresetKey) => void;
-  undo: () => void;
-  redo: () => void;
-}
-
-export type FlexStore = FlexState & FlexActions;

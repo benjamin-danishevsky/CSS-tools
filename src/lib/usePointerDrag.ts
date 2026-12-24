@@ -45,6 +45,18 @@ interface Active<T> {
   pointerId: number;
 }
 
+/** How many drags are in progress, across every component using the hook. */
+let activeDrags = 0;
+
+/**
+ * True while any pointer drag is in progress. A window keydown listener
+ * registered before the drag started runs before the drag's own Escape
+ * listener, so it cannot rely on `defaultPrevented` alone.
+ */
+export function isPointerDragActive(): boolean {
+  return activeDrags > 0;
+}
+
 function capture(element: Element, pointerId: number) {
   try {
     element.setPointerCapture?.(pointerId);
@@ -85,6 +97,7 @@ export function usePointerDrag<T>(
     const current = active.current;
     if (!current) return null;
     active.current = null;
+    activeDrags -= 1;
     release(current.element, current.pointerId);
     if (!unmounting) setIsDragging(false);
     return current;
@@ -96,11 +109,14 @@ export function usePointerDrag<T>(
   }, [finish]);
 
   // Escape abandons the drag. Listening on window also catches keydowns
-  // dispatched on document, which bubble up to it.
+  // dispatched on document, which bubble up to it. The drag claims the key
+  // (preventDefault), so other Escape handlers can tell it was used.
   useEffect(() => {
     if (!isDragging) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") cancel();
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      cancel();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -130,6 +146,7 @@ export function usePointerDrag<T>(
         if (value === null) return;
         const element = e.currentTarget;
         active.current = { data: value, element, pointerId: e.pointerId };
+        activeDrags += 1;
         setIsDragging(true);
         capture(element, e.pointerId);
         latest.current.onStart?.(value, e);

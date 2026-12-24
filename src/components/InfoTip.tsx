@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { GLOSSARY, type TermKey } from "../lib/glossary";
 import GlossaryVisual from "./GlossaryVisual";
@@ -57,6 +57,20 @@ export default function InfoTip({ termKey }: { termKey: TermKey }) {
     setCoords(null);
   }
 
+  // However it was opened (hover or focus), an open tip claims Escape, so
+  // Escape closes only the tip.
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setOpen(false);
+      setCoords(null);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   return (
     <span className="inline-flex align-middle">
       <button
@@ -69,9 +83,6 @@ export default function InfoTip({ termKey }: { termKey: TermKey }) {
         onMouseLeave={close}
         onFocus={() => setOpen(true)}
         onBlur={close}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") close();
-        }}
         className="flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold leading-none transition-colors"
         style={{
           backgroundColor: "var(--color-bg-tertiary)",

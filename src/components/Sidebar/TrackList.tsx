@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useGridStore } from "../../store/gridStore";
+import { useEditor, useGridContainer } from "../../store/editor";
 import { TRACK_UNITS } from "../../types/grid";
 import type { TrackDefinition } from "../../types/grid";
 import { SectionHeader } from "../ui/SectionHeader";
@@ -11,12 +11,12 @@ interface TrackListProps {
 }
 
 export default function TrackList({ type }: TrackListProps) {
-  const tracks = useGridStore((s) => s[type]);
-  const updateTrack = useGridStore((s) => s.updateTrack);
-  const addTrack = useGridStore((s) =>
+  const tracks = useGridContainer((c) => c[type]);
+  const updateTrack = useEditor((s) => s.updateTrack);
+  const addTrack = useEditor((s) =>
     type === "columns" ? s.addColumn : s.addRow,
   );
-  const removeTrack = useGridStore((s) =>
+  const removeTrack = useEditor((s) =>
     type === "columns" ? s.removeColumn : s.removeRow,
   );
 

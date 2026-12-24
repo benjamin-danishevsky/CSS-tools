@@ -1,10 +1,16 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { useFlexStore, isFlexLayout } from "../../src/store/flexStore";
-import { useGridStore } from "../../src/store/gridStore";
+import { useFlexPage, useGridPage } from "../../src/store/pages";
+import type { PageStoreApi } from "../../src/store/pageStore";
+import { isFlexLayout } from "../../src/lib/layoutPersistence";
 import { ITEM_COLORS } from "../../src/lib/itemColors";
 import type { FlexPresetKey } from "../../src/types/flex";
+import type { FlexContainer } from "../../src/types/layout";
+import { gridRoot } from "../fixtures/pages";
 
-const STORAGE_KEY = "css-tools-flex-layout";
+/** Where the flex page is saved. */
+const STORAGE_KEY = "css-tools-flex-page";
+/** Where the old flex store saved its layout; read once, as a migration. */
+const LEGACY_KEY = "css-tools-flex-layout";
 
 const PRESET_KEYS: FlexPresetKey[] = [
   "flex-navbar",
@@ -14,8 +20,14 @@ const PRESET_KEYS: FlexPresetKey[] = [
   "flex-equal-columns",
 ];
 
-const state = () => useFlexStore.getState();
-const history = () => useFlexStore.temporal.getState();
+/** The page (selection, actions) with its root container's fields on top. */
+function withRoot(store: PageStoreApi) {
+  const page = store.getState();
+  return { ...page, ...(page.root as FlexContainer) };
+}
+
+const state = () => withRoot(useFlexPage);
+const history = () => useFlexPage.temporal.getState();
 const labels = () => state().items.map((i) => i.label);
 
 const savedItem = {
@@ -38,7 +50,7 @@ const savedLayout = {
   items: [savedItem],
 };
 
-describe("flexStore initial state", () => {
+describe("flex page initial state", () => {
   it("initial state has 3 items with flex 0 1 auto", () => {
     expect(state()).toMatchObject({
       direction: "row",
@@ -64,7 +76,7 @@ describe("flexStore initial state", () => {
   });
 });
 
-describe("flexStore actions", () => {
+describe("flex page actions", () => {
   it('addItem appends "Item 4"', () => {
     state().addItem();
     expect(state().items).toHaveLength(4);
@@ -86,15 +98,15 @@ describe("flexStore actions", () => {
     expect(state().alignItems).toBe("baseline");
   });
 
-  it("updateItem stores the label as given", () => {
+  it("updateFlexItem stores the label as given", () => {
     const { id } = state().items[0];
-    state().updateItem(id, { label: "  " });
+    state().updateFlexItem(id, { label: "  " });
     expect(state().items[0].label).toBe("  ");
   });
 
-  it("updateItem clamps negative and NaN", () => {
+  it("updateFlexItem clamps negative and NaN", () => {
     const { id } = state().items[0];
-    state().updateItem(id, {
+    state().updateFlexItem(id, {
       grow: -2,
       shrink: NaN,
       basis: { value: -10, unit: "px" },
@@ -106,9 +118,9 @@ describe("flexStore actions", () => {
     });
   });
 
-  it("updateItem turns infinite values into 0", () => {
+  it("updateFlexItem turns infinite values into 0", () => {
     const { id } = state().items[0];
-    state().updateItem(id, {
+    state().updateFlexItem(id, {
       grow: Infinity,
       basis: { value: Infinity, unit: "%" },
       order: Infinity,
@@ -120,28 +132,28 @@ describe("flexStore actions", () => {
     });
   });
 
-  it("updateItem truncates order but keeps negatives", () => {
+  it("updateFlexItem truncates order but keeps negatives", () => {
     const { id } = state().items[0];
-    state().updateItem(id, { order: -1.7 });
+    state().updateFlexItem(id, { order: -1.7 });
     expect(state().items[0].order).toBe(-1);
-    state().updateItem(id, { order: -0.5 });
+    state().updateFlexItem(id, { order: -0.5 });
     expect(Object.is(state().items[0].order, 0)).toBe(true);
-    state().updateItem(id, { order: NaN });
+    state().updateFlexItem(id, { order: NaN });
     expect(state().items[0].order).toBe(0);
   });
 
-  it("updateItem can set and clear alignSelf", () => {
+  it("updateFlexItem can set and clear alignSelf", () => {
     const { id } = state().items[0];
-    state().updateItem(id, { alignSelf: "center" });
+    state().updateFlexItem(id, { alignSelf: "center" });
     expect(state().items[0].alignSelf).toBe("center");
-    state().updateItem(id, { alignSelf: undefined });
+    state().updateFlexItem(id, { alignSelf: undefined });
     expect(state().items[0].alignSelf).toBeUndefined();
   });
 
-  it("updateItem that changes nothing adds no undo step", () => {
+  it("updateFlexItem that changes nothing adds no undo step", () => {
     const { id } = state().items[0];
-    state().updateItem("missing", { grow: 2 });
-    state().updateItem(id, {
+    state().updateFlexItem("missing", { grow: 2 });
+    state().updateFlexItem(id, {
       grow: -3,
       shrink: 1,
       basis: { value: 0, unit: "auto" },
@@ -150,7 +162,7 @@ describe("flexStore actions", () => {
   });
 
   it("clearing an unset alignSelf adds no undo step", () => {
-    state().updateItem(state().items[0].id, { alignSelf: undefined });
+    state().updateFlexItem(state().items[0].id, { alignSelf: undefined });
     expect(history().pastStates).toHaveLength(0);
   });
 
@@ -239,7 +251,7 @@ describe("flexStore actions", () => {
   });
 });
 
-describe("flexStore presets", () => {
+describe("flex page presets", () => {
   it('loadPreset("flex-card-wrap")', () => {
     state().selectItem(state().items[0].id);
     state().loadPreset("flex-card-wrap");
@@ -346,16 +358,27 @@ describe("isFlexLayout", () => {
   });
 });
 
-describe("flexStore saving", () => {
+describe("flex page saving", () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
+  /**
+   * A fresh flex page. `saved` is put where the old flex store saved its
+   * layout: the page reads it once, with the same repair rules.
+   */
   async function load(saved?: string) {
-    if (saved !== undefined) localStorage.setItem(STORAGE_KEY, saved);
+    if (saved !== undefined) localStorage.setItem(LEGACY_KEY, saved);
     vi.resetModules();
-    const module = await import("../../src/store/flexStore");
-    return module.useFlexStore;
+    const { useFlexPage: store } = await import("../../src/store/pages");
+    const { persist } = store as unknown as {
+      persist: { hasHydrated(): boolean };
+    };
+    return {
+      getState: () => withRoot(store),
+      temporal: store.temporal,
+      persist,
+    };
   }
 
   const seed = (layout: object) =>
@@ -367,14 +390,15 @@ describe("flexStore saving", () => {
     store.getState().addItem();
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
     expect(saved.version).toBe(1);
-    expect(saved.state.items).toHaveLength(4);
-    expect(Object.keys(saved.state).sort()).toEqual(
-      Object.keys(savedLayout).sort(),
+    expect(saved.state.root.items).toHaveLength(4);
+    expect(Object.keys(saved.state.root).sort()).toEqual(
+      ["kind", ...Object.keys(savedLayout)].sort(),
     );
   });
 
   const savedItemCount = (): number =>
-    JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null").state.items.length;
+    JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null").state.root.items
+      .length;
 
   it("undo is saved", async () => {
     const store = await load();
@@ -503,10 +527,10 @@ describe("flexStore saving", () => {
   });
 });
 
-describe("flexStore isolation", () => {
-  it("flex store is independent of grid store", () => {
-    useGridStore.getState().addItem();
+describe("flex page isolation", () => {
+  it("flex page is independent of grid page", () => {
+    useGridPage.getState().addItem();
     state().undo();
-    expect(useGridStore.getState().items).toHaveLength(1);
+    expect(gridRoot().items).toHaveLength(1);
   });
 });

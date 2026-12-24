@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import Canvas from "../../src/components/Canvas/Canvas";
-import { useGridStore } from "../../src/store/gridStore";
+import { useGridPage } from "../../src/store/pages";
+import { gridRoot } from "../fixtures/pages";
 
 describe("Canvas — track size labels", () => {
   it("renders a size label for each column", () => {
@@ -19,10 +20,10 @@ describe("Canvas — track size labels", () => {
   });
 
   it("updates the column label when its track changes", () => {
-    const colId = useGridStore.getState().columns[0].id;
+    const colId = gridRoot().columns[0].id;
     render(<Canvas />);
     act(() => {
-      useGridStore.getState().updateTrack("columns", colId, {
+      useGridPage.getState().updateTrack("columns", colId, {
         value: 200,
         unit: "px",
       });
@@ -32,10 +33,10 @@ describe("Canvas — track size labels", () => {
   });
 
   it("shows 'auto' for auto tracks", () => {
-    const rowId = useGridStore.getState().rows[0].id;
+    const rowId = gridRoot().rows[0].id;
     render(<Canvas />);
     act(() => {
-      useGridStore.getState().updateTrack("rows", rowId, { unit: "auto" });
+      useGridPage.getState().updateTrack("rows", rowId, { unit: "auto" });
     });
     const [label] = screen.getAllByTitle(/^Row: /);
     expect(label.textContent).toBe("auto");

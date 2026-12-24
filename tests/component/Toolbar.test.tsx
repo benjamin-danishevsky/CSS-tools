@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import Toolbar from "../../src/components/Toolbar/Toolbar";
-import { useGridStore } from "../../src/store/gridStore";
+import { useGridPage } from "../../src/store/pages";
+import { gridRoot } from "../fixtures/pages";
 
 beforeEach(() => {
   document.documentElement.classList.remove("dark");
@@ -19,13 +20,13 @@ describe("Toolbar", () => {
   describe("reset", () => {
     it("resets the grid to the default 3x3", async () => {
       act(() => {
-        useGridStore.getState().addColumn();
-        useGridStore.getState().addItem();
+        useGridPage.getState().addColumn();
+        useGridPage.getState().addItem();
       });
       render(<Toolbar />);
       await userEvent.click(screen.getByRole("button", { name: "Reset" }));
-      expect(useGridStore.getState().columns).toHaveLength(3);
-      expect(useGridStore.getState().items).toHaveLength(0);
+      expect(gridRoot().columns).toHaveLength(3);
+      expect(gridRoot().items).toHaveLength(0);
     });
   });
 
@@ -36,8 +37,8 @@ describe("Toolbar", () => {
       await userEvent.click(
         screen.getByRole("menuitem", { name: "Holy Grail" }),
       );
-      expect(useGridStore.getState().columns).toHaveLength(3);
-      expect(useGridStore.getState().items).toHaveLength(5);
+      expect(gridRoot().columns).toHaveLength(3);
+      expect(gridRoot().items).toHaveLength(5);
     });
 
     it("loads the Dashboard preset from the presets menu", async () => {
@@ -46,15 +47,15 @@ describe("Toolbar", () => {
       await userEvent.click(
         screen.getByRole("menuitem", { name: "Dashboard" }),
       );
-      expect(useGridStore.getState().columns).toHaveLength(4);
-      expect(useGridStore.getState().items.length).toBeGreaterThan(0);
+      expect(gridRoot().columns).toHaveLength(4);
+      expect(gridRoot().items.length).toBeGreaterThan(0);
     });
 
     it("loads the Gallery preset from the presets menu", async () => {
       render(<Toolbar />);
       await userEvent.click(screen.getByRole("button", { name: "Presets" }));
       await userEvent.click(screen.getByRole("menuitem", { name: "Gallery" }));
-      expect(useGridStore.getState().items).toHaveLength(6);
+      expect(gridRoot().items).toHaveLength(6);
     });
 
     it("loads a newly added preset (Kanban) from the presets menu", async () => {
@@ -63,8 +64,8 @@ describe("Toolbar", () => {
       await userEvent.click(
         screen.getByRole("menuitem", { name: "Kanban Board" }),
       );
-      expect(useGridStore.getState().columns).toHaveLength(3);
-      expect(useGridStore.getState().items).toHaveLength(3);
+      expect(gridRoot().columns).toHaveLength(3);
+      expect(gridRoot().items).toHaveLength(3);
     });
   });
 
@@ -77,7 +78,7 @@ describe("Toolbar", () => {
     it("enables undo after a change", async () => {
       render(<Toolbar />);
       act(() => {
-        useGridStore.getState().addColumn();
+        useGridPage.getState().addColumn();
       });
       expect(screen.getByRole("button", { name: "Undo" })).not.toBeDisabled();
     });
@@ -85,11 +86,11 @@ describe("Toolbar", () => {
     it("undoes the last change when clicked", async () => {
       render(<Toolbar />);
       act(() => {
-        useGridStore.getState().addColumn();
+        useGridPage.getState().addColumn();
       });
-      expect(useGridStore.getState().columns).toHaveLength(4);
+      expect(gridRoot().columns).toHaveLength(4);
       await userEvent.click(screen.getByRole("button", { name: "Undo" }));
-      expect(useGridStore.getState().columns).toHaveLength(3);
+      expect(gridRoot().columns).toHaveLength(3);
     });
 
     it("disables redo when there is no future", () => {
@@ -100,12 +101,12 @@ describe("Toolbar", () => {
     it("redoes an undone change when clicked", async () => {
       render(<Toolbar />);
       act(() => {
-        useGridStore.getState().addColumn();
+        useGridPage.getState().addColumn();
       });
       await userEvent.click(screen.getByRole("button", { name: "Undo" }));
-      expect(useGridStore.getState().columns).toHaveLength(3);
+      expect(gridRoot().columns).toHaveLength(3);
       await userEvent.click(screen.getByRole("button", { name: "Redo" }));
-      expect(useGridStore.getState().columns).toHaveLength(4);
+      expect(gridRoot().columns).toHaveLength(4);
     });
   });
 

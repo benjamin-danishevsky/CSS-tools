@@ -1,23 +1,24 @@
-import type { GridState } from "../types/grid";
+import type { GridItem, GridState } from "../types/grid";
+import type { GridContainer } from "../types/layout";
 import { sizeToCSS } from "./formatSize";
 
-export function generateCSS(state: GridState): string {
-  const lines: string[] = [];
-
-  lines.push(".container {");
-  lines.push("  display: grid;");
+/** The `.container` declarations of a grid, one `  prop: value;` per line. */
+export function gridContainerDeclarations(
+  c: Omit<GridContainer, "kind" | "items">,
+): string[] {
+  const lines: string[] = ["  display: grid;"];
   // An empty track list has no valid value; leaving the line out gives an
   // implicit grid, which is valid CSS.
-  if (state.columns.length > 0) {
+  if (c.columns.length > 0) {
     lines.push(
-      `  grid-template-columns: ${state.columns.map(sizeToCSS).join(" ")};`,
+      `  grid-template-columns: ${c.columns.map(sizeToCSS).join(" ")};`,
     );
   }
-  if (state.rows.length > 0) {
-    lines.push(`  grid-template-rows: ${state.rows.map(sizeToCSS).join(" ")};`);
+  if (c.rows.length > 0) {
+    lines.push(`  grid-template-rows: ${c.rows.map(sizeToCSS).join(" ")};`);
   }
 
-  const areas = state.gridTemplateAreas;
+  const areas = c.gridTemplateAreas;
   if (areas) {
     lines.push("  grid-template-areas:");
     areas.forEach((row, i) => {
@@ -26,44 +27,56 @@ export function generateCSS(state: GridState): string {
     });
   }
 
-  if (state.gap.row === state.gap.column) {
-    lines.push(`  gap: ${state.gap.row}px;`);
+  if (c.gap.row === c.gap.column) {
+    lines.push(`  gap: ${c.gap.row}px;`);
   } else {
-    lines.push(`  row-gap: ${state.gap.row}px;`);
-    lines.push(`  column-gap: ${state.gap.column}px;`);
+    lines.push(`  row-gap: ${c.gap.row}px;`);
+    lines.push(`  column-gap: ${c.gap.column}px;`);
   }
 
-  if (state.justifyItems !== "stretch") {
-    lines.push(`  justify-items: ${state.justifyItems};`);
+  if (c.justifyItems !== "stretch") {
+    lines.push(`  justify-items: ${c.justifyItems};`);
   }
-  if (state.alignItems !== "stretch") {
-    lines.push(`  align-items: ${state.alignItems};`);
+  if (c.alignItems !== "stretch") {
+    lines.push(`  align-items: ${c.alignItems};`);
   }
-  if (state.justifyContent !== "stretch") {
-    lines.push(`  justify-content: ${state.justifyContent};`);
+  if (c.justifyContent !== "stretch") {
+    lines.push(`  justify-content: ${c.justifyContent};`);
   }
-  if (state.alignContent !== "stretch") {
-    lines.push(`  align-content: ${state.alignContent};`);
+  if (c.alignContent !== "stretch") {
+    lines.push(`  align-content: ${c.alignContent};`);
   }
 
-  lines.push("}");
+  return lines;
+}
+
+/** The declarations that place one item on a grid. */
+export function gridItemDeclarations(item: GridItem): string[] {
+  const lines: string[] = [
+    `  grid-column: ${item.gridColumnStart} / ${item.gridColumnEnd};`,
+    `  grid-row: ${item.gridRowStart} / ${item.gridRowEnd};`,
+  ];
+
+  if (item.justifySelf) {
+    lines.push(`  justify-self: ${item.justifySelf};`);
+  }
+  if (item.alignSelf) {
+    lines.push(`  align-self: ${item.alignSelf};`);
+  }
+
+  return lines;
+}
+
+export function generateCSS(state: GridState): string {
+  const lines: string[] = [
+    ".container {",
+    ...gridContainerDeclarations(state),
+    "}",
+  ];
 
   state.items.forEach((item, index) => {
     lines.push("");
-    lines.push(`.item-${index + 1} {`);
-    lines.push(
-      `  grid-column: ${item.gridColumnStart} / ${item.gridColumnEnd};`,
-    );
-    lines.push(`  grid-row: ${item.gridRowStart} / ${item.gridRowEnd};`);
-
-    if (item.justifySelf) {
-      lines.push(`  justify-self: ${item.justifySelf};`);
-    }
-    if (item.alignSelf) {
-      lines.push(`  align-self: ${item.alignSelf};`);
-    }
-
-    lines.push("}");
+    lines.push(`.item-${index + 1} {`, ...gridItemDeclarations(item), "}");
   });
 
   return lines.join("\n");

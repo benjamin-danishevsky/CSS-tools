@@ -1,37 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { useFlexStore } from "../../store/flexStore";
-import { useGridStore } from "../../store/gridStore";
-import { useModeStore } from "../../store/modeStore";
-import type { FlexPresetKey } from "../../types/flex";
-import type { PresetKey } from "../../types/grid";
-
-const PRESETS: { key: PresetKey; label: string }[] = [
-  { key: "holy-grail", label: "Holy Grail" },
-  { key: "app-shell", label: "App Shell" },
-  { key: "dashboard", label: "Dashboard" },
-  { key: "blog", label: "Blog / Article" },
-  { key: "split-screen", label: "Split Screen" },
-  { key: "hero-landing", label: "Hero Landing" },
-  { key: "pricing", label: "Pricing Table" },
-  { key: "kanban", label: "Kanban Board" },
-  { key: "gallery", label: "Gallery" },
-];
-
-const FLEX_PRESETS: { key: FlexPresetKey; label: string }[] = [
-  { key: "flex-navbar", label: "Navbar" },
-  { key: "flex-centered", label: "Centered" },
-  { key: "flex-card-wrap", label: "Card Wrap" },
-  { key: "flex-sidebar", label: "Sidebar + Main" },
-  { key: "flex-equal-columns", label: "Equal Columns" },
-];
+import { FLEX_PRESET_OPTIONS, GRID_PRESET_OPTIONS } from "../../lib/presets";
+import { useActiveContainer, useEditor } from "../../store/editor";
 
 export default function PresetMenu() {
-  const isFlex = useModeStore((s) => s.mode === "flex");
-  const loadGridPreset = useGridStore((s) => s.loadPreset);
-  const loadFlexPreset = useFlexStore((s) => s.loadPreset);
-  const presets = isFlex
-    ? FLEX_PRESETS.map((p) => ({ ...p, load: () => loadFlexPreset(p.key) }))
-    : PRESETS.map((p) => ({ ...p, load: () => loadGridPreset(p.key) }));
+  const container = useActiveContainer();
+  const isFlex = container?.kind === "flex";
+  // In an entered item with no inner layout there is nothing to load into.
+  const disabled = container === null;
+  const loadPreset = useEditor((s) => s.loadPreset);
+  const presets = (isFlex ? FLEX_PRESET_OPTIONS : GRID_PRESET_OPTIONS).map(
+    (p) => ({ ...p, load: () => loadPreset(p.key) }),
+  );
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -82,6 +61,8 @@ export default function PresetMenu() {
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        // Claim the key, so Escape closes only the menu.
+        e.preventDefault();
         setOpen(false);
         triggerRef.current?.focus();
       }
@@ -101,11 +82,13 @@ export default function PresetMenu() {
         data-testid="presets-btn"
         aria-haspopup="menu"
         aria-expanded={open}
+        disabled={disabled}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+        className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-40"
         style={{
           backgroundColor: "var(--color-accent-bg)",
           color: "var(--color-accent)",
+          cursor: disabled ? "not-allowed" : undefined,
         }}
       >
         Presets
@@ -114,7 +97,7 @@ export default function PresetMenu() {
         </span>
       </button>
 
-      {open && (
+      {open && !disabled && (
         <div
           role="menu"
           data-testid="presets-menu"

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { useFlexStore } from "../../store/flexStore";
+import { useEditor, useFlexContainer } from "../../store/editor";
 import {
   FLEX_ALIGN_CONTENT_VALUES,
   FLEX_ALIGN_ITEMS_VALUES,
@@ -43,8 +43,14 @@ function ContainerSelect<K extends FlexContainerProperty>({
   disabled,
   hint,
 }: ContainerSelectProps<K>) {
-  const value = useFlexStore((s) => s[property]);
-  const setContainer = useFlexStore((s) => s.setContainer);
+  const value = useFlexContainer((c): FlexState[K] => {
+    // Widened in two steps: TypeScript cannot index the container by a
+    // generic K directly.
+    const settings: Pick<FlexState, FlexContainerProperty> = c;
+    const narrowed: Pick<FlexState, K> = settings;
+    return narrowed[property];
+  });
+  const setContainer = useEditor((s) => s.setContainer);
 
   return (
     <Select
@@ -61,9 +67,9 @@ function ContainerSelect<K extends FlexContainerProperty>({
 }
 
 export default function FlexContainerControls() {
-  const wrap = useFlexStore((s) => s.wrap);
-  const gap = useFlexStore((s) => s.gap);
-  const setGap = useFlexStore((s) => s.setGap);
+  const wrap = useFlexContainer((c) => c.wrap);
+  const gap = useFlexContainer((c) => c.gap);
+  const setGap = useEditor((s) => s.setGap);
   const gapRowId = useId();
   const gapColumnId = useId();
   const nowrap = wrap === "nowrap";

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import PresetMenu from "../../src/components/Toolbar/PresetMenu";
-import { useGridStore } from "../../src/store/gridStore";
+import { gridRoot } from "../fixtures/pages";
 
 const ALL_PRESETS = [
   "Holy Grail",
@@ -54,7 +54,7 @@ describe("PresetMenu", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "App Shell" }));
 
     // Store reflects the app-shell preset (2 columns).
-    expect(useGridStore.getState().columns).toHaveLength(2);
+    expect(gridRoot().columns).toHaveLength(2);
     // Menu closed.
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });

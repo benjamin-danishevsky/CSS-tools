@@ -1,6 +1,7 @@
 /**
  * Small checks for data of unknown shape, such as a layout parsed from
- * `localStorage`. Shared by the grid and flex stores.
+ * `localStorage`. Shared by the saved-page loader, the container operations
+ * and the Select control.
  */
 
 /** True for any non-null object (arrays included). */

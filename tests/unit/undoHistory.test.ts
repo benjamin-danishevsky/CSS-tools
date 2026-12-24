@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { useGridStore } from "../../src/store/gridStore";
-import { useFlexStore } from "../../src/store/flexStore";
+import { useFlexPage, useGridPage } from "../../src/store/pages";
+import type { PageStoreApi } from "../../src/store/pageStore";
+import { gridRoot } from "../fixtures/pages";
 
 // Undo rules (agreed 2026-12-23):
 // - selecting an item is never an undo step;
@@ -10,8 +11,14 @@ import { useFlexStore } from "../../src/store/flexStore";
 
 const GROUP_MS = 500;
 
-function stepsOf(store: typeof useGridStore | typeof useFlexStore): number {
+function stepsOf(store: PageStoreApi): number {
   return store.temporal.getState().pastStates.length;
+}
+
+/** The page (selection, actions) with its root container's fields on top. */
+function withRoot(store: PageStoreApi) {
+  const page = store.getState();
+  return { ...page, ...page.root };
 }
 
 beforeEach(() => {
@@ -25,10 +32,10 @@ afterEach(() => {
 });
 
 describe.each([
-  ["grid", useGridStore],
-  ["flex", useFlexStore],
-] as const)("%s store undo history", (_name, store) => {
-  const get = () => store.getState();
+  ["grid", useGridPage],
+  ["flex", useFlexPage],
+] as const)("%s page undo history", (_name, store) => {
+  const get = () => withRoot(store);
 
   it("does not record selecting an item", () => {
     get().addItem();
@@ -113,28 +120,28 @@ describe.each([
 });
 
 describe("loading the same preset twice", () => {
-  it("adds no second step in the grid store", () => {
-    useGridStore.getState().loadPreset("dashboard");
+  it("adds no second step in the grid page", () => {
+    useGridPage.getState().loadPreset("dashboard");
     vi.advanceTimersByTime(GROUP_MS * 2);
-    const before = stepsOf(useGridStore);
-    useGridStore.getState().loadPreset("dashboard");
-    expect(stepsOf(useGridStore)).toBe(before);
+    const before = stepsOf(useGridPage);
+    useGridPage.getState().loadPreset("dashboard");
+    expect(stepsOf(useGridPage)).toBe(before);
   });
 
-  it("adds no second step in the flex store", () => {
-    useFlexStore.getState().loadPreset("flex-card-wrap");
+  it("adds no second step in the flex page", () => {
+    useFlexPage.getState().loadPreset("flex-card-wrap");
     vi.advanceTimersByTime(GROUP_MS * 2);
-    const before = stepsOf(useFlexStore);
-    useFlexStore.getState().loadPreset("flex-card-wrap");
-    expect(stepsOf(useFlexStore)).toBe(before);
+    const before = stepsOf(useFlexPage);
+    useFlexPage.getState().loadPreset("flex-card-wrap");
+    expect(stepsOf(useFlexPage)).toBe(before);
   });
 
   it("still records switching to a different preset", () => {
-    useGridStore.getState().loadPreset("dashboard");
-    useGridStore.getState().loadPreset("kanban");
-    expect(stepsOf(useGridStore)).toBe(2);
-    useGridStore.getState().undo();
-    expect(useGridStore.getState().items.map((i) => i.label)).toContain(
+    useGridPage.getState().loadPreset("dashboard");
+    useGridPage.getState().loadPreset("kanban");
+    expect(stepsOf(useGridPage)).toBe(2);
+    useGridPage.getState().undo();
+    expect(gridRoot().items.map((i) => i.label)).toContain(
       "Stats",
     );
   });
@@ -142,34 +149,32 @@ describe("loading the same preset twice", () => {
 
 describe("first edit after a saved layout is restored on page load", () => {
   it.each([
-    ["grid", "../../src/store/gridStore", "css-tools-grid-layout"],
-    ["flex", "../../src/store/flexStore", "css-tools-flex-layout"],
-  ])("is recorded in the %s store", async (_name, path, key) => {
+    ["grid", "useGridPage", "css-tools-grid-page"],
+    ["flex", "useFlexPage", "css-tools-flex-page"],
+  ] as const)("is recorded in the %s page", async (_name, exportName, key) => {
     // Save a layout, then load a fresh copy of the store as a reload would.
-    const fresh = await import(/* @vite-ignore */ path);
-    const store = (fresh.useGridStore ?? fresh.useFlexStore) as
-      typeof useGridStore | typeof useFlexStore;
+    const fresh = await import("../../src/store/pages");
+    const store: PageStoreApi = fresh[exportName];
     store.getState().setGap({ row: 33 });
     expect(localStorage.getItem(key)).toContain("33");
 
     vi.resetModules();
-    const reloaded = await import(/* @vite-ignore */ path);
-    const again = (reloaded.useGridStore ??
-      reloaded.useFlexStore) as typeof store;
-    expect(again.getState().gap.row).toBe(33);
+    const reloaded = await import("../../src/store/pages");
+    const again: PageStoreApi = reloaded[exportName];
+    expect(withRoot(again).gap.row).toBe(33);
 
     again.getState().setGap({ row: 44 });
     expect(again.temporal.getState().pastStates).toHaveLength(1);
     again.getState().undo();
-    expect(again.getState().gap.row).toBe(33);
+    expect(withRoot(again).gap.row).toBe(33);
   });
 });
 
 // Requirement: an update that changes nothing (dropping an item on its own
 // cell, a track resize that rounds to the same value) is not an undo step,
 // and the store keeps the same array/object references.
-describe("grid store no-op updates", () => {
-  const get = () => useGridStore.getState();
+describe("grid page no-op updates", () => {
+  const get = () => ({ ...useGridPage.getState(), ...gridRoot() });
 
   beforeEach(() => {
     get().addItem();
@@ -177,83 +182,83 @@ describe("grid store no-op updates", () => {
   });
 
   it("adds no step when updateTrack sets the same value and unit", () => {
-    const before = stepsOf(useGridStore);
+    const before = stepsOf(useGridPage);
     const columns = get().columns;
     const { id, value, unit } = columns[0];
     get().updateTrack("columns", id, { value, unit });
-    expect(stepsOf(useGridStore)).toBe(before);
+    expect(stepsOf(useGridPage)).toBe(before);
     expect(get().columns).toBe(columns);
   });
 
   it("adds no step when updateTrack targets an unknown id", () => {
-    const before = stepsOf(useGridStore);
+    const before = stepsOf(useGridPage);
     const rows = get().rows;
     get().updateTrack("rows", "no-such-track", { value: 5 });
-    expect(stepsOf(useGridStore)).toBe(before);
+    expect(stepsOf(useGridPage)).toBe(before);
     expect(get().rows).toBe(rows);
   });
 
   it("adds no step when setGap sets the current gap", () => {
-    const before = stepsOf(useGridStore);
+    const before = stepsOf(useGridPage);
     const gap = get().gap;
     get().setGap({ row: gap.row, column: gap.column });
     get().setGap({});
-    expect(stepsOf(useGridStore)).toBe(before);
+    expect(stepsOf(useGridPage)).toBe(before);
     expect(get().gap).toBe(gap);
   });
 
   it("adds no step when an item is dropped on its own cell", () => {
-    const before = stepsOf(useGridStore);
+    const before = stepsOf(useGridPage);
     const items = get().items;
     const item = items[0];
-    get().updateItem(item.id, {
+    get().updateGridItem(item.id, {
       gridColumnStart: item.gridColumnStart,
       gridColumnEnd: item.gridColumnEnd,
       gridRowStart: item.gridRowStart,
       gridRowEnd: item.gridRowEnd,
     });
-    expect(stepsOf(useGridStore)).toBe(before);
+    expect(stepsOf(useGridPage)).toBe(before);
     expect(get().items).toBe(items);
     expect(get().items[0]).toBe(item);
   });
 
   it("adds no step when clearing an alignment that is not set", () => {
-    const before = stepsOf(useGridStore);
+    const before = stepsOf(useGridPage);
     const items = get().items;
-    get().updateItem(items[0].id, {
+    get().updateGridItem(items[0].id, {
       justifySelf: undefined,
       alignSelf: undefined,
     });
-    expect(stepsOf(useGridStore)).toBe(before);
+    expect(stepsOf(useGridPage)).toBe(before);
     expect(get().items).toBe(items);
   });
 
-  it("adds no step when updateItem targets an unknown id", () => {
-    const before = stepsOf(useGridStore);
+  it("adds no step when updateGridItem targets an unknown id", () => {
+    const before = stepsOf(useGridPage);
     const items = get().items;
-    get().updateItem("no-such-item", { label: "X" });
-    expect(stepsOf(useGridStore)).toBe(before);
+    get().updateGridItem("no-such-item", { label: "X" });
+    expect(stepsOf(useGridPage)).toBe(before);
     expect(get().items).toBe(items);
   });
 
   it("adds no step when a sanitised value equals the current one", () => {
     get().setGap({ row: 0 });
     vi.advanceTimersByTime(GROUP_MS * 2);
-    const before = stepsOf(useGridStore);
+    const before = stepsOf(useGridPage);
     const gap = get().gap;
     get().setGap({ row: -5 }); // sanitised to 0, which it already is
-    expect(stepsOf(useGridStore)).toBe(before);
+    expect(stepsOf(useGridPage)).toBe(before);
     expect(get().gap).toBe(gap);
   });
 
   it("still records a real change from each action", () => {
-    const before = stepsOf(useGridStore);
+    const before = stepsOf(useGridPage);
     get().updateTrack("columns", get().columns[0].id, { value: 3 });
     vi.advanceTimersByTime(GROUP_MS * 2);
     get().setGap({ row: 24 });
     vi.advanceTimersByTime(GROUP_MS * 2);
-    get().updateItem(get().items[0].id, { gridColumnEnd: 3 });
-    expect(stepsOf(useGridStore)).toBe(before + 3);
+    get().updateGridItem(get().items[0].id, { gridColumnEnd: 3 });
+    expect(stepsOf(useGridPage)).toBe(before + 3);
   });
 });
 
@@ -262,8 +267,8 @@ describe("undo and redo keep a paused history paused", () => {
   // during that time (possible with a second pointer) must not switch
   // tracking back on, or the rest of the drag is recorded step by step.
   it.each([
-    ["grid", useGridStore],
-    ["flex", useFlexStore],
+    ["grid", useGridPage],
+    ["flex", useFlexPage],
   ] as const)("%s: undo while paused leaves tracking paused", (_, store) => {
     store.temporal.getState().pause();
     store.getState().undo();
@@ -274,7 +279,7 @@ describe("undo and redo keep a paused history paused", () => {
   });
 
   it("undo while tracking leaves tracking on", () => {
-    useGridStore.getState().undo();
-    expect(useGridStore.temporal.getState().isTracking).toBe(true);
+    useGridPage.getState().undo();
+    expect(useGridPage.temporal.getState().isTracking).toBe(true);
   });
 });

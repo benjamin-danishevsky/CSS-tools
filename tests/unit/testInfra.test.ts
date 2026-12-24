@@ -1,17 +1,19 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { resetAllStores } from "../setup";
-import { useGridStore } from "../../src/store/gridStore";
-import { useFlexStore } from "../../src/store/flexStore";
+import { useFlexPage, useGridPage } from "../../src/store/pages";
 import { useModeStore, MODE_STORAGE_KEY } from "../../src/store/modeStore";
 import { makeGridState, makeGridItem, makeTrack } from "../fixtures/grid";
 import { makeFlexState, makeFlexItem } from "../fixtures/flex";
+import { flexRoot, gridRoot, pageStore, seedPage } from "../fixtures/pages";
+import type { FlexContainer, GridContainer } from "../../src/types/layout";
 
-const grid = () => useGridStore.getState();
-const flex = () => useFlexStore.getState();
+// Each page (selection, actions) with its root container's fields on top.
+const grid = () => ({ ...useGridPage.getState(), ...gridRoot() });
+const flex = () => ({ ...useFlexPage.getState(), ...flexRoot() });
 const mode = () => useModeStore.getState();
 const histories = () => [
-  useGridStore.temporal.getState(),
-  useFlexStore.temporal.getState(),
+  useGridPage.temporal.getState(),
+  useFlexPage.temporal.getState(),
 ];
 
 function expectDefaultGrid() {
@@ -105,6 +107,23 @@ describe("resetAllStores", () => {
     for (const history of histories()) expect(history.isTracking).toBe(true);
   });
 
+  it("returns both pages to page level with nothing selected", () => {
+    for (const store of [useGridPage, useFlexPage]) {
+      store.getState().addItem();
+      const [first] = store.getState().root.items;
+      store.getState().makeContainer(first.id, "flex");
+      store.getState().enterItem(first.id);
+      expect(store.getState().editingItemId).toBe(first.id);
+    }
+    resetAllStores();
+    for (const store of [useGridPage, useFlexPage]) {
+      expect(store.getState().editingItemId).toBeNull();
+      expect(store.getState().selectedItemId).toBeNull();
+    }
+    expectDefaultGrid();
+    expectDefaultFlex();
+  });
+
   it("records the next edit even when the clock is frozen", () => {
     vi.useFakeTimers();
     grid().addColumn();
@@ -112,7 +131,7 @@ describe("resetAllStores", () => {
     resetAllStores();
     grid().addColumn();
     flex().addItem();
-    for (const store of [useGridStore, useFlexStore]) {
+    for (const store of [useGridPage, useFlexPage]) {
       expect(store.temporal.getState().pastStates).toHaveLength(1);
     }
   });
@@ -192,6 +211,63 @@ describe("grid fixtures", () => {
     makeGridState().gap.row = 99;
     expect(makeGridState().columns).toHaveLength(3);
     expect(makeGridState().gap.row).toBe(8);
+  });
+});
+
+describe("page fixtures", () => {
+  const gridWithItem = (): GridContainer => ({
+    kind: "grid",
+    ...makeGridState({ items: [makeGridItem({ id: "seed-1" })] }),
+  });
+
+  it("pageStore picks the store for each kind", () => {
+    expect(pageStore("grid")).toBe(useGridPage);
+    expect(pageStore("flex")).toBe(useFlexPage);
+  });
+
+  it("gridRoot and flexRoot read each page's root container", () => {
+    expect(gridRoot()).toBe(useGridPage.getState().root);
+    expect(gridRoot().kind).toBe("grid");
+    expect(flexRoot()).toBe(useFlexPage.getState().root);
+    expect(flexRoot().kind).toBe("flex");
+  });
+
+  it("seedPage sets the root at page level with nothing selected", () => {
+    const root = gridWithItem();
+    seedPage("grid", root);
+    expect(useGridPage.getState()).toMatchObject({
+      root,
+      editLevel: null,
+      editingItemId: null,
+      selectedItemId: null,
+    });
+  });
+
+  it("seedPage applies the given view", () => {
+    const inner: FlexContainer = { kind: "flex", ...makeFlexState() };
+    const base = gridWithItem();
+    const root: GridContainer = {
+      ...base,
+      items: [{ ...base.items[0], inner }],
+    };
+    seedPage("grid", root, { editingItemId: "seed-1", selectedItemId: "i1" });
+    expect(useGridPage.getState().editingItemId).toBe("seed-1");
+    expect(useGridPage.getState().selectedItemId).toBe("i1");
+  });
+
+  it("seedPage leaves an empty history, and the next edit is recorded", () => {
+    vi.useFakeTimers();
+    grid().addColumn();
+    seedPage("grid", gridWithItem());
+    expect(useGridPage.temporal.getState().pastStates).toHaveLength(0);
+    grid().addColumn();
+    expect(useGridPage.temporal.getState().pastStates).toHaveLength(1);
+  });
+
+  it("seedPage leaves the other page alone", () => {
+    const before = flexRoot();
+    seedPage("grid", gridWithItem());
+    expect(flexRoot()).toBe(before);
   });
 });
 

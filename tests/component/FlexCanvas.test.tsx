@@ -1,9 +1,16 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, within, fireEvent, act } from "@testing-library/react";
 import FlexCanvas from "../../src/components/FlexCanvas";
-import { useFlexStore } from "../../src/store/flexStore";
+import { useFlexPage } from "../../src/store/pages";
+import { flexRoot } from "../fixtures/pages";
+import { useModeStore } from "../../src/store/modeStore";
 
-const state = () => useFlexStore.getState();
+// The page (selection, actions) with its root container's fields on top.
+const state = () => ({ ...useFlexPage.getState(), ...flexRoot() });
+
+// The flex components show the active page, so switch to it.
+beforeEach(() => useModeStore.getState().setMode("flex"));
+
 const labels = () => state().items.map((i) => i.label);
 const items = () =>
   within(screen.getByTestId("flex-container")).getAllByRole("button");
@@ -34,12 +41,12 @@ function startDrag() {
   mockRects();
   const first = items()[0];
   fireEvent.click(first);
-  useFlexStore.temporal.getState().clear();
+  useFlexPage.temporal.getState().clear();
   fireEvent.pointerDown(first, at(50));
   return first;
 }
 
-const history = () => useFlexStore.temporal.getState().pastStates.length;
+const history = () => useFlexPage.temporal.getState().pastStates.length;
 
 function channel(v: number) {
   const s = v / 255;
@@ -85,7 +92,7 @@ describe("FlexCanvas — layout", () => {
     const id = state().items[0].id;
     expect(items()[0].style.flex).toBe("0 1 auto");
     act(() =>
-      state().updateItem(id, {
+      state().updateFlexItem(id, {
         grow: 1,
         basis: { value: 200, unit: "px" },
         order: 2,
@@ -225,7 +232,7 @@ describe("FlexCanvas — drag to reorder", () => {
   });
 
   it("is disabled while any item has a non-zero order", () => {
-    act(() => state().updateItem(state().items[1].id, { order: 1 }));
+    act(() => state().updateFlexItem(state().items[1].id, { order: 1 }));
     const first = startDrag();
     fireEvent.pointerMove(first, at(250));
     expect(document.querySelector("[data-drop-target]")).toBeNull();
@@ -238,7 +245,7 @@ describe("FlexCanvas — drag to reorder", () => {
 
 describe("FlexCanvas accessible names and hints", () => {
   it('names an item with an empty label "Untitled item"', () => {
-    act(() => state().updateItem(state().items[0].id, { label: "" }));
+    act(() => state().updateFlexItem(state().items[0].id, { label: "" }));
     render(<FlexCanvas />);
     expect(
       screen.getByRole("button", { name: "Untitled item" }),
@@ -250,14 +257,14 @@ describe("FlexCanvas accessible names and hints", () => {
     expect(screen.queryByText(/Drag to reorder is off/)).toBeNull();
 
     const id = state().items[0].id;
-    act(() => state().updateItem(id, { order: 1 }));
+    act(() => state().updateFlexItem(id, { order: 1 }));
     expect(
       screen.getByText(
         "Drag to reorder is off while an item has an order value.",
       ),
     ).toBeInTheDocument();
 
-    act(() => state().updateItem(id, { order: 0 }));
+    act(() => state().updateFlexItem(id, { order: 0 }));
     expect(screen.queryByText(/Drag to reorder is off/)).toBeNull();
   });
 

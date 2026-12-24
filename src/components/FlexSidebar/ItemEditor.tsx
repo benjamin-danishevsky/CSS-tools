@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef } from "react";
 import { flushSync } from "react-dom";
-import { useFlexStore } from "../../store/flexStore";
+import { useEditor, useFlexContainer } from "../../store/editor";
 import { FLEX_ALIGN_ITEMS_VALUES, FLEX_BASIS_UNITS } from "../../types/flex";
 import type { FlexBasisUnit, FlexItem } from "../../types/flex";
 import { Field } from "../ui/Field";
+import { InnerLayoutControls } from "../ui/InnerLayoutControls";
 import { NumberField } from "../ui/NumberField";
 import { Select } from "../ui/Select";
 import { controlStyle } from "../ui/controlStyle";
@@ -22,9 +23,9 @@ interface ItemEditorProps {
 }
 
 export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
-  const items = useFlexStore((s) => s.items);
-  const updateItem = useFlexStore((s) => s.updateItem);
-  const moveItem = useFlexStore((s) => s.moveItem);
+  const items = useFlexContainer((c) => c.items);
+  const updateFlexItem = useEditor((s) => s.updateFlexItem);
+  const moveItem = useEditor((s) => s.moveItem);
   const earlierRef = useRef<HTMLButtonElement>(null);
   const laterRef = useRef<HTMLButtonElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
@@ -53,7 +54,9 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
     const { value, unit: previous } = item.basis;
     // Leaving `auto` with 0 would collapse the item.
     const collapses = previous === "auto" && unit !== "auto" && value === 0;
-    updateItem(item.id, { basis: { value: collapses ? 100 : value, unit } });
+    updateFlexItem(item.id, {
+      basis: { value: collapses ? 100 : value, unit },
+    });
   }
 
   const moveButtons = [
@@ -82,13 +85,16 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
         border: "1px solid var(--color-border)",
       }}
     >
+      {/* First, so it shows without scrolling the sidebar. */}
+      <InnerLayoutControls itemId={item.id} />
+
       <Field id={`${id}-label`} label="Label">
         <input
           id={`${id}-label`}
           data-testid="flex-item-label"
           type="text"
           value={item.label}
-          onChange={(e) => updateItem(item.id, { label: e.target.value })}
+          onChange={(e) => updateFlexItem(item.id, { label: e.target.value })}
           className="w-full rounded-md px-2 py-1 text-xs"
           style={controlStyle()}
         />
@@ -100,7 +106,7 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
             id={`${id}-grow`}
             testId="flex-item-grow"
             value={item.grow}
-            onCommit={(grow) => updateItem(item.id, { grow })}
+            onCommit={(grow) => updateFlexItem(item.id, { grow })}
             emptyValue={0}
             min={0}
           />
@@ -110,7 +116,7 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
             id={`${id}-shrink`}
             testId="flex-item-shrink"
             value={item.shrink}
-            onCommit={(shrink) => updateItem(item.id, { shrink })}
+            onCommit={(shrink) => updateFlexItem(item.id, { shrink })}
             emptyValue={0}
             min={0}
           />
@@ -122,7 +128,7 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
             value={item.basis.value}
             disabled={item.basis.unit === "auto"}
             onCommit={(value) =>
-              updateItem(item.id, { basis: { ...item.basis, value } })
+              updateFlexItem(item.id, { basis: { ...item.basis, value } })
             }
             emptyValue={0}
             min={0}
@@ -140,7 +146,7 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
             id={`${id}-order`}
             testId="flex-item-order"
             value={item.order}
-            onCommit={(order) => updateItem(item.id, { order })}
+            onCommit={(order) => updateFlexItem(item.id, { order })}
             emptyValue={0}
             step={1}
           />
@@ -152,7 +158,7 @@ export default function ItemEditor({ item, onRemove }: ItemEditorProps) {
           allowEmpty
           value={item.alignSelf}
           options={FLEX_ALIGN_ITEMS_VALUES}
-          onChange={(alignSelf) => updateItem(item.id, { alignSelf })}
+          onChange={(alignSelf) => updateFlexItem(item.id, { alignSelf })}
         />
       </div>
 

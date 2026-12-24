@@ -4,13 +4,14 @@ import { userEvent } from "@testing-library/user-event";
 import ItemList from "../../src/components/Sidebar/ItemList";
 import TrackList from "../../src/components/Sidebar/TrackList";
 import PresetMenu from "../../src/components/Toolbar/PresetMenu";
-import { useGridStore } from "../../src/store/gridStore";
+import { useGridPage } from "../../src/store/pages";
+import { gridRoot } from "../fixtures/pages";
 
 beforeEach(() => {
   act(() => {
-    useGridStore.getState().addItem();
-    useGridStore.getState().addItem();
-    useGridStore.getState().selectItem(null);
+    useGridPage.getState().addItem();
+    useGridPage.getState().addItem();
+    useGridPage.getState().selectItem(null);
   });
 });
 
@@ -29,38 +30,38 @@ describe("Grid sidebar item rows", () => {
   it("can be reached with Tab and selected with Enter", async () => {
     const user = userEvent.setup();
     render(<ItemList />);
-    const [first] = useGridStore.getState().items;
+    const [first] = gridRoot().items;
     const row = button("Item 1");
     // Tab order: "+ Add Item", then the first row.
     await user.tab();
     await user.tab();
     expect(row).toHaveFocus();
     await user.keyboard("{Enter}");
-    expect(useGridStore.getState().selectedItemId).toBe(first.id);
+    expect(useGridPage.getState().selectedItemId).toBe(first.id);
     expect(row).toHaveAttribute("aria-pressed", "true");
   });
 
   it("can be selected with Space", async () => {
     const user = userEvent.setup();
     render(<ItemList />);
-    const second = useGridStore.getState().items[1];
+    const second = gridRoot().items[1];
     button("Item 2").focus();
     await user.keyboard(" ");
-    expect(useGridStore.getState().selectedItemId).toBe(second.id);
+    expect(useGridPage.getState().selectedItemId).toBe(second.id);
   });
 
   it("keep the remove button outside the select button", async () => {
     const user = userEvent.setup();
     render(<ItemList />);
-    const [first] = useGridStore.getState().items;
+    const [first] = gridRoot().items;
     const row = button("Item 1");
     const remove = button("Remove Item 1");
     expect(row.contains(remove)).toBe(false);
     await user.click(remove);
-    expect(useGridStore.getState().items.map((i) => i.id)).not.toContain(
+    expect(gridRoot().items.map((i) => i.id)).not.toContain(
       first.id,
     );
-    expect(useGridStore.getState().selectedItemId).toBeNull();
+    expect(useGridPage.getState().selectedItemId).toBeNull();
   });
 });
 
@@ -118,11 +119,11 @@ describe("Removing a track with the keyboard", () => {
   it("moves focus to Add column when no tracks are left", async () => {
     const user = userEvent.setup();
     render(<TrackList type="columns" />);
-    for (let left = useGridStore.getState().columns.length; left > 0; left--) {
+    for (let left = gridRoot().columns.length; left > 0; left--) {
       button("Remove column 1").focus();
       await user.keyboard("{Enter}");
     }
-    expect(useGridStore.getState().columns).toHaveLength(0);
+    expect(gridRoot().columns).toHaveLength(0);
     expect(button("Add column")).toHaveFocus();
   });
 });
@@ -161,7 +162,7 @@ describe("Presets menu keyboard", () => {
   it("loads the focused preset with Enter and returns focus to the button", async () => {
     const user = await openMenu();
     await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
-    expect(useGridStore.getState().items.map((i) => i.label)).toContain(
+    expect(gridRoot().items.map((i) => i.label)).toContain(
       "Stats",
     );
     expect(screen.queryByRole("menu")).toBeNull();

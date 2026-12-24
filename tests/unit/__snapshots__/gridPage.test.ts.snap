@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`gridStore > loadPreset > app-shell preset layout is unchanged 1`] = `
+exports[`grid page > loadPreset > app-shell preset layout is unchanged 1`] = `
 "{
   "columns": [
     {
@@ -70,7 +70,7 @@ exports[`gridStore > loadPreset > app-shell preset layout is unchanged 1`] = `
 }"
 `;
 
-exports[`gridStore > loadPreset > blog preset layout is unchanged 1`] = `
+exports[`grid page > loadPreset > blog preset layout is unchanged 1`] = `
 "{
   "columns": [
     {
@@ -156,7 +156,7 @@ exports[`gridStore > loadPreset > blog preset layout is unchanged 1`] = `
 }"
 `;
 
-exports[`gridStore > loadPreset > dashboard preset layout is unchanged 1`] = `
+exports[`grid page > loadPreset > dashboard preset layout is unchanged 1`] = `
 "{
   "columns": [
     {
@@ -245,7 +245,7 @@ exports[`gridStore > loadPreset > dashboard preset layout is unchanged 1`] = `
 }"
 `;
 
-exports[`gridStore > loadPreset > gallery preset layout is unchanged 1`] = `
+exports[`grid page > loadPreset > gallery preset layout is unchanged 1`] = `
 "{
   "columns": [
     {
@@ -338,7 +338,7 @@ exports[`gridStore > loadPreset > gallery preset layout is unchanged 1`] = `
 }"
 `;
 
-exports[`gridStore > loadPreset > hero-landing preset layout is unchanged 1`] = `
+exports[`grid page > loadPreset > hero-landing preset layout is unchanged 1`] = `
 "{
   "columns": [
     {
@@ -439,7 +439,7 @@ exports[`gridStore > loadPreset > hero-landing preset layout is unchanged 1`] = 
 }"
 `;
 
-exports[`gridStore > loadPreset > holy-grail preset layout is unchanged 1`] = `
+exports[`grid page > loadPreset > holy-grail preset layout is unchanged 1`] = `
 "{
   "columns": [
     {
@@ -540,7 +540,7 @@ exports[`gridStore > loadPreset > holy-grail preset layout is unchanged 1`] = `
 }"
 `;
 
-exports[`gridStore > loadPreset > kanban preset layout is unchanged 1`] = `
+exports[`grid page > loadPreset > kanban preset layout is unchanged 1`] = `
 "{
   "columns": [
     {
@@ -601,7 +601,7 @@ exports[`gridStore > loadPreset > kanban preset layout is unchanged 1`] = `
 }"
 `;
 
-exports[`gridStore > loadPreset > pricing preset layout is unchanged 1`] = `
+exports[`grid page > loadPreset > pricing preset layout is unchanged 1`] = `
 "{
   "columns": [
     {
@@ -662,7 +662,7 @@ exports[`gridStore > loadPreset > pricing preset layout is unchanged 1`] = `
 }"
 `;
 
-exports[`gridStore > loadPreset > split-screen preset layout is unchanged 1`] = `
+exports[`grid page > loadPreset > split-screen preset layout is unchanged 1`] = `
 "{
   "columns": [
     {
@@ -711,7 +711,7 @@ exports[`gridStore > loadPreset > split-screen preset layout is unchanged 1`] = 
 }"
 `;
 
-exports[`gridStore > loadPreset > the initial layout is unchanged 1`] = `
+exports[`grid page > loadPreset > the initial layout is unchanged 1`] = `
 "{
   "columns": [
     {

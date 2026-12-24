@@ -1,47 +1,30 @@
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { useFlexStore } from "../../store/flexStore";
-import { useGridStore } from "../../store/gridStore";
-import { useModeStore } from "../../store/modeStore";
-import { generateCSS } from "../../lib/cssGenerator";
-import { generateHTML } from "../../lib/htmlGenerator";
-import { explainLayout } from "../../lib/explainLayout";
-import { generateFlexCSS } from "../../lib/flexCssGenerator";
-import { generateFlexHTML } from "../../lib/flexHtmlGenerator";
-import { explainFlexLayout } from "../../lib/explainFlexLayout";
+import { useEditor } from "../../store/editor";
+import {
+  explainPage,
+  generatePageCSS,
+  generatePageHTML,
+} from "../../lib/pageOutput";
 import { highlightCSS } from "./highlight";
 
 type Tab = "css" | "html" | "explain";
-
-// What the inactive editor's selectors return: constant, so changes to that
-// editor's store never produce a new value and never re-render the panel.
-const NO_SENTENCES: string[] = [];
 
 const MONO_FONT =
   "'Fira Code', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export default function CodePanel() {
-  const isFlex = useModeStore((s) => s.mode === "flex");
+  // The whole page of the active mode, whatever level is being edited.
   // Select the generated output, not the whole state: strings compare by
-  // value, so a selection click or any edit that leaves the output unchanged
-  // does not re-render. Only the active editor's selectors produce output.
-  const gridCss = useGridStore((s) => (isFlex ? "" : generateCSS(s)));
-  const flexCss = useFlexStore((s) => (isFlex ? generateFlexCSS(s) : ""));
-  const gridHtml = useGridStore((s) => (isFlex ? "" : generateHTML(s)));
-  const flexHtml = useFlexStore((s) => (isFlex ? generateFlexHTML(s) : ""));
+  // value, so a selection click, entering an item or any edit that leaves the
+  // output unchanged does not re-render.
+  const css = useEditor((s) => generatePageCSS(s.root));
+  const html = useEditor((s) => generatePageHTML(s.root));
   // Sentence arrays are new on every call, so compare them item by item.
-  const gridExplanation = useGridStore(
-    useShallow((s) => (isFlex ? NO_SENTENCES : explainLayout(s))),
-  );
-  const flexExplanation = useFlexStore(
-    useShallow((s) => (isFlex ? explainFlexLayout(s) : NO_SENTENCES)),
-  );
+  const explanation = useEditor(useShallow((s) => explainPage(s.root)));
   const [tab, setTab] = useState<Tab>("css");
   const [copied, setCopied] = useState(false);
 
-  const css = isFlex ? flexCss : gridCss;
-  const html = isFlex ? flexHtml : gridHtml;
-  const explanation = isFlex ? flexExplanation : gridExplanation;
   const activeCode = tab === "html" ? html : css;
 
   async function handleCopy() {

@@ -2,6 +2,7 @@ import TrackList from "./TrackList";
 import GapControls from "./GapControls";
 import AlignmentControls from "./AlignmentControls";
 import ItemList from "./ItemList";
+import { InsideHeader } from "../ui/InnerLayoutControls";
 
 export default function Sidebar() {
   return (
@@ -12,6 +13,7 @@ export default function Sidebar() {
         backgroundColor: "var(--color-bg-secondary)",
       }}
     >
+      <InsideHeader />
       <TrackList type="columns" />
       <TrackList type="rows" />
       <GapControls />

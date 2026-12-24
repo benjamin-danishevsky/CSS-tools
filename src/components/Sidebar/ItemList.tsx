@@ -1,8 +1,10 @@
-import { useId, useRef } from "react";
-import { useGridStore } from "../../store/gridStore";
+import { useEffect, useId, useRef } from "react";
+import type { ReactNode } from "react";
+import { useEditor, useGridContainer } from "../../store/editor";
 import { ALIGNMENT_VALUES } from "../../types/grid";
 import InfoTip from "../InfoTip";
 import { Field } from "../ui/Field";
+import { InnerLayoutControls } from "../ui/InnerLayoutControls";
 import { ItemRow } from "../ui/ItemRow";
 import { NumberField } from "../ui/NumberField";
 import { SectionHeader } from "../ui/SectionHeader";
@@ -15,13 +17,40 @@ const POSITION_FIELDS = [
   { key: "gridRowEnd", label: "row end", testId: "item-row-end" },
 ] as const;
 
+/**
+ * The selected item's editor. It is remounted per item, so it scrolls itself
+ * into view on each new selection (not on edits): at 1024×768 it would
+ * otherwise sit below the fold, with "Edit inside" out of sight.
+ */
+function ItemEditorPanel({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Optional call: jsdom does not implement scrollIntoView.
+    ref.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className="mt-3 flex flex-col gap-2 rounded-lg p-3"
+      style={{
+        backgroundColor: "var(--color-bg-tertiary)",
+        border: "1px solid var(--color-border)",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export default function ItemList() {
-  const items = useGridStore((s) => s.items);
-  const selectedItemId = useGridStore((s) => s.selectedItemId);
-  const selectItem = useGridStore((s) => s.selectItem);
-  const addItem = useGridStore((s) => s.addItem);
-  const updateItem = useGridStore((s) => s.updateItem);
-  const removeItem = useGridStore((s) => s.removeItem);
+  const items = useGridContainer((c) => c.items);
+  const selectedItemId = useEditor((s) => s.selectedItemId);
+  const selectItem = useEditor((s) => s.selectItem);
+  const addItem = useEditor((s) => s.addItem);
+  const updateGridItem = useEditor((s) => s.updateGridItem);
+  const removeItem = useEditor((s) => s.removeItem);
 
   const selectedItem = items.find((i) => i.id === selectedItemId);
   const addRef = useRef<HTMLButtonElement>(null);
@@ -89,15 +118,13 @@ export default function ItemList() {
       </ul>
 
       {selectedItem && (
-        <div
+        <ItemEditorPanel
           // Remount per item so half-typed text never carries over.
           key={selectedItem.id}
-          className="mt-3 flex flex-col gap-2 rounded-lg p-3"
-          style={{
-            backgroundColor: "var(--color-bg-tertiary)",
-            border: "1px solid var(--color-border)",
-          }}
         >
+          {/* First, so it shows without scrolling the sidebar. */}
+          <InnerLayoutControls itemId={selectedItem.id} />
+
           <div className="flex items-center gap-1.5">
             <h4
               className="text-[10px] font-semibold uppercase tracking-wider"
@@ -115,7 +142,7 @@ export default function ItemList() {
                   testId={testId}
                   value={selectedItem[key]}
                   onCommit={(line) =>
-                    updateItem(selectedItem.id, { [key]: line })
+                    updateGridItem(selectedItem.id, { [key]: line })
                   }
                   min={1}
                   inset
@@ -141,7 +168,7 @@ export default function ItemList() {
               value={selectedItem.justifySelf}
               options={ALIGNMENT_VALUES}
               onChange={(justifySelf) =>
-                updateItem(selectedItem.id, { justifySelf })
+                updateGridItem(selectedItem.id, { justifySelf })
               }
               inset
             />
@@ -152,12 +179,12 @@ export default function ItemList() {
               value={selectedItem.alignSelf}
               options={ALIGNMENT_VALUES}
               onChange={(alignSelf) =>
-                updateItem(selectedItem.id, { alignSelf })
+                updateGridItem(selectedItem.id, { alignSelf })
               }
               inset
             />
           </div>
-        </div>
+        </ItemEditorPanel>
       )}
     </div>
   );
