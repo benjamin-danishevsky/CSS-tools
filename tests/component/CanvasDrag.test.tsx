@@ -464,3 +464,87 @@ describe("Canvas — track resize undo history", () => {
     expect(steps()).toBe(before + 1);
   });
 });
+
+// Requirement: undo and redo move the view to the level where the change
+// happened. A resize inside an item pauses undo tracking while it runs, and
+// that must not change which level the next undo returns to.
+describe("Canvas — track resize inside an item", () => {
+  const PAUSE_MS = 800;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-23T12:00:00Z"));
+    vi.advanceTimersByTime(PAUSE_MS);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const page = () => useGridPage.getState();
+
+  /** A grid inside the first item, a page gap change, then drill in. */
+  function setup() {
+    if (gridRoot().items.length === 0) page().addItem();
+    const itemId = gridRoot().items[0].id;
+    page().makeContainer(itemId, "grid");
+    page().breakUndoGroup();
+    const gapBefore = gridRoot().gap.row;
+    page().setGap({ row: gapBefore + 8 });
+    page().breakUndoGroup();
+    page().enterItem(itemId);
+    const inner = () => {
+      const found = gridRoot().items.find((i) => i.id === itemId)?.inner;
+      if (found?.kind !== "grid") throw new Error("no inner grid");
+      return found;
+    };
+    const colId = inner().columns[0].id;
+    const startValue = inner().columns[0].value;
+    render(<Canvas />);
+    const handle = screen.getByTestId(`col-resize-${colId}`);
+    return { itemId, gapBefore, inner, startValue, handle };
+  }
+
+  function slowResize(handle: HTMLElement) {
+    fireEvent.pointerDown(handle, {
+      clientX: 100,
+      clientY: 0,
+      pointerId: 1,
+      button: 0,
+    });
+    for (const x of [125, 150, 175, 200]) {
+      vi.advanceTimersByTime(PAUSE_MS);
+      fireEvent.pointerMove(handle, { clientX: x, clientY: 0, pointerId: 1 });
+    }
+  }
+
+  it("after an abandoned inner resize, undo of the page change goes to page level", () => {
+    const { gapBefore, inner, startValue, handle } = setup();
+
+    slowResize(handle);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(inner().columns[0].value).toBe(startValue);
+
+    act(() => page().undo());
+    expect(page().editingItemId).toBeNull();
+    expect(gridRoot().gap.row).toBe(gapBefore);
+  });
+
+  it("a completed inner resize undoes back into the item", () => {
+    const { itemId, gapBefore, inner, startValue, handle } = setup();
+
+    slowResize(handle);
+    fireEvent.pointerUp(handle, { clientX: 200, clientY: 0, pointerId: 1 });
+    expect(inner().columns[0].value).not.toBe(startValue);
+    act(() => page().exitItem());
+
+    act(() => page().undo());
+    expect(page().editingItemId).toBe(itemId);
+    expect(inner().columns[0].value).toBe(startValue);
+    expect(gridRoot().gap.row).toBe(gapBefore + 8);
+
+    act(() => page().undo());
+    expect(page().editingItemId).toBeNull();
+    expect(gridRoot().gap.row).toBe(gapBefore);
+  });
+});

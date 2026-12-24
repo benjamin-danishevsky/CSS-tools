@@ -8,7 +8,8 @@
  */
 import { create } from "zustand";
 import type { StoreApi, UseBoundStore } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
+import type { StateStorage } from "zustand/middleware";
 import { temporal } from "zundo";
 import type { TemporalState } from "zundo";
 import type { FlexContainerProperty, FlexItem, FlexState } from "../types/flex";
@@ -134,6 +135,31 @@ function readLegacy(key: string): string | null {
   }
 }
 
+/**
+ * localStorage for `persist`, except that a saved value which is not JSON
+ * reads as missing. zustand would otherwise throw before `merge` runs, and
+ * the page would skip the legacy fallback.
+ */
+function readableLocalStorage(): StateStorage {
+  // Touch localStorage here: if it is unavailable, createJSONStorage catches
+  // the error and persist runs without storage, as with the default.
+  const storage = localStorage;
+  return {
+    getItem: (name) => {
+      const raw = storage.getItem(name);
+      if (raw === null) return null;
+      try {
+        JSON.parse(raw);
+        return raw;
+      } catch {
+        return null;
+      }
+    },
+    setItem: (name, value) => storage.setItem(name, value),
+    removeItem: (name) => storage.removeItem(name),
+  };
+}
+
 export function createPageStore(config: PageStoreConfig): PageStoreApi {
   const { kind, storageKey, legacyKey, idPrefix } = config;
   const ids = createIdSource(idPrefix);
@@ -147,12 +173,20 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
           /**
            * Record a real layout change made at `level`. An undo group never
            * spans two levels, so a level switch starts a new group.
+           *
+           * While undo tracking is paused (a track resize in progress) the
+           * change is not an undo step, so the level is left alone: the next
+           * tracked change, or the next undo, still sees the real last level.
            */
           const commit = (
             root: Container,
             level: Level,
             extra?: Partial<PageState>,
           ) => {
+            if (!store.temporal.getState().isTracking) {
+              set({ root, ...extra });
+              return;
+            }
             if (get().editLevel !== level) undoGrouping.breakGroup();
             set({ root, editLevel: level, ...extra });
           };
@@ -312,6 +346,7 @@ export function createPageStore(config: PageStoreConfig): PageStoreApi {
         },
         {
           name: storageKey,
+          storage: createJSONStorage(readableLocalStorage),
           version: 1,
           // Without `migrate`, zustand discards saved state whose version
           // differs. `merge` validates whatever comes back, so passing it

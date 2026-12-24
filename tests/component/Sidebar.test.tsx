@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { render, screen, within, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { act, render, screen, within, fireEvent } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import Sidebar from "../../src/components/Sidebar/Sidebar";
 import { GLOSSARY, type TermKey } from "../../src/lib/glossary";
@@ -476,5 +476,39 @@ describe("Sidebar", () => {
       expect(infoTip("grid-lines")).toBeInTheDocument();
       expect(infoTip("self-align")).toBeInTheDocument();
     });
+  });
+});
+
+// Design review M3: at 1024×768 the item editor (with "Edit inside" at its
+// top) sits below the fold; selecting an item brings it into view.
+describe("Sidebar — item editor scrolls into view", () => {
+  it("scrolls the item editor into view when the selection changes", async () => {
+    const scroll = vi.fn();
+    // jsdom has no scrollIntoView of its own, so it is defined, then removed.
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      const page = () => useGridPage.getState();
+      act(() => {
+        page().addItem();
+        page().addItem();
+      });
+      render(<Sidebar />);
+      expect(scroll).not.toHaveBeenCalled();
+
+      const [first, second] = gridRoot().items;
+      await userEvent.click(screen.getByTestId(`sidebar-item-${first.id}`));
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll).toHaveBeenLastCalledWith({ block: "nearest" });
+
+      // Selected from the canvas: the store changes without a row click.
+      act(() => page().selectItem(second.id));
+      expect(scroll).toHaveBeenCalledTimes(2);
+
+      // Editing the selected item must not scroll again.
+      act(() => page().updateGridItem(second.id, { gridRowEnd: 3 }));
+      expect(scroll).toHaveBeenCalledTimes(2);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
   });
 });

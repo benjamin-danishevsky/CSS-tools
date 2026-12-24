@@ -48,7 +48,7 @@ src/
     ContainerContent.tsx # What a container item shows on the canvas: preview, colour edge, label badge.
     NestedPreview.tsx # Read-only render of an inner container's items.
     ActualSizeView.tsx # View-only inner container at the item's measured page size.
-    ErrorBoundary.tsx # Catches a crash in one panel; App wraps both canvases and the code panel.
+    ErrorBoundary.tsx # Catches a crash in one panel; App wraps the code panel, EditorFrame wraps each canvas and the hidden Actual size measuring layer.
     ErrorFallback.tsx # "Something went wrong in the <name>." with a Try again button.
     InfoTip.tsx      # Accessible "info" popover with a plain-language definition (hover/focus).
     GlossaryVisual.tsx # Small static diagram for each glossary term, shown inside InfoTip.
@@ -59,28 +59,28 @@ src/
     modeStore.ts     # Active editor ("grid" | "flex"), saved to "css-tools-mode". Not undoable.
     storeHelpers.ts  # Shared undo/save setup for the page stores (temporalOptions, saveLayout).
   lib/
-    cssGenerator.ts  # Pure function: gridState → CSS string. No side effects.
-    htmlGenerator.ts # Pure function: gridState → HTML string with matching class names.
+    cssGenerator.ts  # Grid declaration builders used by pageOutput; generateCSS (one grid, no nesting) is kept as a test reference.
+    htmlGenerator.ts # escapeHtml (used by pageOutput); single-level generateHTML/generateFlexHTML kept as test references.
     gridParser.ts    # parseTrackString(input, makeId): "1fr 200px auto" → tracks (builds the grid presets).
     containerOps.ts  # Pure layout operations on one Container, page root or inner.
     presets.ts       # Default layouts and grid/flex presets.
     tree.ts          # Pure helpers to find, update and nest containers in the layout tree.
     layoutPersistence.ts # Validates and repairs saved layouts; reads the old "css-tools-grid-layout" / "css-tools-flex-layout" keys.
-    pageOutput.ts    # Whole-page CSS, HTML and Explain text, nesting included (used by CodePanel).
+    pageOutput.ts    # The output path: generatePageCSS / generatePageHTML / explainPage — whole page, nesting included (used by CodePanel).
     canvasStyles.ts  # Inline styles shared by the canvases and previews.
     layoutValues.ts  # Line-span/order sanitisers and no-op-preserving list updates.
     focus.ts         # focusWasLost(): detects focus dropped by an unmounted or disabled control.
     formatSize.ts    # sizeToCSS(): one formatter for track sizes and flex-basis.
     validate.ts      # Shared type guards/sanitisers for saved layouts (isOneOf, toSize, ...).
     usePointerDrag.ts # Pointer drag hook: capture, primary button only, cancel on Escape/pointercancel.
-    flexCssGenerator.ts  # Pure function: flexState → CSS string.
-    flexHtmlGenerator.ts # Pure function: flexState → HTML string (shares htmlGenerator's code).
-    explainFlexLayout.ts # Pure function: flexState → plain-English sentences (Explain tab in Flex mode).
+    flexCssGenerator.ts  # Flex declaration builders used by pageOutput; generateFlexCSS (one container) is kept as a test reference.
+    flexHtmlGenerator.ts # Re-exports generateFlexHTML (single level; test reference only).
+    explainFlexLayout.ts # Pure function: one flex container → plain-English sentences (explainPage calls it per container).
     flexDragMath.ts  # Pure hit-testing for flex drag-to-reorder (on-screen rects).
     itemColors.ts    # Item colour palette shared by both editors.
     idCounter.ts     # createIdSource(): item/track ids, re-seeded after a saved layout is restored.
     dragMath.ts      # Pure hit-testing/geometry helpers for pointer drag and track resize.
-    explainLayout.ts # Pure function: gridState → plain-English description (Explain tab).
+    explainLayout.ts # Pure function: one grid container → plain-English description (explainPage calls it per container).
     glossary.ts      # Glossary terms and definitions used by InfoTip.
     useTheme.ts      # Dark/light toggle hook; persists preference in localStorage.
   types/

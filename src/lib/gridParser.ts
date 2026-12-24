@@ -16,7 +16,7 @@ const UNIT_PATTERN = new RegExp(
 /**
  * Parses a space-separated track list (e.g. `"200px 1fr auto"`). Tokens that
  * are not a number with a known unit, or `auto`, become `1fr`. Each track's id
- * comes from `makeId`, so ids follow the caller's scheme (the grid store's
+ * comes from `makeId`, so ids follow the caller's scheme (the page's
  * `track-N` counter) instead of a second counter that could collide with it.
  */
 export function parseTrackString(

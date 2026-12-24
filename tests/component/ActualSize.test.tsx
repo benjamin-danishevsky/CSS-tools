@@ -254,6 +254,53 @@ describe("Actual size view", () => {
     expect(screen.queryByTestId("grid-item-h")).toBeNull();
   });
 
+  // Design review M1: a box larger than the area scrolls, at its true size.
+  it("scrolls a box larger than the area, at its true size, by keyboard too", async () => {
+    headerSize = { width: 1600, height: 900 };
+    await enterHeaderAndToggle();
+    const region = screen.getByRole("region", { name: "Actual size preview" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(region).toHaveClass("overflow-auto");
+    expect(screen.getByTestId("actual-size-box")).toHaveStyle({
+      width: "1600px",
+      height: "900px",
+      flexShrink: "0",
+    });
+    // Centred with auto margins, which drop to 0 when the box does not fit,
+    // so nothing is cut off on the left or top.
+    expect(region.firstElementChild).toHaveClass("m-auto");
+  });
+
+  // Design review M2: the view says it cannot be edited.
+  it("says it is view only next to the size caption", async () => {
+    await enterHeaderAndToggle();
+    const note = screen.getByText("View only — turn off Actual size to edit");
+    expect(note).toHaveStyle({ color: "var(--color-text-secondary)" });
+    expect(note.closest("figcaption")).toBe(
+      screen.getByText("Header — 912 × 80px").closest("figcaption"),
+    );
+  });
+
+  it("text in the box cannot be selected", async () => {
+    await enterHeaderAndToggle();
+    expect(screen.getByTestId("actual-size-box")).toHaveStyle({
+      userSelect: "none",
+    });
+  });
+
+  // Design review nit: pressed differs by more than its colour.
+  it("the pressed button has an accent ring and the unpressed one none", async () => {
+    const user = setup();
+    render(<App />);
+    await user.dblClick(screen.getByTestId("grid-item-h"));
+    expect(actualSizeButton().style.boxShadow).toBe("none");
+    await user.click(actualSizeButton());
+    expect(actualSizeButton().style.boxShadow).toBe(
+      "inset 0 0 0 1px var(--color-accent)",
+    );
+    expect(actualSizeButton()).toHaveClass("font-semibold");
+  });
+
   it("has no Actual size button while the item has no inner layout", async () => {
     seedPage("grid", gridContainer([gridItem("h", "Header", [1, 3], [1, 2])]));
     const user = setup();

@@ -143,6 +143,63 @@ describe("createPageStore", () => {
     expect(findRootItem(root(), headerId)).toMatchObject({ gridRowEnd: 2 });
   });
 
+  // A track resize pauses undo tracking while the track follows the pointer.
+  // Changes made while paused are not undo steps, so they must not move the
+  // level that the next undo returns to.
+  it("an abandoned paused change inside an item does not change where undo goes", () => {
+    const { store, s, root, idOf, innerOf } = holyGrail();
+    const headerId = idOf("Header");
+    s().makeContainer(headerId, "grid");
+    s().breakUndoGroup();
+    const gapBefore = root().gap.row;
+    s().setGap({ row: 24 });
+    s().breakUndoGroup();
+    s().enterItem(headerId);
+    const inner = innerOf(headerId);
+    const trackId = inner.kind === "grid" ? inner.columns[0].id : "";
+    store.temporal.getState().pause();
+    s().updateTrack("columns", trackId, { value: 3 });
+    s().updateTrack("columns", trackId, { value: 1 });
+    store.temporal.getState().resume();
+
+    s().undo();
+
+    expect(s().editingItemId).toBeNull();
+    expect(root().gap.row).toBe(gapBefore);
+  });
+
+  it("a completed paused change inside an item undoes into the item, then to the page", () => {
+    const { store, s, root, idOf, innerOf } = holyGrail();
+    const headerId = idOf("Header");
+    s().makeContainer(headerId, "grid");
+    s().breakUndoGroup();
+    const gapBefore = root().gap.row;
+    s().setGap({ row: 24 });
+    s().breakUndoGroup();
+    s().enterItem(headerId);
+    const inner = innerOf(headerId);
+    const trackId = inner.kind === "grid" ? inner.columns[0].id : "";
+    // As ResizeHandles does: move while paused, rewind, then one tracked set.
+    store.temporal.getState().pause();
+    s().updateTrack("columns", trackId, { value: 3 });
+    s().updateTrack("columns", trackId, { value: 1 });
+    store.temporal.getState().resume();
+    s().breakUndoGroup();
+    s().updateTrack("columns", trackId, { value: 3 });
+    s().breakUndoGroup();
+    s().exitItem();
+
+    s().undo();
+    expect(s().editingItemId).toBe(headerId);
+    const undone = innerOf(headerId);
+    expect(undone.kind === "grid" && undone.columns[0].value).toBe(1);
+    expect(root().gap.row).toBe(24);
+
+    s().undo();
+    expect(s().editingItemId).toBeNull();
+    expect(root().gap.row).toBe(gapBefore);
+  });
+
   it("undo of an inner change while at page level enters that item", () => {
     const { s, idOf, innerOf } = holyGrail();
     const headerId = idOf("Header");
@@ -378,6 +435,84 @@ describe("createPageStore", () => {
     expect(s2.getState().root.items.map((i) => i.label)).toEqual(legacyLabels);
     s2.getState().addItem();
     expect(localStorage.getItem(cfg.legacyKey)).toBe(legacyJSON);
+  });
+
+  // Spec fallback order: the new key if readable, otherwise the old key,
+  // otherwise the default. Text that is not JSON is not readable.
+  describe("a new key holding text that is not JSON", () => {
+    function legacyGridJSON(labels: string[]) {
+      return JSON.stringify({
+        state: {
+          columns: [{ id: "track-1", value: 1, unit: "fr" }],
+          rows: [{ id: "track-2", value: 1, unit: "fr" }],
+          gap: { row: 4, column: 4 },
+          justifyItems: "stretch",
+          alignItems: "stretch",
+          justifyContent: "stretch",
+          alignContent: "stretch",
+          items: labels.map((label, i) => ({
+            id: `item-${i + 1}`,
+            label,
+            color: "#6c5ce7",
+            gridColumnStart: 1,
+            gridColumnEnd: 2,
+            gridRowStart: 1,
+            gridRowEnd: 2,
+          })),
+          gridTemplateAreas: null,
+        },
+        version: 1,
+      });
+    }
+
+    it("falls back to the legacy key, and never writes the legacy key", () => {
+      const cfg = makeConfig("grid");
+      const legacyJSON = legacyGridJSON(["Old A", "Old B"]);
+      localStorage.setItem(cfg.storageKey, "{not json");
+      localStorage.setItem(cfg.legacyKey, legacyJSON);
+
+      const store = createPageStore(cfg);
+
+      expect(store.getState().root.items.map((i) => i.label)).toEqual([
+        "Old A",
+        "Old B",
+      ]);
+      store.getState().addItem();
+      expect(localStorage.getItem(cfg.legacyKey)).toBe(legacyJSON);
+      const saved = JSON.parse(localStorage.getItem(cfg.storageKey) ?? "null");
+      expect(saved.state.root.items).toHaveLength(3);
+    });
+
+    it("falls back to the default page when there is no legacy key", () => {
+      const cfg = makeConfig("flex");
+      localStorage.setItem(cfg.storageKey, "{not json");
+
+      const store = createPageStore(cfg);
+
+      expect(store.getState().root.kind).toBe("flex");
+      expect(store.getState().root.items.map((i) => i.id)).toEqual([
+        "flex-item-1",
+        "flex-item-2",
+        "flex-item-3",
+      ]);
+      expect(localStorage.getItem(cfg.legacyKey)).toBeNull();
+    });
+
+    it("does not affect the other page", () => {
+      const flexCfg = makeConfig("flex");
+      const saved = createPageStore(flexCfg);
+      saved.getState().addItem();
+      const savedIds = saved.getState().root.items.map((i) => i.id);
+      const gridCfg = makeConfig("grid");
+      localStorage.setItem(gridCfg.storageKey, "{not json");
+
+      createPageStore(gridCfg);
+      const flexReloaded = createPageStore(flexCfg);
+
+      expect(flexReloaded.getState().root.items.map((i) => i.id)).toEqual(
+        savedIds,
+      );
+    });
   });
 
   it("starts from the default page when nothing is saved", () => {

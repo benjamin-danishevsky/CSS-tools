@@ -1,4 +1,5 @@
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+import type { ReactNode } from "react";
 import { useEditor, useGridContainer } from "../../store/editor";
 import { ALIGNMENT_VALUES } from "../../types/grid";
 import InfoTip from "../InfoTip";
@@ -15,6 +16,33 @@ const POSITION_FIELDS = [
   { key: "gridRowStart", label: "row start", testId: "item-row-start" },
   { key: "gridRowEnd", label: "row end", testId: "item-row-end" },
 ] as const;
+
+/**
+ * The selected item's editor. It is remounted per item, so it scrolls itself
+ * into view on each new selection (not on edits): at 1024×768 it would
+ * otherwise sit below the fold, with "Edit inside" out of sight.
+ */
+function ItemEditorPanel({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Optional call: jsdom does not implement scrollIntoView.
+    ref.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className="mt-3 flex flex-col gap-2 rounded-lg p-3"
+      style={{
+        backgroundColor: "var(--color-bg-tertiary)",
+        border: "1px solid var(--color-border)",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
 
 export default function ItemList() {
   const items = useGridContainer((c) => c.items);
@@ -90,14 +118,9 @@ export default function ItemList() {
       </ul>
 
       {selectedItem && (
-        <div
+        <ItemEditorPanel
           // Remount per item so half-typed text never carries over.
           key={selectedItem.id}
-          className="mt-3 flex flex-col gap-2 rounded-lg p-3"
-          style={{
-            backgroundColor: "var(--color-bg-tertiary)",
-            border: "1px solid var(--color-border)",
-          }}
         >
           {/* First, so it shows without scrolling the sidebar. */}
           <InnerLayoutControls itemId={selectedItem.id} />
@@ -161,7 +184,7 @@ export default function ItemList() {
               inset
             />
           </div>
-        </div>
+        </ItemEditorPanel>
       )}
     </div>
   );

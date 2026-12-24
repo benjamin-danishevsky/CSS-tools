@@ -192,11 +192,15 @@ function Breadcrumb({
             onClick={onToggleActualSize}
             className={`${BAR_BUTTON} ${
               actualSize
-                ? "bg-[var(--color-accent-bg)]"
+                ? "bg-[var(--color-accent-bg)] font-semibold"
                 : "bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-border)]"
             }`}
             style={{
               color: actualSize ? "var(--color-accent)" : "var(--color-text)",
+              // Pressed differs by more than colour: an accent ring and bold.
+              boxShadow: actualSize
+                ? "inset 0 0 0 1px var(--color-accent)"
+                : "none",
             }}
           >
             Actual size
@@ -368,11 +372,14 @@ export default function EditorFrame() {
           }}
         >
           <div style={{ width: SIDEBAR_WIDTH, flexShrink: 0 }} />
-          {root.kind === "grid" ? (
-            <Canvas staticRoot />
-          ) : (
-            <FlexCanvas staticRoot />
-          )}
+          {/* A crash here must not take the whole editor down. */}
+          <ErrorBoundary name="Actual size view">
+            {root.kind === "grid" ? (
+              <Canvas staticRoot />
+            ) : (
+              <FlexCanvas staticRoot />
+            )}
+          </ErrorBoundary>
         </div>
       )}
     </div>

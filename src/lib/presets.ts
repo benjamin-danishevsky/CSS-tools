@@ -101,7 +101,9 @@ function makeEqualColumnsPreset(
     columns: tracks(ids, labels.map(() => "1fr").join(" ")),
     rows: tracks(ids, "1fr"),
     gap: { row: 16, column: 16 },
-    items: labels.map((label, i) => newGridItem(ids, label, i, [i + 1, i + 2], [1, 2])),
+    items: labels.map((label, i) =>
+      newGridItem(ids, label, i, [i + 1, i + 2], [1, 2]),
+    ),
   };
 }
 
@@ -223,7 +225,8 @@ const FLEX_PRESETS: Record<FlexPresetKey, (ids: IdSource) => FlexOverrides> = {
   "flex-card-wrap": (ids) => ({
     wrap: "wrap",
     gap: { row: 16, column: 16 },
-    items: makeItems(ids,
+    items: makeItems(
+      ids,
       ["Card 1", "Card 2", "Card 3", "Card 4", "Card 5", "Card 6"],
       1,
       1,
